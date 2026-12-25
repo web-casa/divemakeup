@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	mygoui "github.com/egoist/mygo/ui"
 
 	"github.com/web-casa/divemakeup/internal/config"
@@ -219,14 +220,22 @@ func TestV090_WCAGContrastOnNordicCeramicAccentAndRoutePill(t *testing.T) {
 	if !ok {
 		t.Fatal("tokSignal must define light and dark colors")
 	}
-	if ratio := wcagContrastRatio(tokSignalInk, lightSig); ratio < 4.5 {
-		t.Fatalf("Light route step numeral white-bg vs tokSignal contrast=%.2f, want >= 4.5", ratio)
-	}
-	if ratio := wcagContrastRatio(tokSignalInk, darkSig); ratio < 4.5 {
-		t.Fatalf("Dark route step numeral white-bg vs tokSignal contrast=%.2f, want >= 4.5", ratio)
-	}
-	if ratio := wcagContrastRatio(gradPrimaryPill.From, tokOnPrimary); ratio < 4.5 {
-		t.Fatalf("gradPrimaryPill.From vs tokOnPrimary contrast=%.2f, want >= 4.5", ratio)
+	for _, dark := range []bool{false, true} {
+		ink := resolveColorPolarity(tokOnPrimary, dark)
+		sig := lightSig
+		if dark {
+			sig = darkSig
+		}
+		if ratio := wcagContrastRatio(resolveColorPolarity(tokSignalInk, dark), sig); ratio < 4.5 {
+			t.Fatalf("dark=%v tokSignalInk vs tokSignal contrast=%.2f, want >= 4.5", dark, ratio)
+		}
+		for name, fill := range map[string]s.Color{
+			"tokAccent": tokAccent, "tokAccentStrong": tokAccentStrong, "tokCTA": tokCTA, "tokCTAStrong": tokCTAStrong,
+		} {
+			if ratio := wcagContrastRatio(ink, resolveColorPolarity(fill, dark)); ratio < 4.5 {
+				t.Fatalf("dark=%v tokOnPrimary vs %s contrast=%.2f, want >= 4.5", dark, name, ratio)
+			}
+		}
 	}
 }
 

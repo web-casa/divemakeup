@@ -28,17 +28,17 @@ var (
 	iconOnbSpinnerDot   = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a9 9 0 0 1 9 9"/></svg>`))
 )
 
-// Gallery Klein Cobalt ceramic card for the primary 2+2 Choose-AI hero card (white text >= 5.2:1 everywhere).
+// Deep-water card for the primary 2+2 Choose-AI hero card (white text >= 5.2:1 everywhere).
 var (
 	gradOnbPrimaryCard = &ui.LinearGradient{
-		From:  s.Hex("#1B5CFF"),
-		To:    s.Hex("#113DB3"),
+		From:  s.Hex("#0B6A82"),
+		To:    s.Hex("#075069"),
 		Angle: 145,
 		Oklab: true,
 	}
 	gradOnbPrimaryCardHover = &ui.LinearGradient{
-		From:  s.Hex("#144BE0"),
-		To:    s.Hex("#0F349C"),
+		From:  s.Hex("#096078"),
+		To:    s.Hex("#06455B"),
 		Angle: 145,
 		Oklab: true,
 	}
@@ -733,7 +733,7 @@ var (
 		s.Padding(s.Pad(28, 8, 28, 12)),
 		s.Align(s.Start),
 		s.Justify(s.Center),
-		s.Background(s.LightDark(s.Hex("#EDF3FA"), s.Hex("#0F182A"))),
+		s.Background(s.LightDark(s.Hex("#DFF2F5"), s.Hex("#052F42"))),
 		s.BorderWidth(0, 1, 0, 0),
 		s.BorderColor(tokBorderDivider),
 	)
@@ -1255,9 +1255,9 @@ func renderChooseAIMainGrid(state *OnboardingUIState, lang Language, ctx *ui.Con
 			var rightBorderW float32 = 1
 			rightBg := tokSurface
 			if rightSelected {
-				rightBorder = s.LightDark(s.Hex("#0284C7"), s.Hex("#7DD3FC"))
+				rightBorder = s.LightDark(s.Hex("#087389"), s.Hex("#A4EBEF"))
 				rightBorderW = 2.5
-				rightBg = s.LightDark(s.Hex("#F0F9FF"), s.RGBA(56, 189, 248, 0.12))
+				rightBg = s.LightDark(s.Hex("#E0F4F6"), s.RGBA(164, 235, 239, 0.12))
 			}
 			ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 				ui.Column().Style(
@@ -1338,9 +1338,9 @@ func renderChooseAIMainGrid(state *OnboardingUIState, lang Language, ctx *ui.Con
 				var borderW float32 = 1
 				bgCol := tokSurface
 				if selected {
-					borderCol = s.LightDark(s.Hex("#0284C7"), s.Hex("#7DD3FC"))
+					borderCol = s.LightDark(s.Hex("#087389"), s.Hex("#A4EBEF"))
 					borderW = 2
-					bgCol = s.LightDark(s.Hex("#F0F9FF"), s.RGBA(56, 189, 248, 0.12))
+					bgCol = s.LightDark(s.Hex("#E0F4F6"), s.RGBA(164, 235, 239, 0.12))
 				}
 				ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 					ui.Row().Style(
@@ -3320,7 +3320,7 @@ func RenderOnboarding(state *OnboardingUIState) {
 								}
 								renderOnboardingHeroCompact(step, v090Label(lang, "onb_try_heading"), pracSub)
 
-								// 4 Down-to-earth everyday quick-try chips (Nordic sculpted ceramic pills).
+								// 4 Down-to-earth everyday quick-try chips (pills).
 								everydayChips := [4]string{
 									v090Label(lang, "onb_try_chip_1"),
 									v090Label(lang, "onb_try_chip_2"),
@@ -3339,7 +3339,7 @@ func RenderOnboarding(state *OnboardingUIState) {
 										fg := tokInkPrimary
 										if isFirst {
 											bg = tokAccentSoft
-											bc = s.LightDark(s.Hex("#B8CEFF"), s.RGBA(96, 165, 250, 0.40))
+											bc = s.LightDark(s.Hex("#A9D8DE"), s.RGBA(164, 235, 239, 0.40))
 											fg = tokAccentInk
 										}
 										ui.Row().Style(

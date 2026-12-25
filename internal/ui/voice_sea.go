@@ -12,33 +12,35 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// Nordic Sculpted Ceramic island tokens: matte pearl-white / obsidian ceramic shell with crisp
-// brushed-silver rim and Klein Cobalt (#1B5CFF) acoustic feedback.
+// Floating island tokens. The island is a strip of sea: a clear surface with two opaque waves in it.
+// Text sits on top of the waves, so every wave color keeps ≥ 4.5:1 with tokSkyInk.
 var (
-	tokSkySurface = s.LightDark(s.RGBA(248, 247, 244, 0.97), s.RGBA(27, 32, 43, 0.96))
-	tokSkyRim     = s.LightDark(s.RGBA(20, 24, 33, 0.14), s.RGBA(255, 255, 255, 0.14))
+	tokSkySurface = s.LightDark(s.Hex("#F4FCFD"), s.Hex("#063A50"))
+	tokSkyRim     = s.LightDark(s.RGBA(6, 58, 80, 0.26), s.RGBA(164, 235, 239, 0.34))
 	tokSkyInk     = tokInkPrimary
-	tokSkyMuted   = tokInkMuted
-	tokSkyDeep    = tokSignalInk
-	tokSkyFoam    = s.Hex("#1B5CFF")
+	tokSkyMuted   = tokInkSecondary
+	tokSkyFoam    = tokAccent
 )
 
+// seaDesignHeight is the island height the wave depths below are given for.
+const seaDesignHeight = 44
+
 type seaLayer struct {
-	fill       s.Color
-	fillAlpha  float32
-	base       float32 // resting depth of the wave ribbon from bottom
-	swell      float32 // extra height at full volume
-	amp        float32 // wave amplitude at full volume
-	waveLen    float64 // DIP per wave
-	speed      float64 // radians per second
-	phase      float64
-	crestAlpha float32
+	fill      s.Color
+	fillAlpha float32
+	rest      float32 // DIP from the top of the island to the calm surface
+	high      float32 // same, at full voice
+	restAmp   float32 // wave amplitude at rest, DIP
+	liveAmp   float32 // wave amplitude at full voice, DIP
+	waveLen   float64 // DIP per wave
+	speed     float64 // radians per second
+	phase     float64
 }
 
-var seaLayers = [3]seaLayer{
-	{fill: s.Hex("#1B5CFF"), fillAlpha: 0.12, base: 0.24, swell: 0.26, amp: 0.18, waveLen: 118, speed: 2.2, phase: 0.0, crestAlpha: 0.42},
-	{fill: s.Hex("#2563EB"), fillAlpha: 0.16, base: 0.17, swell: 0.20, amp: 0.15, waveLen: 88, speed: -2.8, phase: 1.8, crestAlpha: 0.62},
-	{fill: s.Hex("#3B82F6"), fillAlpha: 0.22, base: 0.11, swell: 0.16, amp: 0.12, waveLen: 68, speed: 3.5, phase: 3.9, crestAlpha: 0.95},
+// seaLayers runs back to front: 小潜 swims behind the last layer and in front of the others.
+var seaLayers = [2]seaLayer{
+	{fill: s.LightDark(s.Hex("#BFE9EE"), s.Hex("#146577")), fillAlpha: 1, rest: 28, high: 15, restAmp: 2.4, liveAmp: 9, waveLen: 124, speed: 1.0, phase: 0.4},
+	{fill: s.LightDark(s.Hex("#A5DFE6"), s.Hex("#0F5567")), fillAlpha: 1, rest: 33, high: 29, restAmp: 1.8, liveAmp: 5, waveLen: 92, speed: -1.4, phase: 1.8},
 }
 
 const (
@@ -47,7 +49,7 @@ const (
 	seaMaxFrameGap         = 100 * time.Millisecond
 
 	seaThinkLevel float32 = 0.16 // calm water while the model works
-	seaGlowAlpha  float32 = 0.28 // ambient Klein Cobalt scan-track opacity while thinking
+	seaGlowAlpha  float32 = 0.28 // track of the passing light while thinking
 	seaGlowPeriod         = 1.7  // seconds per pass
 )
 
@@ -55,13 +57,13 @@ const (
 type seaMood uint8
 
 const (
-	seaIdle      seaMood = iota // no water
+	seaIdle      seaMood = iota // calm resting water
 	seaListening                // waves follow the voice
-	seaThinking                 // heard you, working on it: calm water with a passing light
+	seaThinking                 // working on it: calm water with a passing light
 )
 
-// SeaBands carries normalized low/mid/high acoustic band energies in [0, 1] for driving the
-// 3 Klein Cobalt wave layers of VoiceSea independently.
+// SeaBands carries normalized low/mid/high acoustic band energies in [0, 1]: low moves the back wave,
+// mid and high move the front one.
 type SeaBands struct {
 	Low  float32
 	Mid  float32
@@ -296,13 +298,13 @@ func (a *AtomicSeaBands) PostCoalesced(postFn func(func()), expectedEpoch uint64
 // voiceSea holds paint-time easing state. It is only touched from the owning window's paint pass.
 type voiceSea struct {
 	last       time.Time
-	presence   float32 // 0 hidden .. 1 fully risen
+	presence   float32 // 0 at rest .. 1 listening or thinking
+	rise       float32 // 0 calm depth .. 1 raised by an open microphone
 	level      float32 // eased microphone level
 	bandLevels [3]float32
 	hasBands   bool
 	glow       float32 // 0 none .. 1 full thinking light
 	fill       ui.Path
-	crest      ui.Path
 }
 
 func clampUnit(v float32) float32 {
@@ -356,8 +358,12 @@ func (v *voiceSea) advanceWithBands(now time.Time, mood seaMood, rms float32, ba
 	if active {
 		target = 1
 	}
+	rise := float32(0)
+	if mood == seaListening {
+		rise = 1
+	}
 	if reduce {
-		v.last, v.presence, v.level, v.glow = now, target, rms, glow
+		v.last, v.presence, v.rise, v.level, v.glow = now, target, rise, rms, glow
 		v.hasBands = useBands
 		if useBands {
 			v.bandLevels = targets
@@ -373,6 +379,7 @@ func (v *voiceSea) advanceWithBands(now time.Time, mood seaMood, rms float32, ba
 	dt = min(dt, seaMaxFrameGap)
 	v.last = now
 	v.presence = approach(v.presence, target, dt, 110*time.Millisecond)
+	v.rise = approach(v.rise, rise, dt, 160*time.Millisecond)
 	v.glow = approach(v.glow, glow, dt, 180*time.Millisecond)
 	if !active {
 		rms = 0
@@ -403,7 +410,7 @@ func (v *voiceSea) advanceWithBands(now time.Time, mood seaMood, rms float32, ba
 		v.hasBands = false
 		v.bandLevels = [3]float32{v.level, v.level, v.level}
 	}
-	if v.presence == 0 {
+	if v.presence == 0 && v.rise == 0 {
 		v.level, v.glow = 0, 0
 		v.bandLevels = [3]float32{}
 		v.hasBands = false
@@ -413,115 +420,101 @@ func (v *voiceSea) advanceWithBands(now time.Time, mood seaMood, rms float32, ba
 	return true
 }
 
-func (l seaLayer) surfaceY(r ui.Rect, x float32, level, presence float32, t float64) float32 {
-	return l.surfaceYWithPhase(r, x, level, presence, t, 0)
-}
-
-func (l seaLayer) surfaceYWithPhase(r ui.Rect, x float32, level, presence float32, t float64, phaseShift float64) float32 {
+// surfaceY returns the water surface of the layer at x. rise and level are both in [0, 1].
+func (l seaLayer) surfaceY(r ui.Rect, x, rise, level float32, t, phaseShift float64) float32 {
 	a := 2*math.Pi*float64(x)/l.waveLen + t*l.speed + l.phase + phaseShift
-	wave := 0.72*math.Sin(a) + 0.28*math.Sin(a*2.3+l.phase+phaseShift)
-	depth := l.base + l.swell*level
-	amp := l.amp * (0.22 + 0.78*level)
-	return r.Y + r.H - r.H*presence*(depth+amp*float32(wave))
+	wave := float32(0.78*math.Sin(a) + 0.22*math.Sin(a*2.3+l.phase))
+	depth := l.rest + (l.high-l.rest)*rise*(0.55+0.45*level)
+	amp := l.restAmp + (l.liveAmp-l.restAmp)*rise*level
+	return r.Y + (depth-amp*wave)*r.H/seaDesignHeight
 }
 
-func (v *voiceSea) paint(p *ui.Painter, r ui.Rect, radius float32, t float64, reduce bool) {
+// paintLayer fills one wave across r. The caller clips to the island's rounded shape.
+func (v *voiceSea) paintLayer(p *ui.Painter, r ui.Rect, i int, t float64) {
+	l := seaLayers[i]
 	level := max(v.level, seaQuietLevel)
-	p.Clip(r, radius, func() {
-		// Thinking mode: sleek bottom-edge Klein Cobalt scan bar.
-		if v.glow > 0.5 {
-			barH := float32(3)
-			barRect := ui.Rect{X: r.X, Y: r.Y + r.H - barH, W: r.W, H: barH}
-			p.Fill(barRect, tokSkyFoam.Alpha(seaGlowAlpha*v.presence), 0)
-			if !reduce {
-				half := r.W * 0.26
-				pos := float32(math.Mod(t, seaGlowPeriod) / seaGlowPeriod)
-				mid := r.X - half + (r.W+2*half)*pos
-				peak := tokSkyFoam.Alpha(0.95 * v.glow * v.presence)
-				none := tokSkyFoam.Alpha(0)
-				p.FillGradient(ui.Rect{X: mid - half, Y: r.Y + r.H - barH, W: half, H: barH}, ui.LinearGradient{From: none, To: peak, Angle: 90}, 0)
-				p.FillGradient(ui.Rect{X: mid, Y: r.Y + r.H - barH, W: half, H: barH}, ui.LinearGradient{From: peak, To: none, Angle: 90}, 0)
-			} else {
-				p.Fill(barRect, tokSkyFoam.Alpha(0.85*v.presence), 0)
-			}
-			return
+	phaseShift := 0.0
+	if v.hasBands {
+		band := v.bandLevels[0]
+		if i > 0 {
+			band = max(v.bandLevels[1], v.bandLevels[2])
 		}
-		if reduce {
-			// Reduced-motion listening: calm static Klein Cobalt level bar (zero wave motion, still tracks real MicRMS).
-			barH := 3 + 12*level
-			p.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - barH, W: r.W, H: barH}, tokSkyFoam.Alpha(0.20*v.presence), 0)
-			p.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - barH, W: r.W, H: 2.5}, tokSkyFoam.Alpha(0.92*v.presence), 0)
-			return
-		}
-		for i, l := range seaLayers {
-			layerLevel := level
-			phaseShift := 0.0
-			if v.hasBands {
-				layerLevel = max(v.bandLevels[i], seaQuietLevel)
-				phaseShift = float64(v.bandLevels[i]) * (0.45 + 0.15*float64(i))
-			}
-			bottom, right := r.Y+r.H, r.X+r.W
-			px, py := float32(0), l.surfaceYWithPhase(r, 0, layerLevel, v.presence, t, phaseShift)
-			v.fill.Reset().MoveTo(r.X, bottom).LineTo(r.X, py)
-			v.crest.Reset().MoveTo(r.X, py)
-			for px < r.W {
-				x := min(px+seaStepDIP, r.W)
-				y := l.surfaceYWithPhase(r, x, layerLevel, v.presence, t, phaseShift)
-				mx, my := r.X+(px+x)*0.5, (py+y)*0.5
-				v.fill.QuadTo(r.X+px, py, mx, my)
-				v.crest.QuadTo(r.X+px, py, mx, my)
-				px, py = x, y
-			}
-			v.crest.LineTo(right, py)
-			v.fill.LineTo(right, py).LineTo(right, bottom).Close()
-			p.FillPath(&v.fill, l.fill.Alpha(l.fillAlpha*v.presence))
-			strokeW := float32(1.4)
-			crestCol := s.Hex("#3B82F6")
-			if i == len(seaLayers)-1 {
-				strokeW = 2.0
-				crestCol = s.Hex("#1B5CFF")
-			}
-			p.StrokePath(&v.crest, strokeW, crestCol.Alpha(l.crestAlpha*v.presence))
-		}
-	})
+		level = max(band, seaQuietLevel)
+		phaseShift = float64(band) * (0.45 + 0.15*float64(i))
+	}
+	bottom, right := r.Y+r.H, r.X+r.W
+	px, py := float32(0), l.surfaceY(r, 0, v.rise, level, t, phaseShift)
+	v.fill.Reset().MoveTo(r.X, bottom).LineTo(r.X, py)
+	for px < r.W {
+		x := min(px+seaStepDIP, r.W)
+		y := l.surfaceY(r, x, v.rise, level, t, phaseShift)
+		v.fill.QuadTo(r.X+px, py, r.X+(px+x)*0.5, (py+y)*0.5)
+		px, py = x, y
+	}
+	v.fill.LineTo(right, py).LineTo(right, bottom).Close()
+	p.FillPath(&v.fill, l.fill.Alpha(l.fillAlpha))
 }
 
-// AttachVoiceSea floods el with water that follows the real microphone level while listening
-// and turns into calm, lit water while thinking.
+// paintGlow runs a light along the island's bottom edge while the assistant thinks or works.
+func (v *voiceSea) paintGlow(p *ui.Painter, r ui.Rect, t float64, reduce bool) {
+	const barH = 3
+	bar := ui.Rect{X: r.X, Y: r.Y + r.H - barH, W: r.W, H: barH}
+	if reduce {
+		p.Fill(bar, tokSkyFoam.Alpha(0.85*v.glow), 0)
+		return
+	}
+	p.Fill(bar, tokSkyFoam.Alpha(seaGlowAlpha*v.glow), 0)
+	half := r.W * 0.26
+	mid := r.X - half + (r.W+2*half)*float32(math.Mod(t, seaGlowPeriod)/seaGlowPeriod)
+	peak, none := tokSkyFoam.Alpha(0.95*v.glow), tokSkyFoam.Alpha(0)
+	p.FillGradient(ui.Rect{X: mid - half, Y: bar.Y, W: half, H: barH}, ui.LinearGradient{From: none, To: peak, Angle: 90}, 0)
+	p.FillGradient(ui.Rect{X: mid, Y: bar.Y, W: half, H: barH}, ui.LinearGradient{From: peak, To: none, Angle: 90}, 0)
+}
+
+// diveWater configures AttachDiveWater. Mood, RMS, Bands and Orb are read through ui.Watch.
+type diveWater struct {
+	Radius float32
+	Mood   func() seaMood
+	RMS    func() float32
+	Bands  func() (SeaBands, bool) // optional; without it the waves follow RMS alone
+	Orb    func() OrbState
+	Reduce func() bool
+
+	// The mascot's square, relative to the element. It may start above it: the mascot is not clipped.
+	MascotX, MascotY, MascotSize float32
+}
+
+// AttachDiveWater paints the island's sea and its mascot behind el's children: back wave, 小潜, then the
+// front wave over the mascot's lower body. The waves follow the real microphone level while listening.
 // It never changes layout or window size, so a hold-to-talk press keeps its pointer target in place.
-func AttachVoiceSea(el ui.Element, radius float32, moodFn func() seaMood, rmsFn func() float32, reduceMotionFn func() bool) ui.Element {
-	return AttachVoiceSeaWithBands(el, radius, moodFn, rmsFn, nil, reduceMotionFn)
-}
-
-// AttachVoiceSeaWithBands attaches VoiceSea driven by optional 3-band PCM16 energies (low, mid, high).
-// When bandsFn is nil or returns hasBands=false, it seamlessly degrades to single-scalar RMS rendering.
-func AttachVoiceSeaWithBands(el ui.Element, radius float32, moodFn func() seaMood, rmsFn func() float32, bandsFn func() (SeaBands, bool), reduceMotionFn func() bool) ui.Element {
+func AttachDiveWater(el ui.Element, w diveWater) ui.Element {
 	sea := &voiceSea{}
+	art := &xiaoqianArt{}
 	// Cache latest reactive values via ui.Watch (which runs compute immediately in its own
 	// tracking scope without subscribing the enclosing ui.Dynamic) so Draw() never calls .Get().
 	curMood := seaIdle
-	if moodFn != nil {
-		ui.Watch(moodFn, func(next, _ seaMood) {
+	if w.Mood != nil {
+		ui.Watch(w.Mood, func(next, _ seaMood) {
 			curMood = next
 			el.Repaint()
 		})
 	}
 	var curRMS float32
-	if rmsFn != nil {
-		ui.Watch(rmsFn, func(next, _ float32) {
+	if w.RMS != nil {
+		ui.Watch(w.RMS, func(next, _ float32) {
 			curRMS = next
 			el.Repaint()
 		})
 	}
 	var curBands SeaBands
 	curHasBands := false
-	if bandsFn != nil {
+	if w.Bands != nil {
 		type bandSnapshot struct {
 			bands SeaBands
 			ok    bool
 		}
 		ui.Watch(func() bandSnapshot {
-			b, ok := bandsFn()
+			b, ok := w.Bands()
 			return bandSnapshot{bands: b, ok: ok}
 		}, func(next, _ bandSnapshot) {
 			curBands = next.bands
@@ -529,9 +522,16 @@ func AttachVoiceSeaWithBands(el ui.Element, radius float32, moodFn func() seaMoo
 			el.Repaint()
 		})
 	}
+	curOrb := OrbIdle
+	if w.Orb != nil {
+		ui.Watch(w.Orb, func(next, _ OrbState) {
+			curOrb = next
+			el.Repaint()
+		})
+	}
 	curReduce := false
-	if reduceMotionFn != nil {
-		ui.Watch(reduceMotionFn, func(next, _ bool) {
+	if w.Reduce != nil {
+		ui.Watch(w.Reduce, func(next, _ bool) {
 			curReduce = next
 			el.Repaint()
 		})
@@ -540,81 +540,47 @@ func AttachVoiceSeaWithBands(el ui.Element, radius float32, moodFn func() seaMoo
 		if p == nil || r.Empty() {
 			return
 		}
-		mood := curMood
 		reduce := p.ReduceMotion() || curReduce
-		rms := curRMS
 		now := p.Now()
-		moving := sea.advanceWithBands(now, mood, rms, curBands, curHasBands, reduce)
-		if sea.presence <= 0 {
-			return
-		}
+		moving := sea.advanceWithBands(now, curMood, curRMS, curBands, curHasBands, reduce)
 		var t float64
 		if !reduce {
 			t = math.Mod(float64(now.UnixNano())/1e9, 3600)
 		}
-		sea.paint(p, r, min(radius, r.H*0.5), t, reduce)
-		if moving {
-			if mood != seaThinking && (sea.level > seaQuietLevel || mood == seaIdle) {
-				p.AnimationFrameRate(60)
-			} else {
-				p.AnimationFrameRate(30)
-			}
-		}
-	})
-	return el
-}
+		radius := min(w.Radius, r.H*0.5)
+		// The rim is drawn in two halves, so the upper one passes behind the mascot and the lower one over
+		// the water. The window is flush with the island, so the rim stands in for a drop shadow, which the
+		// window edge would cut off square.
+		upper, lower := r, r
+		upper.H = r.H / 2
+		lower.Y, lower.H = r.Y+upper.H, r.H-upper.H
+		rim := func(half ui.Rect) { p.Clip(half, 0, func() { p.Border(r, tokSkyRim, 1, radius) }) }
 
-// AttachExecAurora attaches a low-overhead 30fps Klein Cobalt aurora sweep bar and subtle rim
-// shimmer to the executing floating capsule. Honors ReduceMotion by falling back to a calm static
-// accent bar without requesting continuous frames. Reads reactive state via ui.Watch so Draw()
-// never subscribes the enclosing ui.Dynamic.
-func AttachExecAurora(el ui.Element, radius float32, activeFn func() bool, reduceMotionFn func() bool) ui.Element {
-	curActive := false
-	if activeFn != nil {
-		ui.Watch(activeFn, func(next, _ bool) {
-			curActive = next
-			el.Repaint()
+		p.Clip(r, radius, func() { sea.paintLayer(p, r, 0, t) })
+		rim(upper)
+
+		lively := !reduce && xiaoqianLively(curOrb)
+		draw := func() { art.paint(p, r.X+w.MascotX, r.Y+w.MascotY, w.MascotSize, curOrb, t, lively) }
+		if lively {
+			p.Transform(ui.Translation(0, w.MascotSize*0.035*xiaoqianBob(curOrb, t)), draw)
+		} else {
+			draw()
+		}
+
+		p.Clip(r, radius, func() {
+			sea.paintLayer(p, r, 1, t)
+			if sea.glow > 0 {
+				sea.paintGlow(p, r, t, reduce)
+			}
 		})
-	}
-	curReduce := false
-	if reduceMotionFn != nil {
-		ui.Watch(reduceMotionFn, func(next, _ bool) {
-			curReduce = next
-			el.Repaint()
-		})
-	}
-	el.Draw(func(p *ui.Painter, r ui.Rect) {
-		if p == nil || r.Empty() || !curActive {
+		rim(lower)
+		if reduce {
 			return
 		}
-		reduce := p.ReduceMotion() || curReduce
-		rad := min(radius, r.H*0.5)
-		p.Clip(r, rad, func() {
-			barH := float32(3.5)
-			barY := r.Y + r.H - barH
-			track := ui.Rect{X: r.X, Y: barY, W: r.W, H: barH}
-			p.Fill(track, tokSkyFoam.Alpha(0.18), 0)
-			if reduce {
-				p.Fill(track, tokSkyFoam.Alpha(0.82), 0)
-				return
-			}
-			now := p.Now()
-			t := math.Mod(float64(now.UnixNano())/1e9, 3600)
-			half := r.W * 0.28
-			pos := float32(math.Mod(t, seaGlowPeriod) / seaGlowPeriod)
-			mid := r.X - half + (r.W+2*half)*pos
-			none := tokSkyFoam.Alpha(0)
-			peak := tokSkyFoam.Alpha(0.95)
-			cyanPeak := s.Hex("#38BDF8").Alpha(0.65)
-			p.FillGradient(ui.Rect{X: mid - half, Y: barY, W: half, H: barH}, ui.LinearGradient{From: none, To: peak, Angle: 90}, 0)
-			p.FillGradient(ui.Rect{X: mid, Y: barY, W: half, H: barH}, ui.LinearGradient{From: peak, To: none, Angle: 90}, 0)
-			// Subtle upper inner sheen sweeps softly across the capsule top rim.
-			sheenY := r.Y
-			sheenH := float32(2)
-			p.FillGradient(ui.Rect{X: mid - half*0.7, Y: sheenY, W: half * 0.7, H: sheenH}, ui.LinearGradient{From: none, To: cyanPeak, Angle: 90}, 0)
-			p.FillGradient(ui.Rect{X: mid, Y: sheenY, W: half * 0.7, H: sheenH}, ui.LinearGradient{From: cyanPeak, To: none, Angle: 90}, 0)
-		})
-		if !reduce {
+		// A sleeping mascot lies in still water; otherwise 30fps is smooth enough unless the voice moves it.
+		if moving && curMood != seaThinking && (sea.level > seaQuietLevel || curMood == seaIdle) {
+			p.AnimationFrameRate(60)
+		} else if moving || lively {
 			p.AnimationFrameRate(30)
 		}
 	})

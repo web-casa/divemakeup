@@ -555,7 +555,7 @@ func renderSelfCheckCardWithActions(ctx *ui.Context, lang Language, reportSig *u
 				if armed {
 					confirmLbl = v0715Label(lang, "selfcheck_practice_confirm")
 					confirmStyle = stylePrimaryPillBtn
-					confirmTextCol = s.Hex("#FFFFFF")
+					confirmTextCol = tokOnPrimary
 				}
 				cancelLbl := copyFor(lang).Cancel
 				ui.Column().Style(

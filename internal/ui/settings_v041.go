@@ -871,7 +871,7 @@ func renderAboutUpdateCardForChannel(ctx *ui.Context, state *SettingsState, open
 					ui.Row().Style(stylePrimaryPillBtn, style.NoShrink(true)).Label(openRelLabel).OnClick(func() {
 						openURL(relURL)
 					}).Children(func() {
-						ui.Text(openRelLabel).Style(style.FontSize(12), style.FontWeight(style.Semibold), style.TextColor(style.Hex("#FFFFFF")), style.NoWrap(true))
+						ui.Text(openRelLabel).Style(style.FontSize(12), style.FontWeight(style.Semibold), style.TextColor(tokOnPrimary), style.NoWrap(true))
 					})
 				}
 			})

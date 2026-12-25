@@ -705,7 +705,7 @@ func RenderSkillsPanel(st *SkillsPanelState) {
 					txtCol := tokInkSecondary
 					if active {
 						btnSt = stylePrimaryPillBtn
-						txtCol = s.Hex("#FFFFFF")
+						txtCol = tokOnPrimary
 					}
 					ui.Row().Style(btnSt, s.NoShrink(true)).Label(lbl).OnClick(func() {
 						st.ActiveView.Set(vID)
@@ -992,7 +992,7 @@ func RenderSkillsPanel(st *SkillsPanelState) {
 					ui.Row().Style(btnStyle).Label(saveLbl).OnClick(func() {
 						_, _ = st.ConfirmAndSaveApprovedDraft("", false)
 					}).Children(func() {
-						col := s.Hex("#FFFFFF")
+						col := tokOnPrimary
 						if !approved {
 							col = tokInkMuted
 						}
@@ -1081,7 +1081,7 @@ func renderInstalledView(st *SkillsPanelState, langFn func() Language) {
 				txtCol := tokInkSecondary
 				if active {
 					stBtn = stylePrimaryPillBtn
-					txtCol = s.Hex("#FFFFFF")
+					txtCol = tokOnPrimary
 				}
 				ui.Row().Style(stBtn, s.NoShrink(true)).Label(lbl).OnClick(func() {
 					st.FilterMode.Set(fMode)

@@ -1,15 +1,19 @@
 package ui
 
 import (
+	"fmt"
 	"image"
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	s "github.com/egoist/mygo/style"
 	mygoui "github.com/egoist/mygo/ui"
+
+	"github.com/web-casa/divemakeup/internal/control"
 )
 
 func TestVoiceSeaRisesFastFallsSlowAndGoesIdle(t *testing.T) {
@@ -128,39 +132,27 @@ func TestVoiceSeaKeepsIslandSizeAndHoldToTalkCommits(t *testing.T) {
 }
 
 func TestVoiceSeaInkContrast(t *testing.T) {
-	lightInk, darkInk, ok := tokSkyInk.Pair()
-	if !ok {
-		t.Fatal("island ink must define light and dark colors")
-	}
-	surface, night, _ := tokSkySurface.Pair()
-	glow := tokSkyFoam.Alpha(seaGlowAlpha)
-
-	lightBacks := []s.Color{surface.Alpha(1), glow.Over(surface.Alpha(1))}
-	darkBacks := []s.Color{night.Alpha(1), glow.Over(night.Alpha(1))}
-	for _, l := range seaLayers {
-		layerCol := l.fill.Alpha(l.fillAlpha)
-		lightBacks = append(lightBacks, layerCol.Over(surface.Alpha(1)))
-		darkBacks = append(darkBacks, layerCol.Over(night.Alpha(1)))
-	}
-	for i, back := range lightBacks {
-		if ratio := wcagContrastRatio(lightInk, back); ratio < 4.5 {
-			t.Errorf("light background %d: text contrast %.2f, want >= 4.5", i, ratio)
+	for _, dark := range []bool{false, true} {
+		surface := resolveColorPolarity(tokSkySurface, dark).Alpha(1)
+		backs := map[string]s.Color{"surface": surface}
+		for i, l := range seaLayers {
+			wave := resolveColorPolarity(l.fill, dark).Alpha(l.fillAlpha).Over(surface)
+			backs[fmt.Sprintf("wave %d", i)] = wave
+			if i == len(seaLayers)-1 { // the glow runs along the bottom edge, over the front wave only
+				backs["front wave with glow"] = resolveColorPolarity(tokSkyFoam, dark).Alpha(seaGlowAlpha).Over(wave)
+			}
 		}
-	}
-	for i, back := range darkBacks {
-		if ratio := wcagContrastRatio(darkInk, back); ratio < 4.5 {
-			t.Errorf("dark background %d: text contrast %.2f, want >= 4.5", i, ratio)
+		// Idle prompt, live words, the step counter and the slow-connection hint all sit on the water.
+		for name, back := range backs {
+			for inkName, ink := range map[string]s.Color{"tokSkyInk": tokSkyInk, "tokSkyMuted": tokSkyMuted, "tokStatusWarnFg": tokStatusWarnFg} {
+				if strings.HasSuffix(name, "glow") && inkName != "tokSkyInk" {
+					continue // the glow is a 3px edge light below the text line
+				}
+				if ratio := wcagContrastRatio(resolveColorPolarity(ink, dark), back); ratio < 4.5 {
+					t.Errorf("dark=%v %s on %s: contrast %.2f, want >= 4.5", dark, inkName, name, ratio)
+				}
+			}
 		}
-	}
-	sigLight, sigDark, sigHasPair := tokSignal.Pair()
-	if !sigHasPair {
-		sigLight, sigDark = tokSignal, tokSignal
-	}
-	if ratio := wcagContrastRatio(tokSignalInk, sigLight); ratio < 4.5 {
-		t.Errorf("light signal contrast %.2f, want >= 4.5", ratio)
-	}
-	if ratio := wcagContrastRatio(tokSignalInk, sigDark); ratio < 4.5 {
-		t.Errorf("dark signal contrast %.2f, want >= 4.5", ratio)
 	}
 }
 
@@ -287,6 +279,13 @@ func TestExportSkylightBarShots(t *testing.T) {
 				lb.AwaitingReply.Set(true)
 			}},
 			{"writing", func(lb *LiveBarState) { lb.VoiceTranscribing.Set(true) }},
+			{"exec", func(lb *LiveBarState) {
+				lb.ExecTaskActive.Set(true)
+				lb.ExecStepNumber.Set(3)
+				lb.ExecTaskStage.Set("正在点击搜索框")
+			}},
+			{"done", func(lb *LiveBarState) { lb.OrbOverride.Set(OrbDone) }},
+			{"paused", func(lb *LiveBarState) { lb.Phase.Set(control.SessionPhasePaused) }},
 			{"mini", func(lb *LiveBarState) { lb.CollapsedMini.Set(true) }},
 		} {
 			lb := NewCompactLiveBarState(LangZH, 1)

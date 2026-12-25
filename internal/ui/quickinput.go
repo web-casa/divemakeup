@@ -1392,7 +1392,7 @@ func RenderQuickInput(state *QuickInputState) {
 									s.Radius(999),
 									s.Background(tokAccentSoft),
 									s.BorderWidth(1),
-									s.BorderColor(s.LightDark(s.Hex("#B8CEFF"), s.RGBA(96, 165, 250, 0.35))),
+									s.BorderColor(s.LightDark(s.Hex("#A9D8DE"), s.RGBA(164, 235, 239, 0.35))),
 								).Children(func() {
 									ui.Text(fmt.Sprintf(v090Label(lang, "island_step_fmt"), stepNum)).Style(
 										s.FontSize(11.5),
@@ -1432,7 +1432,7 @@ func RenderQuickInput(state *QuickInputState) {
 							})
 						}
 
-						// Active step highlighted with Nordic Ceramic sculpted left Klein Cobalt bar.
+						// Active step highlighted with an accent bar on its left.
 						if execActive || curStep != "" {
 							activeLabel := curStep
 							if activeLabel == "" {
@@ -1446,7 +1446,7 @@ func RenderQuickInput(state *QuickInputState) {
 								s.Radius(12),
 								s.Background(tokAccentSoft),
 								s.BorderWidth(1),
-								s.BorderColor(s.LightDark(s.Hex("#B8CEFF"), s.RGBA(96, 165, 250, 0.38))),
+								s.BorderColor(s.LightDark(s.Hex("#A9D8DE"), s.RGBA(164, 235, 239, 0.38))),
 								s.Shadow(shadowCeramicRim),
 							).Children(func() {
 								ui.Box().Style(
