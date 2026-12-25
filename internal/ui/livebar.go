@@ -1804,7 +1804,7 @@ func RenderLiveBar(state *LiveBarState) {
 						return c.PTTIdle
 					}
 					pttFgFn := func() s.Color {
-						if state.Listening.Get() {
+						if voiceActiveFn() {
 							return tokAccentInk
 						}
 						return tokOnPrimary
