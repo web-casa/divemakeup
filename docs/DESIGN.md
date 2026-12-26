@@ -44,6 +44,10 @@ Clicking 小潜 collapses the island to a 44×44 drop. Drag dots show on hover.
 
 1. **Task Panel (`quickinput.go`)**: command bar, live step list with an accent bar on the current step, recent tasks, compact footer.
 2. **Control Center (`settings.go`)**: three sections, `AI 与语音`, `安全与权限`, `通用`.
+   - The page and footer columns are at most 804 wide and centered; wider windows add margin, not line length.
+   - Two still swells of island water close the sidebar, with the mode switch floating on them.
+   - Practice rows show each sheet in miniature. About opens with a still underwater scene.
+   - The footer's Save is the only filled button on a page without its own primary action.
 3. **Onboarding (`onboarding.go`, `onboarding_sea.go`)**: `1 授权` → `2 连接 AI` → `3 试一句`, told as a dive.
    - A painted water scene tops the welcome, permission, practice and finish pages (`onboarding_sea.go`). Welcome is the surface: sun by day, moon and stars in the dark theme, an island, a boat, three swells and 小潜 half in the water. Permission and practice are under water with light rays, fish and kelp; the last page reaches the seabed. The scene takes the height the page below leaves free, between a floor and a cap per step, so it never causes scrolling. It carries no text, is hidden from accessibility and stands still under Reduce Motion. The four-row permission page drops it.
    - The page below the scene is sized from its content first (`Basis(MaxContent)`); without that a flex item with `Grow` starts from zero and the scene takes its space.

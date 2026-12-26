@@ -336,6 +336,8 @@ func renderSelfCheckCardWithActions(ctx *ui.Context, lang Language, reportSig *u
 	titleSize := float32(14)
 	labelSize := float32(13)
 	detailSize := float32(12)
+	radius, btnRadius := float32(16), float32(999)
+	btnPad, btnSize := s.Pad(6, 14), float32(13)
 	if compact {
 		pad = s.Pad(8, 10)
 		rowPad = s.Pad(3, 6)
@@ -343,12 +345,16 @@ func renderSelfCheckCardWithActions(ctx *ui.Context, lang Language, reportSig *u
 		titleSize = 12.5
 		labelSize = 12
 		detailSize = 11.5
+		radius, btnRadius = rad.Input, rad.Button
+		btnPad, btnSize = s.Pad(3, 9), 11.5
+	} else {
+		pad, gap = s.Pad(16, 20), 10
 	}
 	ui.Column().Style(
 		s.Width(s.Fill),
 		s.Padding(pad),
 		s.Gap(gap),
-		s.Radius(rad.Input),
+		s.Radius(radius),
 		s.Background(tokSurface),
 		s.BorderWidth(1),
 		s.BorderColor(tokBorder),
@@ -356,17 +362,28 @@ func renderSelfCheckCardWithActions(ctx *ui.Context, lang Language, reportSig *u
 		ui.Dynamic(func() {
 			running := runningSig != nil && runningSig.Get()
 			btnLbl := v0710Label(lang, "selfcheck_btn")
+			if reportSig == nil || reportSig.Get() == nil {
+				btnLbl = v0710Label(lang, "selfcheck_run")
+			}
 			if running {
 				btnLbl = v0710Label(lang, "selfcheck_checking")
 			}
-			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6)).Children(func() {
-				ui.Text(v0710Label(lang, "selfcheck_title")).Style(s.FontSize(titleSize), s.FontWeight(s.Semibold), s.TextColor(tokInkPrimary), s.Grow(1))
-				ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(3, 9)), s.Radius(rad.Button), s.NoShrink(true)).Label(btnLbl).Disabled(running).OnClick(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(12)).Children(func() {
+				if !compact {
+					renderIconTile(iconMonitor, tokAccentSoft, tokAccentInk)
+				}
+				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+					ui.Text(v0710Label(lang, "selfcheck_title")).Style(s.FontSize(titleSize), s.FontWeight(s.Semibold), s.TextColor(tokInkPrimary))
+					if !compact {
+						ui.Text(v0710Label(lang, "selfcheck_desc")).Style(s.FontSize(detailSize), s.TextColor(tokInkSecondary))
+					}
+				})
+				ui.Row().Style(styleGhostPillBtn, s.Padding(btnPad), s.Radius(btnRadius), s.NoShrink(true)).Label(btnLbl).Disabled(running).OnClick(func() {
 					if onRun != nil && !running {
 						onRun()
 					}
 				}).Children(func() {
-					ui.Text(btnLbl).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
+					ui.Text(btnLbl).Style(s.FontSize(btnSize), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
 				})
 			})
 
@@ -411,16 +428,16 @@ func renderSelfCheckCardWithActions(ctx *ui.Context, lang Language, reportSig *u
 
 			ui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(6), s.Align(s.Center)).Children(func() {
 				if extra.OnTestVision != nil {
-					ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(3, 9)), s.Radius(rad.Button), s.NoShrink(true)).Label(visionLbl).Disabled(visionRunning).OnClick(func() {
+					ui.Row().Style(styleGhostPillBtn, s.Padding(btnPad), s.Radius(btnRadius), s.NoShrink(true)).Label(visionLbl).Disabled(visionRunning).OnClick(func() {
 						if !visionRunning {
 							extra.OnTestVision()
 						}
 					}).Children(func() {
-						ui.Text(visionLbl).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
+						ui.Text(visionLbl).Style(s.FontSize(btnSize), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
 					})
 				}
 				if extra.OnBuildSummary != nil || extra.OnCopySummary != nil {
-					ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(3, 9)), s.Radius(rad.Button), s.NoShrink(true)).Label(copyLbl).OnClick(func() {
+					ui.Row().Style(styleGhostPillBtn, s.Padding(btnPad), s.Radius(btnRadius), s.NoShrink(true)).Label(copyLbl).OnClick(func() {
 						summary := ""
 						if extra.OnBuildSummary != nil {
 							summary = extra.OnBuildSummary()
@@ -473,11 +490,11 @@ func renderSelfCheckCardWithActions(ctx *ui.Context, lang Language, reportSig *u
 							}
 						})
 					}).Children(func() {
-						ui.Text(copyLbl).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
+						ui.Text(copyLbl).Style(s.FontSize(btnSize), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
 					})
 				}
 				if extra.PracticeOpen != nil || extra.OnPracticeApproval != nil {
-					ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(3, 9)), s.Radius(rad.Button), s.NoShrink(true)).Label(practiceLbl).OnClick(func() {
+					ui.Row().Style(styleGhostPillBtn, s.Padding(btnPad), s.Radius(btnRadius), s.NoShrink(true)).Label(practiceLbl).OnClick(func() {
 						if extra.PracticeStatus != nil {
 							extra.PracticeStatus.Set("")
 						}
@@ -506,7 +523,7 @@ func renderSelfCheckCardWithActions(ctx *ui.Context, lang Language, reportSig *u
 							}()
 						}
 					}).Children(func() {
-						ui.Text(practiceLbl).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
+						ui.Text(practiceLbl).Style(s.FontSize(btnSize), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
 					})
 				}
 			})
@@ -570,7 +587,7 @@ func renderSelfCheckCardWithActions(ctx *ui.Context, lang Language, reportSig *u
 					ui.Text(v0715Label(lang, "selfcheck_practice_title")).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(tokStatusWarnFg))
 					ui.Text(v0715Label(lang, "selfcheck_practice_desc")).Style(s.FontSize(11.5), s.TextColor(tokInkSecondary))
 					ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Justify(s.End), s.Align(s.Center)).Children(func() {
-						ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(3, 10)), s.Radius(rad.Button)).Label(cancelLbl).OnClick(func() {
+						ui.Row().Style(styleGhostPillBtn, s.Padding(btnPad), s.Radius(btnRadius)).Label(cancelLbl).OnClick(func() {
 							if extra.PracticeGesture != nil {
 								extra.PracticeGesture.cancel()
 							}
@@ -579,10 +596,10 @@ func renderSelfCheckCardWithActions(ctx *ui.Context, lang Language, reportSig *u
 							}
 							extra.PracticeOpen.Set(false)
 						}).Children(func() {
-							ui.Text(cancelLbl).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
+							ui.Text(cancelLbl).Style(s.FontSize(btnSize), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
 						})
 						// Fresh armed primary-pointer press-and-release ONLY (Enter/Space intentionally blocked).
-						ui.Row().Style(confirmStyle, s.Padding(s.Pad(3, 10)), s.Radius(rad.Button)).Label(confirmLbl).OnKey(func(k ui.KeyEvent) bool {
+						ui.Row().Style(confirmStyle, s.Padding(btnPad), s.Radius(btnRadius)).Label(confirmLbl).OnKey(func(k ui.KeyEvent) bool {
 							if k.Key == ui.KeyEnter || k.Key == ui.KeySpace {
 								if extra.PracticeGesture != nil {
 									extra.PracticeGesture.cancel()
@@ -630,7 +647,7 @@ func renderSelfCheckCardWithActions(ctx *ui.Context, lang Language, reportSig *u
 								extra.PracticeGesture.cancel()
 							}
 						}).Children(func() {
-							ui.Text(confirmLbl).Style(s.FontSize(11.5), s.FontWeight(s.Semibold), s.TextColor(confirmTextCol), s.NoWrap(true))
+							ui.Text(confirmLbl).Style(s.FontSize(btnSize), s.FontWeight(s.Semibold), s.TextColor(confirmTextCol), s.NoWrap(true))
 						})
 					})
 				})

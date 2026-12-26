@@ -20,6 +20,8 @@ type onboardingSeaScene struct {
 	height float32 // the least the band takes; it grows into whatever the page below leaves free
 	most   float32 // and never past this
 	mood   OrbState
+	radius float32 // corner radius when the scene sits inside a page
+	still  bool    // never animates, for windows that should not repaint on their own
 }
 
 func onboardingSeaFor(step control.OnboardingStep, densePerms bool) onboardingSeaScene {
@@ -411,12 +413,16 @@ func renderOnboardingSea(scene onboardingSeaScene, reduceFn func() bool) {
 		if p == nil || r.Empty() {
 			return
 		}
-		animate := !reduced && !p.ReduceMotion()
+		animate := !scene.still && !reduced && !p.ReduceMotion()
 		var sec float64
 		if animate {
 			sec = math.Mod(float64(p.Now().UnixNano())/1e9, 3600)
 			p.AnimationFrameRate(30)
 		}
-		p.Clip(r, 0, func() { art.paint(p, r, scene, sec, animate) })
+		p.Clip(r, scene.radius, func() { art.paint(p, r, scene, sec, animate) })
+		if scene.radius > 0 {
+			// The antialiased clip would leave a hairline of water under the closing swell.
+			p.Fill(ui.Rect{X: r.X - 1, Y: r.Y + r.H - 2, W: r.W + 2, H: 3}, tokCanvas, 0)
+		}
 	})
 }

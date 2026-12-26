@@ -227,15 +227,7 @@ func paintSandboxWorkspace(p *ui.Painter, r ui.Rect, spec tutor.SandboxSpec, lan
 	p.Fill(r, s.Hex("#FFFFFF"), 14)
 	sheet := newPracticeSheet(p, r, struct{ W, H float64 }{spec.LogicalSize.Width, spec.LogicalSize.Height})
 	p.Clip(r, 14, func() {
-		head := sandboxHeadline(spec.ID, lang)
-		switch spec.ID {
-		case tutor.SandboxGuideFinderID:
-			paintDeskSheet(sheet, spec, head, lang)
-		case tutor.SandboxMockFormID:
-			paintExpenseSheet(sheet, spec, head, lang)
-		default:
-			paintFlyerSheet(sheet, spec, head, lang)
-		}
+		paintSheet(sheet, spec, lang)
 		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: sheetBarHeight}, s.Hex("#F3F6FB"), 0)
 		p.Line(r.X, r.Y+sheetBarHeight, r.X+r.W, r.Y+sheetBarHeight, 1, s.Hex("#E1E8F2"))
 	})

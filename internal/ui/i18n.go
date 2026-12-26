@@ -262,7 +262,6 @@ type Copy struct {
 	SettingsAudioSec          string
 	SettingsMicEnable         string
 	SettingsHandsFree         string
-	SettingsHandsFreeBadge    string
 	SettingsOutputRoute       string
 	RouteAutoLabel            string
 	RouteHeadphonesLabel      string
@@ -584,7 +583,6 @@ func copyEN() Copy {
 		SettingsAudioSec:            "Voice",
 		SettingsMicEnable:           "Enable Microphone",
 		SettingsHandsFree:           "Hands-Free Voice",
-		SettingsHandsFreeBadge:      "M2.5",
 		SettingsOutputRoute:         "Audio Output",
 		RouteAutoLabel:              "Auto",
 		RouteHeadphonesLabel:        "Headphones",
@@ -878,7 +876,6 @@ func copyZH() Copy {
 		SettingsAudioSec:            "语音设置",
 		SettingsMicEnable:           "启用麦克风",
 		SettingsHandsFree:           "免提连续对话",
-		SettingsHandsFreeBadge:      "M2.5",
 		SettingsOutputRoute:         "音频输出设备",
 		RouteAutoLabel:              "自动",
 		RouteHeadphonesLabel:        "耳机",

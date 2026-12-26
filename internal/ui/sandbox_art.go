@@ -107,6 +107,39 @@ func (c *practiceSheet) mascot(x, y, size float32, st OrbState) {
 	art.paint(c.p, c.x(x), c.y(y), size*c.k, st, 0, false)
 }
 
+// paintSheet draws the practice sheet that belongs to spec.
+func paintSheet(c *practiceSheet, spec tutor.SandboxSpec, lang Language) {
+	head := sandboxHeadline(spec.ID, lang)
+	switch spec.ID {
+	case tutor.SandboxGuideFinderID:
+		paintDeskSheet(c, spec, head, lang)
+	case tutor.SandboxMockFormID:
+		paintExpenseSheet(c, spec, head, lang)
+	default:
+		paintFlyerSheet(c, spec, head, lang)
+	}
+}
+
+// A miniature is painted at this size and then scaled down, so its type lays out as in the window.
+const thumbSheetW, thumbSheetH = 640, 360
+
+// renderSheetThumb draws a practice sheet in miniature.
+func renderSheetThumb(spec tutor.SandboxSpec, lang Language) {
+	ui.Box().AccessHidden(true).Style(s.Width(112), s.Height(63), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
+		if p == nil || r.Empty() || spec.LogicalSize.Width <= 0 || spec.LogicalSize.Height <= 0 {
+			return
+		}
+		p.Clip(r, 8, func() {
+			p.Transform(ui.Matrix{A: r.W / thumbSheetW, D: r.H / thumbSheetH, X: r.X, Y: r.Y}, func() {
+				sheet := ui.Rect{W: thumbSheetW, H: thumbSheetH}
+				p.Fill(sheet, posterWhite, 0)
+				paintSheet(newPracticeSheet(p, sheet, struct{ W, H float64 }{spec.LogicalSize.Width, spec.LogicalSize.Height}), spec, lang)
+			})
+		})
+		p.Border(r, tokBorder, 1, 8)
+	})
+}
+
 // sheetFieldValue is the part of a target's poster text that belongs in the field: what follows
 // "NAME: ", or the last word of a desk control label.
 func sheetFieldValue(posterText string) string {

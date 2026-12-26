@@ -611,3 +611,22 @@ func heardTail(text string, maxUnits int) string {
 	}
 	return string(runes)
 }
+
+// paintShallows fills the foot of a panel with two still swells of the island's water. Nothing
+// moves: a settings window should not repaint on its own.
+func paintShallows(p *ui.Painter, r ui.Rect) {
+	if p == nil || r.Empty() {
+		return
+	}
+	var path ui.Path
+	for i, swell := range [2]struct{ top, amp, length, phase float32 }{{10, 5, 150, 0.6}, {22, 3.5, 104, 2.4}} {
+		y := func(x float32) float32 {
+			return r.Y + swell.top + swell.amp*float32(math.Sin(float64(2*math.Pi*(x-r.X)/swell.length+swell.phase)))
+		}
+		path.Reset().MoveTo(r.X, r.Y+r.H).LineTo(r.X, y(r.X))
+		for x := r.X + 6; x < r.X+r.W; x += 6 {
+			path.LineTo(x, y(x))
+		}
+		p.FillPath(path.LineTo(r.X+r.W, y(r.X+r.W)).LineTo(r.X+r.W, r.Y+r.H).Close(), seaLayers[i].fill)
+	}
+}
