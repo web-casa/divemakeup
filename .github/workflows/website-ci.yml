@@ -1,0 +1,108 @@
+name: Website CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - ".github/workflows/website-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "website/**"
+      - ".github/workflows/website-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-website:
+    name: Type-check, Static Export & Asset Integrity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install CJK fallback fonts for OG image generation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-droid-fallback fonts-wqy-microhei
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Install pnpm 10
+        run: npm install -g pnpm@10
+
+      - name: Cache pnpm store
+        uses: actions/cache@v6
+        with:
+          path: ~/.pnpm-store
+          key: ${{ runner.os }}-pnpm-website-${{ hashFiles('website/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-website-
+
+      - name: Install dependencies
+        run: |
+          pnpm config set store-dir ~/.pnpm-store
+          pnpm install --frozen-lockfile
+
+      - name: Type-check
+        run: pnpm types:check
+
+      - name: Static export and Cloudflare Pages post-export
+        run: pnpm build
+
+      - name: Verify static export & asset integrity
+        run: |
+          for required in \
+            out/index.html \
+            out/_headers \
+            out/sitemap.xml \
+            out/llms.txt \
+            out/llms-full.txt \
+            out/docs.html \
+            out/docs.md \
+            out/zh/docs.html \
+            out/skills/v1/release.json; do
+            test -f "$required" || { echo "FAIL: missing $required" >&2; exit 1; }
+          done
+          python3 - <<'PY'
+          import os, re, sys
+
+          out_dir = "out"
+          text_exts = (".html", ".txt", ".md", ".js", ".css", ".json", ".xml")
+          asset_re = re.compile(r'/(?:screenshots|diagrams|brand)/[A-Za-z0-9_./-]+\.(?:png|svg|jpg|jpeg|webp|ico)')
+
+          refs = set()
+          for root, _, files in os.walk(out_dir):
+              for f in files:
+                  if not f.endswith(text_exts):
+                      continue
+                  p = os.path.join(root, f)
+                  try:
+                      content = open(p, "r", encoding="utf-8", errors="ignore").read()
+                  except OSError:
+                      continue
+                  for m in asset_re.findall(content):
+                      refs.add(m)
+
+          missing = sorted(r for r in refs if not os.path.isfile(os.path.join(out_dir, r.lstrip("/"))))
+          if missing:
+              print(f"FAIL: {len(missing)} broken static asset references:", file=sys.stderr)
+              for m in missing[:50]:
+                  print(f"  {m}", file=sys.stderr)
+              sys.exit(1)
+          print(f"PASS: verified {len(refs)} distinct static asset references in {out_dir}/ (0 broken).")
+          PY

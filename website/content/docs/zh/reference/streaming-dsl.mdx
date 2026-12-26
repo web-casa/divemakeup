@@ -1,0 +1,60 @@
+---
+title: 流式标注与执行 DSL 语法
+description: 面向实时屏幕画圈指引与受控执行提议的行级流式 DSL 完整语法与安全校验规则。
+icon: code
+---
+
+Dive Makeup 在 `internal/dsl/parser.go` 中实现了**分块边界无关的行级流式命令解析器**，实时消费模型输出的文本片段并在换行瞬间产出校验后的标注或动作命令。
+
+## 解析器安全不变量
+
+- **严格模式隔离**：
+  - `ModeTutorOnly`（M1 默认）：**仅允许**只读屏幕标注指令；一旦出现任何写操作指令立即返回 `ErrActionDisallowedInTutorMode`。
+  - `ModeControlledExecution`（M1.5+）：同时允许标注指令与受控执行提议。
+- **分块边界无关（Chunk-Boundary Invariant）**：跨分片拆分的 `CRLF` 与多字节 UTF-8 字符无论如何切分，解析结果完全一致。
+- **错误锁存（Latched Fail-Closed）**：行长超过 `4096` 字节、孤立回车符（无 `LF` 的 `CR`）、非法 UTF-8、`NaN/Inf` 坐标或未知指令会立即锁存致命错误直至新 Epoch 调用 `Reset()`，杜绝残余尾部字节被错误拼接为新指令。
+- **空行与注释**：空白行与 `#` 开头注释行自动忽略。
+
+## 只读屏幕标注指令
+
+在 `ModeTutorOnly` 与 `ModeControlledExecution` 模式下均可用：
+
+| 指令 | 语法 | 说明 |
+| :--- | :--- | :--- |
+| `circle` | `circle CX,CY,R [COLOR] [id NAME]` | 以 `(CX, CY)` 为圆心、正半径 `R` 绘制或更新圆圈 |
+| `rect` | `rect X1,Y1,X2,Y2 [COLOR] [id NAME]` | 按对角坐标绘制或更新高亮矩形框 |
+| `arc` | `arc CX,CY,R,START_DEG,END_DEG [COLOR] [id NAME]` | 绘制圆弧（角度范围 `[-3600, 3600]`） |
+| `line` | `line X1,Y1 X2,Y2 [COLOR] [id NAME]` | 绘制两点直线段（严格要求 2 个坐标点） |
+| `polyline` | `polyline X1,Y1 X2,Y2 [X3,Y3 ...] [COLOR] [id NAME]` | 绘制多点折线路径（2 至 256 个点） |
+| `label` | `label X,Y [COLOR] [id NAME] : TEXT` | 渲染浮动文字气泡标注（UTF-8 文本上限 2048 字节） |
+| `platter` | `platter X,Y [COLOR] [id NAME] : TEXT` | 渲染卡片式磨砂标注托盘（UTF-8 文本上限 2048 字节） |
+| `clear` | `clear` | 清空当前屏幕全部标注（不带参数） |
+
+### 颜色与无闪烁 `id` 约定
+- **命名颜色**：`blue`、`red`、`green`、`amber`、`yellow`、`cyan`、`white`、`orange`、`purple`
+- **十六进制颜色**：`#RGB`、`#RRGGBB` 或 `#RRGGBBAA`
+- **可选 `id NAME`**：最多 64 字符（`[A-Za-z0-9_.-]`）。复用已有 `id` 可在屏幕上平滑原位更新，杜绝重绘闪烁。
+
+### 实时教学标注示例
+
+```text
+# 在 guide_finder 沙盒中依次标注三个音频控制台目标
+circle 240,207,48 blue id gain_trim
+rect 500,300,780,374 blue id noise_gate
+label 890,510 emerald id export_btn : 点击导出母带 WAV
+```
+
+## 受控执行指令（仅 `ModeControlledExecution`）
+
+所有坐标均经过有限值边界校验（`|coord| <= 1e6`），并交由 `SafetyBroker` 进行 Epoch、目标窗口与风险层级核验：
+
+| 指令 | 语法 | 基础风险层级 |
+| :--- | :--- | :--- |
+| `move` | `move X,Y [deliberate\|balanced\|fast]` | `RiskL1LowImpact` |
+| `click` | `click X,Y` | `RiskL2Interactive` |
+| `drag` | `drag X1,Y1 X2,Y2` | `RiskL2Interactive` |
+| `scroll` | `scroll DY[,DX]`（`\|delta\| <= 1e5`） | `RiskL1LowImpact` |
+| `press` | `press KEY1 [KEY2 ...]`（1–8 个键名） | `RiskL2Interactive` |
+| `hotkey` | `hotkey MOD KEY1 [...]`（1–8 个键名） | `RiskL2Interactive` |
+| `text` | `text UTF8_STRING`（1–2048 字节） | `RiskL2Interactive` |
+| `release` | `release`（无参数） | `RiskL1LowImpact` |

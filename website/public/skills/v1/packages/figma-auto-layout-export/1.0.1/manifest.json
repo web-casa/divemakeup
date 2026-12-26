@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "figma-auto-layout-export",
+  "version": "1.0.1",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "3cf97a6dee0988cfcd8fd069f0c2128668fc8ef5d754183340ad506e0b840c4a",
+      "size_bytes": 6181
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+---
+title: M1.5 Controlled Execution & Takeover
+description: Safe-corner 460×280 isolated approval (MsgApprovalWindowBounds), paid/expedite risk floor, repeat-click guard, and InputLedger crash recovery.
+icon: keyhole
+---
+
+When you explicitly want Dive Makeup—or an external MCP coding agent—to click, drag, scroll, type text, or trigger hotkeys on your desktop, **M1.5 Controlled Execution** activates a strictly isolated execution plane without weakening `cmd/dive`'s read-only compile-time boundaries.
+
+## Mode Defaults & 4-Mode Operation Safety (`v0.7.9`)
+
+Controlled execution processes (`dive-broker`, `dive-approval`, `dive-supervisor`) remain strictly isolated from `cmd/dive`:
+- **4-Mode Operation Safety (`Full Auto | AI Auto | Ask First | Read-Only`) (`v0.7.9`)**:
+  - **`Full Auto` (`full_auto`) — VMs & Sandboxes**: 100% zero approval popups across terminal commands, installs, deletes, cross-app actions, and unmasked VM password/admin prompts. Guarded by an anti-keystroke physical-pointer confirmation while preserving `<15ms` `Esc` / `[■ Stop]` / voice `"Stop"` emergency stop and OS lockscreen fail-closed protection.
+  - **Friction-Free `AI Auto` (`relaxed_safe`) — Default on Direct Builds**: Opening everyday desktop apps & browsers (`open_app "Safari"`, `Notes`, `VS Code`), switching windows (`Cmd+Tab` / `FocusWindow`), closing tabs (`Cmd+W`), and multi-app clicks flow with zero approval popups even in web-tainted sessions — prompting only for real shells/terminals, payments, destructive deletes, password managers, or full app quit. **Mac App Store** builds stay strictly **M1 Read-Only**.
+  - **Inline 1-Click Switchers**: Switch across `Full Auto | AI Auto | Ask First | Read-Only` directly on the **first screen of Floating Bar Settings** AND embedded inside the **isolated `dive-approval` dialog** (reactive 8-locale localization), in addition to LiveBar, QuickInput, and Control Center (`cmd/dive` sends `RequestEnableExecution(consentAck)` to `dive-launcher`, bootstrapping `dive-broker` and `dive-runtime -stdin-bootstrap` over private anonymous `stdin` pipes with `MsgActionResult` durable approval continuation and Vendor Chat/VL fallback).
+- **Opensky / Freefall 60fps Mouse-Following AI Cursor Companion (`v0.7.9`)**: Out-of-the-box across macOS, Windows, and Linux while AI is thinking or executing — Dive's glowing arrow + 2D FluidCursor comet ribbon + live phase pill (`Thinking...` / `Click` / `Typing` / `✓`) tracks the live cursor, glides smoothly to target controls (including zero-cursor macOS `AXPress` direct clicks) with `28ms` fast-step visual polling, and hides completely (`0%` idle load) when idle.
+- **Auto-Screenshot & macOS Permission Prompts (`v0.7.6`)**: Execution mode supports automatic screenshots on loopback or with explicit `<provider>:screen` consent (always respecting `ax_only`). On macOS, one-click Accessibility and Input Monitoring prompts let you grant permissions and retry immediately.
+- **CLI / MCP Mode, Windows 11 MSIX & Pool Hardening (`v0.7.9`, `#16`)**: Pass `--accept-execution-consent` explicitly when launching `--mcp-stdio`. Omitting it fails closed immediately. `v0.7.9` adds handle-free Win32 `FindFirstFile` reparse-tag verification for `AF_UNIX` sockets inside MSIX `Wcifs`-virtualized `%LOCALAPPDATA%\Temp`, automatic per-session isolated SQLite/`InputLedger` state directories (plus `--data-dir` / `DIVE_DATA_DIR`) so concurrent MCP host connection pools and the Dive Makeup GUI run simultaneously with zero lock collisions, and 1000Hz Windows mouse hook queue resilience.
+- **`One window only` Scope Lock & `Check my computer` 5-Row Self-Diagnostics (`v0.7.10`)**: Lock action execution to a single target window via Floating Settings or `/use this window` (`/仅限当前窗口`), blocking cross-window app launches and focus-switching hotkeys. Run the 5-row green-light `Check my computer` panel to inspect Screen Capture, Display Topology, Window Focus & Accessibility, Pointer/Keyboard & Takeover Monitor, and Microphone & Speech.
+- **9-Line Directional Scroll Pixel Verification & 120ms Anti-Stale Frame Guard (`v0.7.10`)**: Verifies actual scroll direction and pixel shift across Retina and rotated displays while catching reversed scroll, page-boundary zero-shift, and cursor-blink false positives.
+- **Chunked Typing Physical-Key Takeover & Windows `GetWindowBand` UAC Yield (`v0.7.10`)**: Checks for physical-key takeover every 16 UTF-16 units with conservative `DispatchedRunes` + `ProgressUnconfirmed` anti-replay protection, and automatically yields on Windows UAC / high-band windows via `GetWindowBand`.
+
+- **Browser & macOS Planner Reliability (`v0.7.11`, `#18`)**:
+  - **Shared HTTP + CLI Bridge Alias Normalization & Atomic Micro-Batches**: Normalizes missing `text` fields from string `url`/`href`/`app`/`app_name`/`target`/`value` aliases with raw `ValidateOpenURLTarget` / `ValidateOpenAppTarget` enforcement, pre-validates the full batch before calling `SafetyBroker`, and runs up to 2 zero-screenshot inline schema-repair retries.
+  - **Non-Locking `ErrObservationChanged` Retry**: `Observer` releases `capMu` and retries transient capture changes with `60ms -> 110ms -> 160ms` backoff (privacy blocks short-circuit immediately fail-closed) and fixes `coldRetryUsed` consumption ordering.
+  - **macOS Stage Manager & Lockdown Mode Support**: Filters `WindowManager`/`Dock` shell layers with minimal-privilege `"desktop"` launch routing (`ActionOpenApp`, `ActionOpenURL`, launch hotkeys only; pointer actions remain fail-closed) and 2-sample `WindowID` + `Bounds` settle (`±1pt`). Falls back once to `AXFrontmost` under Lockdown Mode and reports read-only `LDMGlobalEnabled` status in row 3 of **Check my computer**.
+  - **`220ms` Async Click Post-Verification Circuit-Breaker**: Re-samples ordinary non-L3 pointer clicks once after `220ms`, continues softly once (`OutcomeSubmittedUnverifiedContinued`) with an anti-repeat coordinate prompt, and triggers `RunPausedUnchangedScreen` if the next step also shows no change.
+
+## Isolated Safe-Corner Approval (`cmd/dive-approval`, `460×280`)
+
+High-risk proposals (`RiskL3HighRisk`, paid/expedite actions, or any fail-closed escalation) pause inside `SafetyBroker` and issue a broker-signed **`ApprovalChallenge`** containing a single-use `ChallengeNonce`:
+
+![Dive Makeup v0.7.12 460×280 Safe-Corner Isolated Approval](/screenshots/en/isolated-approval.png)
+
+- **Broker-Synced Safe-Corner Rect (`MsgApprovalWindowBounds`)**: Introduced in `v0.7.1` (carried forward through `v0.7.12`), `cmd/dive-approval` renders as a compact `460×280` window anchored to a safe display corner whose exact screen rectangle is synced back to `SafetyBroker` via `MsgApprovalWindowBounds`, preventing accidental overlap or self-click hazards.
+- **macOS Post-Approval Focus Recovery, Patch Tolerance & Trackpad Click Hardening (`v0.7.9`, `#18`)**: Immediately dismisses `dive-approval` pre-RPC before focus recovery, adds post-approval `TargetRevision` focus-bounce resilience while preserving strict window-instance & bounds checks, uses `240x108` RGB pixel-patch verification without 1-LSB SHA-256 titlebar tint preemption (with 90ms post-approval repaint settle), and excludes trackpad micro-drags strictly inside the approval dialog.
+- **Zero-Plaintext Action Visual Feedback (`v0.7.4`)**: During M1.5 execution, the Logo-echoing AI Action Cursor and exact 270° guidance ring provide clear visual feedback without rendering sensitive plaintext onto the overlay, paired with 4-level motion intensity across all 8 locales.
+- **Paid / Expedite Risk Floor**: Deterministic rules force high-risk confirmation before actions involving paid checkout, billing upgrades, or expedited submissions—even if an upstream model labels them benign.
+- **Local Target Patch Repeat-Click Guard**: Compares a local image patch around the target coordinates so repeated clicks on an unchanged target fail closed instead of hammering a button in a loop.
+- `ApprovalChallenge` is delivered **exclusively** to the singleton authenticated `RoleApproval` connection—proposers (`dive-runtime`, `dive-mcp`) never receive the `ChallengeNonce`.
+- `cmd/dive-approval` compiles under **Gate 3**: zero imports of `dsl`, `ui`, `uiclient`, `launcher`, `broker`, `executor`, or `store`.
+- **Anti-Accidental Activation**: Keyboard `Enter`/`Space` confirmation is blocked; approving requires a fresh, armed primary mouse press-and-release gesture.
+- **Disconnect Fail-Closed**: If `cmd/dive-approval` disconnects, every pending approval challenge is immediately rejected until a fresh instance reconnects.
+
+## Pure-Go (`CGO_ENABLED=0`) Cross-Platform Executors
+
+All OS input injection lives exclusively inside `internal/executor` (linked only into `dive-broker` and the release-only path of `dive-supervisor`):
+
+- **macOS (`darwin_executor.go`)**: Uses non-variadic `purego` CoreGraphics bindings (`CGEventCreateMouseEvent`, `CGEventCreateKeyboardEvent`, `CGEventKeyboardSetUnicodeString`, `CGEventPost(kCGHIDEventTap)`), logarithmic pointer pacing (`deliberate`, `balanced`, `fast`) checking `ctx.Done()` between every step (`< 5ms` abort latency), and `PeriodSubstitutionGuard` to prevent double-space auto-period glitches without mutating global macOS defaults.
+- **Windows (`windows_executor.go`)**: Uses `golang.org/x/sys/windows` `SendInput` with Per-Monitor DPI Awareness V2, virtual-desktop multi-monitor coordinate normalization (including negative monitor offsets), UTF-16 surrogate pair Unicode typing, and strict UIPI fail-closed handling.
+- **Linux (`M1.5 Preview` in `v0.7.8+`)**: Native pure-Go Wayland (`zwlr_virtual_pointer_v1` + `zwp_virtual_keyboard_v1` + `RemoteDesktop` Portal) & X11 `XTEST` input execution with `evdev` physical takeover guard, alongside Wayland Portal ScreenCast + PipeWire & X11 capture.
+
+## Six-State Action Outcomes & Non-Retry Rule
+
+Every proposed action resolves to one of six explicit outcomes:
+
+| Outcome | Meaning | Auto-Retry Allowed? |
+| :--- | :--- | :--- |
+| `not_started` | Rejected before dispatch (e.g. stale epoch) | Safe to re-plan |
+| `rejected` | Denied by policy, user approval, or UIPI | No |
+| `submitted` | Dispatched to OS HID queue | Awaiting verification |
+| `verified` | Post-action verification confirmed effect | Completed |
+| `failed` | Deterministic OS dispatch error | Only after fresh observation |
+| `unknown` | Ambiguous / interrupted mid-flight | **Never auto-retried** |
+
+## Millisecond Human Takeover & Crash Recovery
+
+1. **Random Per-Process Source Tag**: `dive-broker` mints a CSPRNG non-zero `uint64` tag shared only between `executor` and `takeover.Watcher`. Any physical mouse movement or keystroke lacking that tag—and **any `Escape` key press regardless of tag**—immediately triggers human takeover.
+2. **Monotonic Execution Epoch**: Any interruption, focus shift, mode change, or proposer disconnect increments the atomic `Epoch`, instantly revoking active write leases and invalidating stale proposals.
+3. **`dive-supervisor` & `InputLedger`**: `dive-broker` persists app-owned held keys/mouse buttons to an atomic `0600` `InputLedger` snapshot (`BeginHold -> OS dispatch -> ConfirmHold`). On an unexpected broker crash, `dive-supervisor` (running outside Windows Job Objects so it survives broker termination) reads the ledger and releases **only** app-owned held keys—never blindly releasing modifier keys held by the user.

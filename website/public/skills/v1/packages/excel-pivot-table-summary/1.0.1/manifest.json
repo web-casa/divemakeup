@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "excel-pivot-table-summary",
+  "version": "1.0.1",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "bc57721f360ffa275d9b6f3957c83b5d97944314f8ad1a172a870b3ae5158ecb",
+      "size_bytes": 5029
+    }
+  ]
+}

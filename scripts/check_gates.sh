@@ -52,7 +52,14 @@ if grep -E '^[[:space:]]*replace[[:space:]]' go.mod >/dev/null 2>&1; then
   exit 1
 fi
 
-unformatted="$("$GOFMT_BIN" -l .)"
+go_fmt_targets=()
+while IFS= read -r -d '' f; do
+  go_fmt_targets+=("$f")
+done < <(find . \( -name '.?*' -o -name '_*' -o -path ./website \) -prune -o -type f -name '*.go' -print0)
+unformatted=""
+if [[ "${#go_fmt_targets[@]}" -gt 0 ]]; then
+  unformatted="$("$GOFMT_BIN" -l "${go_fmt_targets[@]}")"
+fi
 if [[ -n "$unformatted" ]]; then
   echo "FAIL: unformatted Go files detected:" >&2
   echo "$unformatted" >&2

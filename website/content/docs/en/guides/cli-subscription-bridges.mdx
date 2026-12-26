@@ -1,0 +1,50 @@
+---
+title: CLI Subscription Bridges
+description: Direct-build read-only verified bridges for existing Codex, Claude Code, OpenCode, Pi, AGY, Kimi, and opt-in Tier-2 local CLI subscriptions.
+icon: terminal
+---
+
+If you already pay for a local coding CLI subscription, **Dive Makeup `v0.7.12`** lets **Direct builds** reuse that local CLI through a strictly read-only, verified bridge—without pasting another API key or adding a cloud relay.
+
+<Callout type="warn" title="Direct Builds Only (Hidden in Store Builds)">
+  CLI Subscription Bridges are available **exclusively in Direct builds** (GitHub `.dmg`, `.msix`, `-portable.zip`, `.deb`, `.rpm`, `.pkg.tar.zst`, `.tar.gz`, AUR `divemakeup-bin` / `divemakeup`). Mac App Store and Microsoft Store sandboxed builds intentionally hide and disable this feature.
+</Callout>
+
+![Dive Makeup v0.7.12 CLI Subscription Bridge Panel](/screenshots/en/control-center-cli-bridge.png)
+
+## Supported CLI Bridges
+
+Bridges are organized into two explicit tiers:
+
+| Tier | Supported Local CLIs | Default Availability |
+| :--- | :--- | :--- |
+| **Tier-1 (Primary Verified)** | **Codex**, **OpenCode**, **Claude Code**, **Pi**, **AGY**, **Kimi** | Enabled in Direct builds (requires passing read-only probe) |
+| **Tier-2 (Opt-In)** | **Cursor**, **Copilot**, **Gemini CLI**, **Qoder**, **CodeBuddy**, **Qwen Code** | Explicit opt-in per bridge; requires passing read-only probe |
+
+## Security & Verification Boundaries
+
+Every CLI Subscription Bridge enforces strict fail-closed invariants:
+
+1. **Read-Only Verified Probe**: Before a bridge can be activated, Dive Makeup runs a read-only local probe confirming the CLI executable is installed, reachable, and authenticated under your own local session.
+2. **Never Persists Unverified Bridges**: If a probe fails, times out, or returns an unexpected response, Dive Makeup refuses to persist `Planner.CLIBridge` in `config.json`.
+3. **Zero Silent HTTPS Fallback**: A bridge never falls back silently to a metered HTTPS API endpoint or reads raw API keys from unrelated providers.
+4. **No OS Write Privileges**: CLI bridges operate strictly as untrusted planner/proposal helpers behind `SafetyBroker`—all desktop writes still require explicit M1.5 opt-in and the `460×280` safe-corner `cmd/dive-approval` lock.
+
+## Configuration & Custom Model Override
+
+Open **Control Center → CLI Subscription Bridge** (or choose **Connect Existing Subscription CLI** during the 4-step [2+2 Model Setup onboarding](/docs/getting-started/quick-start)):
+
+- Run the read-only probe for your installed CLI.
+- Pick from the bridge's curated **per-bridge model presets**, or enter an exact **custom model ID** override when your subscription tier exposes a newer or private model.
+- Dive Makeup stores only the verified non-secret identifiers in `config.json`:
+
+| Field | Description |
+| :--- | :--- |
+| `Planner.CLIBridge` | Verified Tier-1 or opt-in Tier-2 bridge identifier (empty when disabled). |
+| `Planner.CLIBridgeModel` | Optional per-bridge custom model ID override. |
+
+## Troubleshooting
+
+- **Bridge panel is missing**: Confirm you are running a Direct build from GitHub Releases rather than a Mac App Store or Microsoft Store edition.
+- **Probe fails**: Ensure the CLI binary is on your `PATH` and that you have completed interactive sign-in inside that vendor's CLI first.
+- **Model not accepted**: Enter an exact model ID allowed by your active subscription tier in `Planner.CLIBridgeModel` and re-run the probe.

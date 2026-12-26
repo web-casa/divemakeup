@@ -1,0 +1,34 @@
+---
+title: 架构决策记录（ADR-0001 至 0004）
+description: 汇总规范 Dive Makeup 技术栈、M1 只读边界、M1.5 受控执行与统一启动器架构的四份核心 ADR。
+icon: document
+---
+
+Dive Makeup 将所有承重级架构边界均以版本化 ADR 的形式记录于源码仓库 `docs/adr/` 目录中。
+
+## ADR-0001：架构基线（v2.4）
+- **状态**：已接受（`github.com/web-casa/divemakeup`，Apache-2.0）
+- **语言与界面**：Go 1.27.5 + MyGo `v1.0.0-beta.13` 100% 原生 GPU 界面（零 WebView），默认采用 `CGO_ENABLED=0` 发布构建并搭配 `CGO_ENABLED=1 go test -race` 双轨 CI。
+- **分阶段进程隔离**：`M1` 阶段单一只读桌面二进制 `cmd/dive` 物理排除写操作包；`M1.5+` 阶段拆分为 `dive`、`dive-approval`、`dive-broker`、`dive-supervisor`、`dive-runtime` 与 `dive-mcp`。
+- **一致性控制面**：单调原子 `Epoch`、仅追踪应用自身按住按键的 `InputLedger`、多瓦片浮点 `CompositionLayout` 坐标变换，以及 `Unknown` 不可逆结果严禁自动重试的六态 `Outcome`。
+
+## ADR-0002：M1 只读隔离边界与最小权限策略
+- **状态**：已接受（由 ADR-0004 扩展）
+- **三层安全保证**：
+  1. 跨 4 大目标架构的包级依赖白名单（仅 `internal/ui` 与 `internal/adapters/mygo` 允许导入 `github.com/egoist/mygo`）。
+  2. `platform/observe` 与 `privacy` 接受 AST 正向 FFI 白名单审计（`Gate 2b`）；纯 Go 核心包接受 `pure-core` 审计（`Gate 2c`），禁止导入 `os/exec`、`unsafe`、`syscall`、`purego` 与 `golang.org/x/sys`。
+  3. 应用层确保模型与 `TutorEngine` 零写入句柄。
+- **最小权限原则**：macOS M1 仅申请“屏幕录制”与可选“麦克风”；Windows M1 运行于标准中完整性用户态；辅助功能、输入监控与 Apple Events 严格延后至 M1.5。
+
+## ADR-0003：M1.5 受控执行、认证本地 IPC 与 L0–L3 决策引擎
+- **状态**：已接受（由 ADR-0004 扩展）
+- **丝毫不削弱 `cmd/dive`**：将受控桌面执行完全封锁在零 MyGo 的 `cmd/dive-broker` 中，并配以 Gate-3 隔离的 `cmd/dive-approval` 与独立看门狗 `cmd/dive-supervisor`。
+- **强认证 `AF_UNIX` IPC**：内核级对等身份校验（`LOCAL_PEERCRED` / `SO_PEERCRED` / `SIO_AF_UNIX_GETPEERPID`）、256-bit HMAC-SHA256 会话密钥、防重放缓存，以及断连即吊销写租约。
+- **零 CGO 原生执行器（`CGO_ENABLED=0`）**：macOS 采用无变参 `purego` CoreGraphics（`< 5ms` 接管中断与 `PeriodSubstitutionGuard`）；Windows 采用 Per-Monitor DPI V2 `SendInput`（编译期验证 40 字节 64 位 `INPUT` 结构体布局、虚拟桌面多屏坐标与 UIPI fail-closed）。
+- **只读建议型 L0–L3 决策引擎**：支持本地启发式（`L0`）、专用零输出 Token 决策接口（`gemini-decision-2`、Cloudflare `clef-2`/`clef-flash`）与 OpenAI 兼容结构化兜底（`deepseek-v4.1-flash`），遇错一律 fail-closed 升级至 `RiskL3HighRisk`。
+
+## ADR-0004：统一多进程启动器、窄化 `uiclient` 与打包边界
+- **状态**：已接受
+- **窄化只读客户端 `internal/uiclient`**：封装 `internal/ipc`，仅向 `cmd/dive` 暴露带类型的只读接口（`BrokerStatus`、`ListTasks`、`ListTaskSteps`、`ReadVFS`）、`EmergencyStop` 与启动器模式意图，受静态 AST（`uiclient-readonly`）与服务端 `RoleUI` 权限双重约束。
+- **零磁盘票据启动**：`dive-launcher` 通过继承 `stdin` 管道初始化 `dive-broker`，并由 `SafetyBroker` 在 `MsgProvisionPeer` 中校验精确同级兄弟文件名与非符号链接路径。
+- **跨平台有序退出与打包**：锁存 `draining = true` 退出（Windows 不依赖 `SIGTERM`）、Job Object 防孤儿进程（排除 `dive-supervisor`）、macOS 自底向上非 `--deep` 签名，以及 Windows MSIX / Portable ZIP 打包规范。

@@ -1,0 +1,124 @@
+---
+title: MCP 集成（Claude Desktop / Cursor / Codex）
+description: 使用官方 Go MCP SDK 与动态 --mcp-stdio 编排，零静态票据文件接入主流 Coding Agent。
+icon: plug
+---
+
+Dive Makeup 内置基于官方 Go MCP SDK（`github.com/modelcontextprotocol/go-sdk`）实现的 **Model Context Protocol (MCP)** 服务端（`cmd/dive-mcp`），由 `dive-launcher --mcp-stdio` 动态按需编排。
+
+## 为什么采用动态 `--mcp-stdio` 编排？
+
+Dive Makeup 避免在磁盘留存长期有效的静态认证票据，而是在每次外部 Agent 启动 stdio 会话时实时完成最小权限授权：
+1. 核验是否显式传入 `--accept-execution-consent`。
+2. 启动或连接登录会话唯一的 `SafetyBroker`（通过认证 `AF_UNIX` IPC）。
+3. 针对精确校验过的兄弟二进制 `dive-mcp` 动态签发 `RoleMCP` 身份与独立会话密钥。
+4. 确保 `stdout` 仅输出纯净 JSON-RPC 协议帧（所有日志与诊断严格路由至 `stderr`）。
+5. 一旦 stdio 管道关闭，立即自动吊销 `RoleMCP` 的写租约并作废全部未完成提议。
+
+## 1. 一键打印 MCP 配置 JSON
+
+执行 `--print-mcp-config`，自动生成带本机精确 `dive-launcher` 路径的配置片段。`v0.7.10` 新增 **`--mcp-host`** 参数，可一键生成 **Google Antigravity（`agy`）**、**Claude**、**Cursor**、**Codex** 或 **OpenCode** 专属宿主配置：
+
+```bash
+./bin/dive-launcher --print-mcp-config
+./bin/dive-launcher --print-mcp-config --mcp-host antigravity
+```
+
+示例输出：
+
+```json
+{
+  "mcpServers": {
+    "divemakeup": {
+      "command": "/path/to/dive-launcher",
+      "args": [
+        "--mcp-stdio"
+      ],
+      "_note": "Add \"--accept-execution-consent\" to args ONLY after reviewing controlled execution & OS approval requirements."
+    }
+  }
+}
+```
+
+<Callout type="warn" title="必须显式添加同意参数">
+  出于安全设计，未在 `args` 中手动补充 `"--accept-execution-consent"` 时，`--mcp-stdio` 会 fail-closed 拒绝启动，确保您已明确知悉桌面受控执行与隔离审批机制。
+</Callout>
+
+## 2. 在主流客户端中配置
+
+<Tabs items={['Google Antigravity', 'Claude Desktop', 'Cursor', 'Codex CLI', 'OpenCode']}>
+  <Tab value="Google Antigravity">
+    使用 `--print-mcp-config --mcp-host antigravity` 生成宿主专属配置，并在 Antigravity（`agy`）MCP 配置中注册 `divemakeup`：
+
+    ```json
+    {
+      "mcpServers": {
+        "divemakeup": {
+          "command": "/path/to/dive-launcher",
+          "args": ["--mcp-stdio", "--accept-execution-consent"]
+        }
+      }
+    }
+    ```
+  </Tab>
+  <Tab value="Claude Desktop">
+    将以下配置加入 `claude_desktop_config.json`（macOS：`~/Library/Application Support/Claude/claude_desktop_config.json`，Windows：`%APPDATA%\Claude\claude_desktop_config.json`）：
+
+    ```json
+    {
+      "mcpServers": {
+        "divemakeup": {
+          "command": "/Applications/DiveMakeup.app/Contents/MacOS/dive-launcher",
+          "args": ["--mcp-stdio", "--accept-execution-consent"]
+        }
+      }
+    }
+    ```
+  </Tab>
+  <Tab value="Cursor">
+    将配置加入项目级 `.cursor/mcp.json` 或全局 `~/.cursor/mcp.json`：
+
+    ```json
+    {
+      "mcpServers": {
+        "divemakeup": {
+          "command": "/path/to/dive-launcher",
+          "args": ["--mcp-stdio", "--accept-execution-consent"]
+        }
+      }
+    }
+    ```
+  </Tab>
+  <Tab value="Codex CLI">
+    在 `~/.codex/config.toml` 中注册 `divemakeup`：
+
+    ```toml
+    [mcp_servers.divemakeup]
+    command = "/path/to/dive-launcher"
+    args = ["--mcp-stdio", "--accept-execution-consent"]
+    ```
+  </Tab>
+  <Tab value="OpenCode">
+    使用 `--print-mcp-config --mcp-host opencode` 生成宿主配置并加入 OpenCode MCP 设置：
+
+    ```json
+    {
+      "mcp": {
+        "divemakeup": {
+          "type": "local",
+          "command": ["/path/to/dive-launcher", "--mcp-stdio", "--accept-execution-consent"]
+        }
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## 推荐的 Agent 调用顺序
+
+1. 调用 `divemakeup_status` 检查 Broker 健康度、接管监听就绪状态以及当前 `session_id` 和单调 `epoch`。
+2. 调用 `divemakeup_acquire_lease` 获取会话唯一桌面写租约。
+3. 调用 `divemakeup_observe`（`v0.7.10`）由 `SafetyBroker` 权威签发单次 **30 秒**有效 `observation_id`（或在 `divemakeup_propose_action` 中传入内联 `observe: true`）。
+4. 使用唯一幂等 `action_id`、最新 `observation_id` 与预期 `target_window_id` 调用 `divemakeup_propose_action`。
+5. 通过 `divemakeup_task_create` 和 `divemakeup_vfs_patch` 记录多步持久任务与任务笔记。
+6. 完成后调用 `divemakeup_release_lease` 显式释放租约（断连亦自动释放）。

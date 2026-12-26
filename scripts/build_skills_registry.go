@@ -13,7 +13,7 @@
 //	  -release-seq 1 \
 //	  -generated-at 2026-12-19T16:00:00Z \
 //	  -valid-days 90 \
-//	  -out /home/ivmm/aeo-website/divecyou/website/public/skills/v1
+//	  -out ./website/public/skills/v1
 package main
 
 import (

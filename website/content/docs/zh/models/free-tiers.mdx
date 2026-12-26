@@ -1,0 +1,67 @@
+---
+title: 免费模型与离线本地引擎指南
+description: 经实测核验的免费大模型 API 额度清单（Google AI Studio、Cloudflare Workers AI、OpenRouter、Groq、硅基流动、阿里云百炼、魔搭社区、NVIDIA NIM），以及 Dive Makeup 内置零费用本地视觉推理引擎说明。
+icon: cpu
+---
+
+使用 Dive Makeup 只需要配置 **1 个「必填」主模型** 即可开始；其余所有角色（L1 快速决策、L3 复杂规划、L2 视觉定位、独立语音 STT/TTS）均为 **可选增强体验**。你可以直接借助下方的免费云端 API 额度，或者开启内置本地推理引擎，**零成本**体验完整功能。
+
+<Callout type="info" title="软件内一键套用">
+  打开 **控制中心 → 模型与密钥**，点击顶部场景配方中的 **零成本免费云**，或在左侧导航选择 **内置本地引擎** 即可 0 费用离线运行。
+</Callout>
+
+## 经核验的免费云端 API 清单（2026 年底更新）
+
+| 服务商 | 推荐担任角色 | 免费额度与限制 | 推荐核验模型 ID | API 地址（OpenAI 兼容 / 官方） |
+| :--- | :--- | :--- | :--- | :--- |
+| **Google AI Studio** | 主模型（实时语音 / 看屏）、L1 决策、L3 规划 | 每日免费调用额度（无需绑卡即可申请免费层；受每分钟/每日频次限制） | `gemini-4-live`（实时）<br/>`gemini-3.8-flash`（视觉）<br/>`gemini-3.5-flash-lite`（L1 决策） | 直接选 `Gemini Live` 或自定义填<br/>`https://generativelanguage.googleapis.com/v1beta/openai` |
+| **Cloudflare Workers AI** | L1 快速决策（`Clef`） | 永久免费 **10,000 Neurons / 天** | `@cf/cloudflare/clef-flash`<br/>`@cf/cloudflare/clef-2` | L1 决策页直接选择 `Cloudflare Clef` 预设 |
+| **硅基流动（SiliconFlow）** | 主模型（视觉）、L1 决策、L3 规划 | 长期提供多款开源视觉与对话模型免费调用，国内直连速度快 | `Qwen/Qwen3-VL-8B-Instruct` | `https://api.siliconflow.cn/v1` |
+| **阿里云百炼（DashScope）** | 主模型（通义千问实时语音）、L1 决策 | 新开通模型通常赠送 **100 万 Token（90 天有效期）** | `qwen3.8-omni-flash-realtime`<br/>`qwen3.8-flash` | 直接选 `通义千问` 或自定义填<br/>`https://dashscope.aliyuncs.com/compatible-mode/v1` |
+| **OpenRouter（`:free`）** | 主模型（自定义）、L1 决策、L3 规划 | 每日约 50 次免费模型请求（账户余额 ≥ $10 后提升至每日 1,000 次） | `openrouter/free`<br/>`qwen/qwen3-vl-8b-instruct:free` | `https://openrouter.ai/api/v1` |
+| **Groq** | L1 快速决策、独立语音转文字（`Whisper`） | 免费层每日高额 Token 与极速 LPU 推理，同时提供免费 Whisper 语音转写 | `llama-3.3-70b-versatile`（L1）<br/>`whisper-large-v3-turbo`（STT） | `https://api.groq.com/openai/v1` |
+| **魔搭社区（ModelScope）** | 主模型（视觉）、L3 规划 | 绑定账号后提供每日免费 API-Inference 额度 | `Qwen/Qwen3-VL-8B-Instruct` | `https://api-inference.modelscope.cn/v1` |
+| **NVIDIA NIM** | 主模型（自定义）、L3 规划 | `build.nvidia.com` 提供开发者免费试用额度（OpenAI 兼容接口） | `meta/llama-4-maverick-17b-128e-instruct` | `https://integrate.api.nvidia.com/v1` |
+
+<Callout type="warn" title="避坑与隐私提醒">
+  - **阿里云百炼 90 天免费额度防扣费**：建议在阿里云百炼控制台开启 **「仅使用免费额度」** 开关，防止免费额度过期后自动转入按量计费。
+  - **免费层数据隐私提示**：部分云端免费层（如 Google AI Studio 免费层、OpenRouter `:free`）可能会记录请求用于模型改进。Dive Makeup 默认在采集前由本地 L0 规则自动遮蔽密码管理器、锁屏与你指定的敏感应用，但仍建议敏感工作场景优先使用**内置本地引擎**。
+  - **GitHub Models 说明**：GitHub Models 已收缩原有个人免费无限推理额度，日常使用建议优先选择上表厂商或本地引擎。
+  - **DeepSeek 旧模型已下线**：DeepSeek 官方已于 2026 年 7 月 24 日下线 `deepseek-chat` 与 `deepseek-reasoner`，Dive Makeup 会自动将旧配置迁移至官方现役的 `deepseek-flash`（V4.1 高速）与 `deepseek-v4-pro`（深度推理）。DeepSeek API 定价极低，但无永久免费层。
+</Callout>
+
+## 内置离线本地推理引擎（永久 0 费用 · 画面不出本机）
+
+Dive Makeup 已内置受控本地推理引擎：由 `dive-launcher` 托管 MIT 协议的 `llama-server` 子进程（严格仅监听 `127.0.0.1` 回环端口，关闭 WebUI 并强制启用每次启动随机生成的 256-bit `LLAMA_API_KEY` 本机 Bearer 鉴权，绝不暴露至局域网），同时支持连接 **Ollama**（`127.0.0.1:11434`，支持 `LocalLLM.OllamaBaseURL` 自定义端口）、**LM Studio**（`127.0.0.1:1234`，支持 `LocalLLM.LMStudioBaseURL` 自定义端口）、**AMD Lemonade**（`127.0.0.1:13305`）与 **Apple Silicon oMLX**（`127.0.0.1:8000`）。
+
+### 两种打包版本：Thin 轻量版 vs. Bundled 预置模型版
+
+| 安装包类型 | 安装包体积 | 本地模型获取方式 | 适用人群 |
+| :--- | :--- | :--- | :--- |
+| **Thin 轻量版**（默认推荐） | ~30 MB | 安装包轻巧，打开 **模型与密钥 → 内置本地引擎** 后按需一键下载精选视觉模型（支持开启 `hf-mirror.com` 国内镜像加速）。 | 大多数云端 / 混合模式用户 |
+| **Bundled 预置模型版**（`-bundled`） | ~3.0 GB | 安装包内已直接预置 `llama-server` 与 `Qwen3-VL 4B (Q4_K_M + mmproj)` 视觉模型，装完即用，全程无需再下载模型文件。 | 纯离线隐私工作站、内网环境、开箱即用本地看屏 |
+
+### 推荐本地视觉模型规格
+
+| 模型 | 量化与体积 | 最低内存 / 显存要求 | 在 Dive Makeup 中的表现 |
+| :--- | :--- | :--- | :--- |
+| **Qwen3-VL 4B Instruct**（`qwen3-vl:4b`） | Q4_K_M + Q8_0 mmproj（2.95 GB） | 6 GB 统一内存 / 显存 | 默认推荐平衡档：中英文界面文字识别与按钮定位均很准确，可同时胜任主模型、L1 决策与 L2 定位 |
+| **Gemma 4 E4B Vision**（`gemma4:e4b`） | Q4_0 + Q8_0 mmproj（5.15 GB） | 8 GB 统一内存 / 显存 | Google Apache-2.0 原生多模态小模型，在 Apple Silicon Metal 与 Vulkan/CUDA 上表现均衡 |
+| **Qwen3-VL 8B Instruct**（`qwen3-vl:8b`） | Q4_K_M + Q8_0 mmproj（5.78 GB） | 12 GB 统一内存 / 显存 | 更高清画面细节理解与复杂步骤规划，适合 16 GB 以上内存机型 |
+
+## 两套零成本开箱配置方案
+
+1. **零成本免费云端方案**：
+   - **主模型（必填）**：选择 `Google Gemini Live`（`gemini-4-live`）或自定义 `硅基流动`（`Qwen/Qwen3-VL-8B-Instruct`）
+   - **L1 快速决策（可选增强）**：选择 `Cloudflare Clef Flash`（每天 10,000 免费 Neurons）或保持 **本地优先**
+   - **L2 视觉元素定位（可选增强）**：默认使用系统辅助功能树（OS Accessibility Tree），永久 0 费用
+2. **零成本纯本地隐私方案**：
+   - **主模型（必填）**：在 **内置本地引擎** 中启用 `Qwen3-VL 4B`（或一键接入本机 Ollama / LM Studio）
+   - **L1 快速决策（可选增强）**：保持本地规则（`L0 <1ms`）或指向本地 `qwen3-vl:4b`
+   - **独立语音转文字（可选增强）**：如需语音提问，可搭配 Groq 免费 `whisper-large-v3-turbo` 或本地 Whisper 服务
+
+## 密钥存在哪里？会丢失吗？
+
+打开 **控制中心 → 模型与密钥 → 服务商密钥库**（左侧导航最下方）。在统一 **10 平台 OS 钥匙串密钥库**（含 BigModel、ModelScope、Vercel AI Gateway、Lemonade、oMLX 及主流云服务商）中每个服务商只需保存 **1 次** API 密钥，即可在主模型、L1 决策、L3 规划、L2 定位与语音角色间自动复用，切换模型绝不误删已存密钥。
+
+如果你已拥有 Codex、Claude Code、OpenCode、Pi、AGY、Kimi 或可选 Qwen Code 等本地订阅 CLI，官网 Direct 构建用户也可参阅 [CLI 订阅桥接指南](/zh/docs/guides/cli-subscription-bridges) 直接只读复用。

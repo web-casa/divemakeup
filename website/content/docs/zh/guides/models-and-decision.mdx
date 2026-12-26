@@ -1,0 +1,84 @@
+---
+title: BYOK 多模型、10 平台密钥库与 L0–L3 决策引擎
+description: 10 平台统一 OS 密钥库、4 角色模型路由、自定义模型标签、5 后端本地引擎自定义端口与只读订阅 CLI 桥接。
+icon: cpu
+---
+
+Dive Makeup 坚持 100% **自带 API Key（BYOK）**，零自建云账号、零中转代理服务器、零遥测上报。您的画面帧与可选语音仅从本机直连您所选择的官方验证端点，或通过内置本地推理引擎 100% 离线运行。
+
+<Callout type="info" title="想找零成本免费 API、内置本地模型或复用现有 CLI 订阅？">
+  请查看 [免费模型与离线本地引擎指南](/zh/docs/models/free-tiers)（涵盖 OpenRouter `:free`、Gemini、魔搭、硅基流动、Groq、Cloudflare Workers AI 与内置本地 GGUF），或阅读官网 Direct 构建专属的 [CLI 订阅桥接指南](/zh/docs/guides/cli-subscription-bridges)。
+</Callout>
+
+## 实时多模态教学模型（M1）
+
+![Dive Makeup 双栏大师模型工作室](/screenshots/zh/control-center-models.png)
+
+为防止凭据泄露或误发至未验证地址，M1 严格仅允许官方校验过的 `wss://` 实时端点（在 `internal/config/config.go` 强制验证）：
+
+| 提供商 | 默认模型 | 官方校验端点 | 特性说明 |
+| :--- | :--- | :--- | :--- |
+| **阿里云百炼 / Model Studio**（`qwen`） | `qwen3.8-omni-flash-realtime` | `wss://{workspace_id}.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime`（`cn`）<br/>`wss://{workspace_id}.ap-southeast-1.maas.aliyuncs.com/api-ws/v1/realtime`（`intl`） | 196,608 输入 Token；需填写合法 DNS 标签格式 `workspace_id`；默认出站 JPEG 上限 192 KiB（匹配 256 KiB Base64 上限）；云端写入 MCP 已关闭 |
+| **Google AI Studio**（`gemini`） | `gemini-4-live` | `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | 1 FPS 视觉节奏、`ContextWindowCompression`、`inputTranscription`、10 分钟 `GoAway` 平滑会话轮转 |
+| **OpenAI Realtime**（`openai`） | `gpt-realtime-2.1` | `wss://api.openai.com/v1/realtime` | 原生全双工语音与屏幕视觉交互 |
+| **豆包实时语音（Doubao-Seed-Realtime-1.0）**（`doubao`） | `1.3.0.0` | `wss://openspeech.bytedance.com/api/v3/realtime/dialogue` | 原生 JSON V3 WebSocket 语音/视觉/工具调用；使用独立隔离密钥 `SecretKeyDoubaoAPIKey`（绝不与火山方舟 HTTP 密钥混用） |
+| **自定义 / 5 后端本地引擎**（`custom`） | `deepseek-flash` / `qwen3-vl:4b` | 任意 `https://` OpenAI Chat Completions、**OpenAI `/v1/responses`（强制 `store: false`）**、Anthropic 端点，或 `http://127.0.0.1:*` 本地引擎（内置 `llama-server`、Ollama、LM Studio、AMD Lemonade `:13305`、Apple oMLX `:8000`） | 支持任意自定义模型 ID、按服务商集中密钥复用与纯离线本地看屏 |
+| **本地离线模拟**（`mock`） | 本地确定性引擎 | `mock://local` | 零网络流量；驱动全部 3 套内置离线沙盒 |
+
+## 10 平台统一 OS 密钥库与 4 角色模型路由（`v0.7.2+`）
+
+在 **控制中心 → 模型与密钥** 中，Dive Makeup 通过统一 **10 平台 OS 钥匙串密钥库**（覆盖 **BigModel 智谱**、**ModelScope 魔搭**、**Vercel AI Gateway**、**AMD Lemonade**、**Apple oMLX** 及主流云端服务商）集中管理凭据，一次录入即可在 **主教学模型 / L1 快速决策 / L2 定位 / L3 规划** 四个角色间安全复用，并提供按角色筛选的推荐模型标签与自定义模型 ID 输入框。
+
+## 统一 5 后端本地推理引擎（`内置 | Ollama | LM Studio | Lemonade | oMLX`）
+
+![Dive Makeup 5 后端本地推理引擎](/screenshots/zh/control-center-local-engine.png)
+
+在 **模型与密钥 → 本地引擎** 中，Dive Makeup 以仅监听本机回环（`127.0.0.1`）的方式托管 `llama-server` 子进程，支持 SHA256 校验按需下载（Thin 模式）或直接加载安装包预置 GGUF（Bundled 模式），并支持连接本机 **Ollama**（`:11434`，可通过 `LocalLLM.OllamaBaseURL` 自定义端口）、**LM Studio**（`:1234`，可通过 `LocalLLM.LMStudioBaseURL` 自定义端口）、**AMD Lemonade Server**（`:13305`，自动兼容 `/v1` 与 `/api/v1` 并内置 Whisper STT / Kokoro TTS 预设）与 **Apple Silicon oMLX**（`:8000`），同时支持按端口严格隔离的可选本机钥匙串 Token（绝不与云端密钥混用）。
+
+### 轻量离线语音：`SenseVoice-Small int8`（约 166 MB，`v0.7.10`）
+
+作为 Whisper（518 MB）的轻量替代，`v0.7.10` 新增 **`SenseVoice-Small int8`**（约 166 MB，**体积缩小 68%**），基于零常驻内存 **`sherpa-onnx v2.0.4`**（`Apache-2.0`）与 **`SenseVoiceSmall`**（`FunASR Model License`），本地转写严格绑定回环端点 `/v1/audio/transcriptions` 并强制启用 **256-bit Bearer Token** 鉴权。
+
+## 冷却回退、优先档位与会话费用 HUD（`v0.7.10`）
+
+- **指数冷却模型回退**：遇到 HTTP `429` 或 `5xx` 错误时按指数退避冷却窗口自动切换备用模型，保障会话连续性。
+- **OpenAI / Codex `service_tier: "priority"`**：支持为 OpenAI 与 Codex 端点启用低延迟优先服务档位。
+- **实时会话 Token 与 `nanodollars` 费用 HUD**：在会话 HUD 中实时展示 Token 用量与精确到 `nanodollars` 的费用统计。
+
+## 语音无感重连、草稿同步与 Planner 字段修复（`v0.7.11`）
+
+- **空闲实时 WebSocket 静默回收与按需重连**：云端实时模型（Qwen Omni Realtime、OpenAI Realtime、Gemini Live、豆包）空闲断开时静默回收连接、不弹红色断连卡，下次点击 `[🎤]` 或快捷键自动无感重连。
+- **控制中心草稿自动同步与百炼/千问密钥兜底**：悬浮条重试自动先校验并保存控制中心未保存的模型/密钥草稿；`SecretKeyQwenAPIKey` 与 `SecretKeyBailianAPIKey` 同源兜底严格限定官方 DashScope 域名。
+- **共享字段别名归一化与零截图微批修正（`#18`）**：HTTP Planner 与 `cli_bridge_planner` 统一在 `text` 为空时从字符串 `url`/`href`/`app`/`app_name`/`target`/`value` 回退（严格执行原始 `ValidateOpenURLTarget`/`ValidateOpenAppTarget` 校验），在接触 `SafetyBroker` 前最多执行 2 次零额外截图内联修正重试。
+
+## L0–L3 分层决策引擎（`internal/decision`）
+
+![Dive Makeup L1 快速决策与路由策略](/screenshots/zh/control-center-decision.png)
+
+针对受控执行的风险评级、目标校验与歧义裁决，Dive Makeup 内置了一套纯 Go、严格只读建议型的 **分层决策引擎**，支持批量 `Predicate`（判断）、`Choice`（选择）与 `Score`（打分）查询。
+
+<Callout type="warn" title="Fail-Closed 建议不变量">
+  `decision.Engine` 绝不持有任何写入句柄，也**绝不能**降级确定性 L3 高风险下限或绕过 `SafetyBroker` 审批。凡遇到超时、畸形 JSON、网络故障、低置信度或模型拒答，一律通过 `EvaluateRiskFailClosed` 升级为 `RiskL3HighRisk`。
+</Callout>
+
+### 决策层级一览
+
+1. **L0 — 本地确定性启发式（`LocalDecider`）**：微秒级本地规则，检查敏感窗口、`SecureInput`、弹窗遮挡、Windows UIPI 完整性级别与自污染状态。默认零成本基线。
+2. **L1 — 专用单次前向决策 API（零输出 Token）**：
+   - **Google `gemini-decision-2`**：`POST https://generativelanguage.googleapis.com/v1beta/decisions`（`x-goog-api-key`），支持 `noul` / `choice` / `score` 与可选 Base64 JPEG 视觉状态。
+   - **Cloudflare Workers AI Clef（`clef-2` / `clef-flash`）**：`POST https://api.cloudflare.com/client/v4/accounts/{accountID}/ai/run/@cf/cloudflare/{clef-2|clef-flash}`（`Authorization: Bearer`）。
+3. **L2 / L3 — 结构化推理兜底（`structured_decision.go`）**：
+   - 兼容 OpenAI 结构化 JSON 输出，内置 13 款核验决策预设——涵盖 DeepSeek V4.1（`deepseek-flash`）、OpenAI `gpt-6-luna`、OpenRouter TypeSafe Jev（`typesafe/jev`）、Google `gemini-3.5-flash-lite`、通义 `qwen3.8-flash`、Groq、硅基流动与本地 `qwen3-vl:4b`——同时支持自由填写任意自定义模型 ID 与地址，并执行严格 JSON Schema 校验与有界数值核验。
+
+### 路由策略与防污染 TTL 缓存
+
+决策路由器 `Router` 提供三种显式策略：
+- **`StrategySingle`**：直接调用单一指定决策后端。
+- **`StrategyHybrid`**：L0 本地快路径 → L1 专用决策 API → 遇到不支持题型或超时时回退 L2/L3 结构化推理。
+- **`StrategyLocalFirst`**：优先 L0，仅当本地规则返回不确定或拒答时调用云端决策。
+
+有界 LRU + 单调 TTL 缓存严格使用 `(session_id, epoch, backend_name, observation_id, active_window_hash, target_region_digest, canonical_questions_hash)` 作为复合键——**绝不**跨观察帧、跨 Epoch 或跨后端复用结果，也**绝不**缓存风控失败或拒答记录。
+
+## 经典规划器运行时（`cmd/dive-runtime`）
+
+除实时语音教学外，`cmd/dive-runtime` 作为零 MyGo 独立进程提供双引擎提议能力，支持接入 OpenAI Chat Completions、**OpenAI `/v1/responses`（强制 `store: false`）**、Anthropic 兼容规划模型以及官网 Direct 构建下的只读验证 [CLI 订阅桥接](/zh/docs/guides/cli-subscription-bridges) 执行多步持久任务，所有动作提议均经认证 IPC 提交至 `SafetyBroker` 统一裁决。

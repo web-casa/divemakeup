@@ -1,0 +1,49 @@
+---
+title: Privacy Hard Floors & Self-Exclusion
+description: 8-locale UAC & system-anchored Polkit privacy floors, zero-regex RedactUserHomePath, password managers, SecureInput, and Apache-2.0 license hygiene.
+icon: shield
+---
+
+Dive Makeup treats desktop privacy as a **fail-closed invariant**, not a best-effort checkbox. Outbound capture and audio transmission halt automatically whenever protected contexts appear.
+
+## Zero Self-Pollution (Own-Window Exclusion)
+
+If an AI desktop agent captures its own floating toolbar or annotations, it can enter feedback loops ("seeing the circle it just drew"). Dive Makeup prevents self-pollution across three layers:
+
+1. **Native OS Content Protection**: Every Dive Makeup window (`LiveBar`, `Overlay`, `QuickInput`, `Settings`, `Onboarding`, and persistent `cmd/dive-approval`) enables `SetContentProtection(true)`:
+   - **macOS**: Exact `WindowID` exclusion via `SCContentFilter` (`ScreenCaptureKit`).
+   - **Windows 10 (2004+) & 11**: `WDA_EXCLUDEFROMCAPTURE` (`0x11`), activated pre-probe in `v0.7.2` alongside true transparent floating window compositing and AB-BA deadlock elimination.
+2. **Region-Mask Fallback**: If an OS capture fallback path is active, `OwnWindowRegions` masks Dive Makeup's bounding boxes before frames leave the pipeline.
+3. **Automated Self-Pollution Detection**: Built-in frame inspection continuously verifies that Dive Makeup's own UI is not leaking into model inputs. Release builds expose **zero** switches to disable self-pollution protection.
+
+## Non-Disableable Privacy Hard Floors
+
+Implemented in `internal/privacy/categories.go`, Dive Makeup enforces four privacy tiers and returns only fixed redacted `ReasonCode` tokens (never raw window titles or executable paths in logs or telemetry):
+
+| Tier | Category | Hard Floor? | Trigger Examples |
+| :--- | :--- | :--- | :--- |
+| **1. SecureInput / Sensitive Flag** | `system_auth_lock` / `password_manager` | **Yes (Non-disableable)** | OS `SecureInput` active, OS-marked sensitive app flag |
+| **2. Password Managers** | `password_manager` | **Yes (Non-disableable)** | 1Password, Bitwarden, KeePass / KeePassXC, LastPass, Dashlane, NordPass, Proton Pass, Enpass, Apple Passwords, Keychain Access |
+| **3. OS Auth, Lock, UAC & Polkit** | `system_auth_lock` | **Yes (Non-disableable)** | `SecurityAgent`, `LocalAuthentication`, `loginwindow`, `ScreenSaverEngine`, 8-locale Windows UAC (`consent.exe`, `UserAccountControl`), `LogonUI`, `LockApp`, `CredentialUI`, and system-anchored Linux Polkit prompts |
+| **4. Terminals & Custom Keywords** | `terminal` / `custom_keyword` | Configurable (Default On) | Terminal.app, iTerm2, Warp, WezTerm, Ghostty, Kitty, Alacritty, Windows Terminal, PowerShell, `cmd.exe`, plus up to 64 user-defined `extra_blocked_keywords` |
+
+![Dive Makeup v0.7.12 Privacy & Budget Guardrails](/screenshots/en/control-center-privacy.png)
+
+## Zero-Regex Home-Path Redaction (`RedactUserHomePath`), Proxy Hardening & Apache-2.0
+
+Introduced in `v0.7.1` (and maintained through `v0.7.12`), Dive Makeup replaces regex-based path scrubbing with deterministic, zero-regex full-string `RedactUserHomePath` redaction across logs and support diagnostics—preventing ReDoS risks and partial home-directory leakage on macOS, Windows, and Linux. `v0.7.3` adds proxy/security hardening, `v0.7.4` keeps M1.5 action visual feedback strictly zero-plaintext on the overlay, `v0.7.5` wires `dive-runtime -stdin-bootstrap` with durable `MsgActionResult` approval continuation, `v0.7.6` preserves non-bypassable `SafetyBroker` hard floors under Direct builds' AI Auto-Operate default (MAS stays strictly Read-Only), gates execution-mode automatic screenshots behind loopback or `<provider>:screen` consent (respecting `ax_only`), prevents mode switchers from silently relaxing `strict`/`standard` tiers, and ships the Windows `AF_UNIX` reparse-point DACL fix for `--mcp-stdio` (Fixes #16) with hardened execution/config recovery, `v0.7.8` adds macOS ScreenCaptureKit `excludingApplications` app-level self-exclusion, generic OpenRouter upstream consent disclosure, `<30ms` local 8-locale voice stop, and Linux `evdev` physical takeover guard, `v0.7.9` introduces **4-mode Operation Safety** (including VM-oriented `Full Auto` guarded by an anti-keystroke physical-pointer confirmation while keeping `<15ms` `Esc` / `[■ Stop]` / voice `"Stop"` emergency stop & OS lockscreen fail-closed protection, friction-free `AI Auto`, and inline 1-click switchers on Floating Bar Settings & isolated `dive-approval`), **Opensky / Freefall 60fps mouse-following AI cursor companion** (`0%` idle load), **Windows 11 MSIX & multi-instance `--mcp-stdio` pool hardening** (handle-free Win32 `FindFirstFile` reparse-tag verification inside `Wcifs`-virtualized `%LOCALAPPDATA%\Temp`, per-session isolated SQLite/`InputLedger` directories + `--data-dir` / `DIVE_DATA_DIR`, and 1000Hz mouse hook queue resilience; `#16`), anonymous per-session `x-opencode-session` routing headers for OpenCode Go (`#17`), plus macOS post-approval dismissal/focus recovery, `240x108` RGB pixel-patch verification (90ms settle), and approval-dialog-only trackpad micro-drag exclusion (`#18`), `v0.7.10` adds the **`One window only` scope lock** (blocking cross-window apps & focus-switching hotkeys via Floating Settings or `/use this window` / `/仅限当前窗口`), **`Check my computer` 5-row green-light self-diagnostics**, **9-line directional scroll pixel verification & 120ms anti-stale frame guard**, **chunked typing physical-key takeover** (per-16-UTF16-unit checks with conservative `DispatchedRunes` + `ProgressUnconfirmed` anti-replay protection), **Windows `GetWindowBand` UAC/high-band yield**, **256-bit Bearer-authenticated loopback `/v1/audio/transcriptions`** for lightweight offline `SenseVoice-Small int8` (~166 MB), and authoritative `SafetyBroker` single-use 30s observation tokens for MCP `divemakeup_observe`, and `v0.7.11` preserves strict raw `ValidateOpenURLTarget`/`ValidateOpenAppTarget` enforcement on planner alias fallbacks, restricts `"desktop"` launch routing strictly to non-pointer actions (pointer actions remain fail-closed), short-circuits immediately on `ErrCaptureBlockedSensitive` during `ErrObservationChanged` retries, keeps macOS Lockdown Mode `LDMGlobalEnabled` checks read-only, and restricts Bailian/Qwen key fallback strictly to official DashScope endpoints. The clean-room repository is licensed under the **Apache License 2.0 (`Apache-2.0`, OSI-approved Open Source)** across all releases.
+
+<Callout type="info" title="Official Website Only">
+  Dive Makeup's sole official website is **[https://dive.makeup](https://dive.makeup)** (with source and releases at [github.com/web-casa/divemakeup](https://github.com/web-casa/divemakeup)). Unaffiliated domains such as `divemakeup.cn` and `divemakeup.com` are not official.
+</Callout>
+
+<Callout type="info" title="Honest Privacy Scope">
+  M1 enforces application/window-class blocking, `SecureInput` / Secure Desktop fail-closed pausing, background sensitive-window masking, OS secret-store isolation, and log redaction. Arbitrary in-document plaintext OCR secret scanning is explicitly outside M1 scope—do not share documents containing secrets on authorized displays.
+</Callout>
+
+## Explicit Display Authorization
+
+- The zero value of `ShareMode` is `ShareDisabled` (fail closed).
+- The default session mode (`SharePinnedDisplay`) locks to the single active display at session start.
+- Unapproved secondary monitors are physically cropped out before JPEG encoding.
+- Disconnecting or unchecking the last authorized display immediately halts sharing.

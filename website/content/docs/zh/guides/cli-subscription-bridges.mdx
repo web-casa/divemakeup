@@ -1,0 +1,50 @@
+---
+title: CLI 订阅桥接指南
+description: 官网 Direct 构建专属的只读验证 CLI 订阅桥接，支持 Codex、Claude Code、OpenCode、Pi、AGY、Kimi 及可选 Tier-2 本地订阅 CLI。
+icon: terminal
+---
+
+如果您已经订阅了本地 Coding CLI 服务，**Dive Makeup `v0.7.12`** 允许 **官网 Direct 构建** 通过严格只读、实测校验的桥接直接复用该本地 CLI——无需重复粘贴 API Key，也不经过任何开发者云端中转。
+
+<Callout type="warn" title="仅限官网 Direct 构建（商店版自动隐藏）">
+  CLI 订阅桥接**仅在官网 Direct 构建**（GitHub `.dmg`、`.msix`、`-portable.zip`、`.deb`、`.rpm`、`.pkg.tar.zst`、`.tar.gz`、AUR `divemakeup-bin` / `divemakeup`）中提供。Mac App Store 与 Microsoft Store 商店沙盒版出于合规边界会默认隐藏并禁用该功能。
+</Callout>
+
+![Dive Makeup v0.7.12 CLI 订阅桥接面板](/screenshots/zh/control-center-cli-bridge.png)
+
+## 支持的订阅 CLI 清单
+
+桥接列表按两个明确层级管理：
+
+| 层级 | 支持的本地 CLI | 默认状态 |
+| :--- | :--- | :--- |
+| **Tier-1（主力验证）** | **Codex**、**OpenCode**、**Claude Code**、**Pi**、**AGY**、**Kimi** | Direct 构建可用（须通过只读实测探针） |
+| **Tier-2（按需启用）** | **Cursor**、**Copilot**、**Gemini CLI**、**Qoder**、**CodeBuddy**、**Qwen Code** | 显式手动启用，同样须通过只读实测探针 |
+
+## 安全边界与验证机制
+
+每条 CLI 订阅桥接均严格遵循 fail-closed 安全不变量：
+
+1. **只读实测探针校验**：启用前，Dive Makeup 会执行只读本机探针，确认目标 CLI 可执行文件存在、可调用且已在用户本机完成登录。
+2. **绝不持久化未验证桥接**：如果探针失败、超时或返回异常结果，Dive Makeup 不会将 `Planner.CLIBridge` 写入 `config.json`。
+3. **零静默 HTTPS 回退**：订阅桥接绝不会在本地 CLI 不可用时静默切换为按量计费的 HTTPS API，也不会借用其他服务商的密钥。
+4. **零系统写入特权**：CLI 桥接仅在 `SafetyBroker` 之后充当非信任规划辅助；一切桌面点击与输入仍受 M1.5 显式确认与 `460×280` 安全角 `cmd/dive-approval` 审批窗约束。
+
+## 配置与自定义模型 ID 覆盖
+
+打开 **控制中心 → CLI 订阅桥接**（或在 4 步 [对称 2+2 模型设置引导](/zh/docs/getting-started/quick-start) 中选择 **接入现有订阅 CLI**）：
+
+- 点击运行目标 CLI 的只读实测探针。
+- 从该桥接内置的**模型预设标签**中选择，或手动输入精确的**自定义模型 ID** 以匹配您的订阅档位。
+- 仅在校验通过后，Dive Makeup 才会在 `config.json` 中保存以下非敏感字段：
+
+| 字段 | 说明 |
+| :--- | :--- |
+| `Planner.CLIBridge` | 已通过只读验证的 Tier-1 或可选 Tier-2 桥接标识（禁用时为空）。 |
+| `Planner.CLIBridgeModel` | 可选的自定义模型 ID 覆盖值。 |
+
+## 常见排查
+
+- **找不到桥接面板**：请确认当前运行的是 GitHub Releases 发布的 Direct 构建，而非 Mac App Store 或 Microsoft Store 商店版。
+- **探针校验失败**：请确认目标 CLI 已加入 `PATH` 环境变量，并先在终端完成对应厂商的交互式登录。
+- **模型名不被接受**：在 `Planner.CLIBridgeModel` 中填写您当前订阅档位实际支持的精确模型 ID 并重新测试。

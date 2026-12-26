@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "docker-desktop-container-logs",
+  "version": "1.0.1",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "ba348547f6dea26afe1063c4895ee98eb871d819f4123bfc53191def8914a92f",
+      "size_bytes": 6033
+    }
+  ]
+}

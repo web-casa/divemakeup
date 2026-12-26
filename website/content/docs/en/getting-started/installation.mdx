@@ -1,0 +1,85 @@
+---
+title: Installation & OS Permissions
+description: Download prebuilt releases for macOS, Windows, and Linux or build locally from source.
+icon: download
+---
+
+Dive Makeup publishes reproducible desktop packages on [GitHub Releases](https://github.com/web-casa/divemakeup/releases). All release artifacts bundle the seven sibling binaries behind `dive-launcher` as the single user-facing entry point.
+
+## Platform Matrix
+
+| Platform | Architectures | Release Packages | Support Tier |
+| :--- | :--- | :--- | :--- |
+| **macOS 14+** | `arm64`, `amd64` | `.dmg`, `.app.tar.gz`, Mac App Store | **Full Native** — Direct build notarized (includes CLI Bridges); Store build runs sandboxed M1 Read-Only |
+| **Windows 10/11** | `amd64`, `arm64` | `.msix`, `-portable.zip`, Microsoft Store | **Full Native** — DXGI + pre-probe WDA exclusion + true transparent floating compositing + Per-Monitor DPI V2 (`v0.7.2+`) |
+| **Linux** | `amd64`, `arm64` | `.deb`, `.rpm`, `.pkg.tar.zst`, `.tar.gz`, AUR `divemakeup-bin` / `divemakeup` | **M1 Read-Only + Native Wayland/X11 M1.5 Preview (`v0.7.8+`)** — Wayland Portal ScreenCast / PipeWire + `zwlr_virtual_pointer_v1` / `zwp_virtual_keyboard_v1` / `RemoteDesktop` Portal, X11 `XTEST`, `evdev` physical takeover guard, GTK4/Vulkan UI, Replay, SQLite/VFS, MCP 2.0 |
+
+## Installing Prebuilt Packages
+
+<Tabs items={['macOS 14+', 'Windows 10/11', 'Linux (Wayland & X11)']}>
+  <Tab value="macOS 14+">
+    1. Download the `DiveMakeup-0.7.12-darwin-arm64.dmg` (Apple Silicon) or `DiveMakeup-0.7.12-darwin-amd64.dmg` (Intel) installer from [GitHub Releases](https://github.com/web-casa/divemakeup/releases/tag/v0.7.12).
+    2. Drag `DiveMakeup.app` into `/Applications`.
+    3. Launch `DiveMakeup.app`. Direct builds default to **AI Auto-Operate** (`controlled_exec` + `ApprovalTierRelaxedSafe`) behind non-bypassable `SafetyBroker` hard floors (with one-click switching back to Read-Only), while **Mac App Store** builds stay strictly **M1 Read-Only Tutor**.
+
+    **Mac App Store vs. Direct Build:**
+    - **Direct Build (`.dmg` / `.app.tar.gz`)**: Signed and notarized with Apple Developer ID; defaults to AI Auto-Operate mode (`controlled_exec` + `ApprovalTierRelaxedSafe`) with non-bypassable `SafetyBroker` hard floors, optional **read-only Subscription CLI Bridges** (Codex, Claude Code, OpenCode, Pi, AGY, Kimi, etc.), and one-click macOS Accessibility & Input Monitoring prompts with instant retry.
+    - **Mac App Store Build (App Sandbox)**: Runs strictly in M1 Read-Only Tutor mode inside Apple's App Sandbox; Subscription CLI Bridges and M1.5 write binaries are intentionally excluded and hidden.
+
+    **Required macOS Permissions (M1 Read-Only):**
+    - **Screen Recording**: Required only when live desktop observation is enabled (not needed for the 3 offline sandboxes). If macOS requires a relaunch after granting Screen Recording, Dive Makeup saves `pending_tcc_restart` and resumes onboarding smoothly via `--after-tcc-restart`.
+    - **Microphone**: Optional for Push-to-Talk voice. Denying Microphone still allows text QuickInput and offline sandboxes.
+    - **Accessibility & Input Monitoring**: Used for AI Auto-Operate (M1.5). Direct builds provide one-click macOS Accessibility & Input Monitoring prompts with instant retry; Mac App Store builds never request them.
+  </Tab>
+  <Tab value="Windows 10/11">
+    Choose either the **MSIX installer** (Start Menu integration with a single `dive-launcher.exe` entry point) or the **portable ZIP archive**:
+
+    1. Download the `.msix` or `-portable.zip` package for `amd64` or `arm64` from [GitHub Releases](https://github.com/web-casa/divemakeup/releases).
+    2. For portable builds, extract all 7 sibling executables into the **same directory** (required by `dive-launcher`'s sibling binary verification) and run `dive-launcher.exe`.
+
+    **Windows Permissions & UIPI Behavior:**
+    - **M1 Read-Only** runs under standard Medium-integrity user privileges using DXGI Desktop Duplication (with GDI fallback) and optional Microphone access.
+    - **UIPI Fail-Closed**: In M1.5 Controlled Execution, Dive Makeup respects Windows User Interface Privilege Isolation. Attempting to inject input into an elevated (Administrator/UAC) window fails closed cleanly without silent retry.
+  </Tab>
+  <Tab value="Linux (Wayland & X11)">
+    Download the `.deb`, `.rpm`, `.pkg.tar.zst`, or `.tar.gz` artifact from [GitHub Releases](https://github.com/web-casa/divemakeup/releases).
+
+    ```bash
+    # Debian / Ubuntu
+    sudo dpkg -i DiveMakeup-*-linux-amd64-preview.deb
+
+    # Fedora / RHEL
+    sudo rpm -i DiveMakeup-*-linux-amd64-preview.rpm
+
+    # Arch Linux (pacman package or AUR)
+    sudo pacman -U DiveMakeup-*-linux-amd64-preview.pkg.tar.zst
+    # or via AUR helper:
+    yay -S divemakeup-bin
+    ```
+
+    `v0.7.8` *(merges `v0.7.7`)* adds native pure-Go **Wayland (`zwlr_virtual_pointer_v1` + `zwp_virtual_keyboard_v1` + `RemoteDesktop` Portal) & X11 `XTEST` M1.5 preview execution** plus **`evdev` physical takeover guard**, building on `v0.7.3`'s native Wayland Portal ScreenCast + PipeWire & X11 capture, `v0.7.4`'s AI Action Cursor & 270° ring, `v0.7.5`'s end-to-end LiveBar Controlled Execution, and `v0.7.6`'s AI Auto-Operate defaults. Both **Thin** (on-demand local models) and **Bundled** (`llama-server` + preloaded GGUF) packaging modes are supported.
+  </Tab>
+</Tabs>
+
+## Building from Source
+
+Requires **Go 1.27.5** (`GOTOOLCHAIN=local`).
+
+```bash
+git clone https://github.com/web-casa/divemakeup.git
+cd divemakeup
+
+# Build all 7 sibling binaries into bin/
+go build -o bin/ ./cmd/...
+
+# Launch in English or Chinese (M1 Read-Only by default)
+./bin/dive-launcher --lang en
+```
+
+<Callout type="warn" title="Always launch via dive-launcher">
+  Keep all seven compiled binaries (`dive-launcher`, `dive`, `dive-broker`, `dive-approval`, `dive-supervisor`, `dive-runtime`, `dive-mcp`) in the same directory without symlinks. `SafetyBroker` verifies canonical sibling binary paths before provisioning IPC peers.
+</Callout>
+
+<Callout type="info" title="Official Website Only">
+  Download Dive Makeup only from the official website **[https://dive.makeup](https://dive.makeup)** or [GitHub Releases](https://github.com/web-casa/divemakeup/releases). Unaffiliated domains such as `divemakeup.cn` and `divemakeup.com` are not operated by Dive Makeup.
+</Callout>

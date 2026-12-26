@@ -1,0 +1,60 @@
+---
+title: Streaming Annotation & Action DSL
+description: Line-oriented streaming DSL specification for read-only overlays and mode-gated controlled execution proposals.
+icon: code
+---
+
+Dive Makeup parses model visual instructions using a **chunk-boundary-invariant, line-oriented streaming DSL** implemented in `internal/dsl/parser.go`.
+
+## Parser Safety Guarantees
+
+- **Strict Mode Separation**:
+  - `ModeTutorOnly` (M1 default): Accepts **only** read-only overlay annotations. Any write command immediately returns `ErrActionDisallowedInTutorMode`.
+  - `ModeControlledExecution` (M1.5+): Permits both annotations and controlled action proposals.
+- **Chunk-Boundary Invariance**: CRLF splits across stream chunks and multi-byte UTF-8 characters produce identical parsed commands regardless of chunking.
+- **Latched Fail-Closed Errors**: Lines exceeding `4096` bytes, bare carriage returns (`CR` without `LF`), invalid UTF-8, NaN/Inf coordinates, or unknown opcodes immediately latch a fatal error until `Reset()` is called for a new epoch—preventing malformed tail bytes from being reparsed as commands.
+- **Comments & Blank Lines**: Empty lines and lines beginning with `#` are ignored.
+
+## Read-Only Annotation Commands
+
+Permitted in **both** `ModeTutorOnly` and `ModeControlledExecution`.
+
+| Command | Syntax | Description |
+| :--- | :--- | :--- |
+| `circle` | `circle CX,CY,R [COLOR] [id NAME]` | Draw or update a circle centered at `(CX, CY)` with positive radius `R` |
+| `rect` | `rect X1,Y1,X2,Y2 [COLOR] [id NAME]` | Draw or update a rectangle bounded by two opposite corners |
+| `arc` | `arc CX,CY,R,START_DEG,END_DEG [COLOR] [id NAME]` | Draw an arc with angles bounded within `[-3600, 3600]` degrees |
+| `line` | `line X1,Y1 X2,Y2 [COLOR] [id NAME]` | Draw a straight line segment (requires exactly 2 points) |
+| `polyline` | `polyline X1,Y1 X2,Y2 [X3,Y3 ...] [COLOR] [id NAME]` | Draw a multi-point vector path (2 to 256 points) |
+| `label` | `label X,Y [COLOR] [id NAME] : TEXT` | Render a floating text callout (UTF-8 text up to 2048 bytes) |
+| `platter` | `platter X,Y [COLOR] [id NAME] : TEXT` | Render a frosted card callout platter (UTF-8 text up to 2048 bytes) |
+| `clear` | `clear` | Clear all active overlay annotations (takes no arguments) |
+
+### Supported Colors & Identifiers
+- **Named Colors**: `blue`, `red`, `green`, `amber`, `yellow`, `cyan`, `white`, `orange`, `purple`
+- **Hex Colors**: `#RGB`, `#RRGGBB`, or `#RRGGBBAA`
+- **Optional `id NAME`**: Up to 64 characters (`[A-Za-z0-9_.-]`). Reusing an existing `id` updates the element smoothly in place without overlay flicker.
+
+### Example Tutor Stream
+
+```text
+# Highlight three audio console targets in guide_finder
+circle 240,207,48 blue id gain_trim
+rect 500,300,780,374 blue id noise_gate
+label 890,510 emerald id export_btn : Click Export Master WAV
+```
+
+## Controlled Execution Commands (`ModeControlledExecution` Only)
+
+All coordinates are validated as finite numbers (`|coord| <= 1e6`) and handed to `SafetyBroker` for epoch, target-window, and risk-tier validation:
+
+| Command | Syntax | Base Risk Tier |
+| :--- | :--- | :--- |
+| `move` | `move X,Y [deliberate\|balanced\|fast]` | `RiskL1LowImpact` |
+| `click` | `click X,Y` | `RiskL2Interactive` |
+| `drag` | `drag X1,Y1 X2,Y2` | `RiskL2Interactive` |
+| `scroll` | `scroll DY[,DX]` (`\|delta\| <= 1e5`) | `RiskL1LowImpact` |
+| `press` | `press KEY1 [KEY2 ...]` (1–8 key tokens) | `RiskL2Interactive` |
+| `hotkey` | `hotkey MOD KEY1 [...]` (1–8 key tokens) | `RiskL2Interactive` |
+| `text` | `text UTF8_STRING` (1–2048 bytes) | `RiskL2Interactive` |
+| `release` | `release` (no arguments) | `RiskL1LowImpact` |

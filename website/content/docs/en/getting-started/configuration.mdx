@@ -1,0 +1,108 @@
+---
+title: Configuration & Credential Store
+description: Secret-free config.json Schema v1 reference, 10-platform OS Keychain Vault, CLI bridge & local loopback fields, and privacy invariants.
+icon: settings
+---
+
+Dive Makeup separates non-sensitive application preferences (`config.json`) from API secrets. Configuration files are persisted atomically with `0600` permissions and strict validation.
+
+## Strict Secret Hygiene
+
+<Callout type="warn" title="Inline secrets are rejected fail-closed">
+  Never paste API keys into `config.json`. Dive Makeup enforces `ErrInlineSecretForbidden` and refuses to load configuration files containing raw secret, token, or API key fields.
+</Callout>
+
+All provider credentials are stored exclusively in your operating system's native secret store under the stable service identifier:
+
+```text
+com.webcasa.divemakeup
+```
+
+- **macOS**: Stored in **macOS Keychain**.
+- **Windows**: Stored in **Windows Credential Manager** (subject to the cross-platform 2,560-byte secret length cap).
+- **Linux**: Stored in **Secret Service** (GNOME Keyring / KWallet).
+- **10-Platform Unified Vault**: Save each vendor key once inside the unified OS Keychain vault—spanning **BigModel**, **ModelScope**, **Vercel AI Gateway**, **AMD Lemonade**, **Apple oMLX**, and major cloud providers—and share it cleanly across roles.
+- **In-Memory Protection**: Runtime adapters receive a read-only `SecretReader` interface; secrets and home paths (`RedactUserHomePath`, zero-regex full-string redaction) are scrubbed from all logs, error strings, sanitized support reports, and `--doctor` output.
+
+![Dive Makeup 10-Platform OS Keychain Key Vault](/screenshots/en/control-center-grounding.png)
+
+## `config.json` Schema (v1)
+
+You can pass a custom config file path via `./bin/dive-launcher --config /path/to/config.json`. Below is the complete Schema v1 structure with its safe defaults:
+
+```json
+{
+  "schema_version": 1,
+  "provider": {
+    "active": "mock",
+    "qwen_region": "cn",
+    "qwen_model": "qwen3.8-omni-flash-realtime",
+    "workspace_id": "",
+    "gemini_model": "gemini-4-live"
+  },
+  "share": {
+    "default_share_mode": 1,
+    "authorized_display_ids": null,
+    "include_secondary_tile": false
+  },
+  "audio": {
+    "mic_enabled": true,
+    "hands_free_enabled": false,
+    "output_route": "unknown",
+    "max_toggle_ptt_duration_sec": 45,
+    "chime_enabled": true
+  },
+  "privacy": {
+    "protect_terminals": true,
+    "extra_blocked_keywords": [],
+    "max_jpeg_bytes": 196608
+  },
+  "budget": {
+    "max_session_minutes": 60,
+    "soft_cost_warning_usd": 1.0,
+    "hard_cost_limit_usd": 5.0
+  },
+  "ui": {
+    "language": "zh",
+    "reduce_motion": false,
+    "onboarding_completed": false,
+    "pending_tcc_restart": false
+  }
+}
+```
+
+## Field Reference & Validation Rules
+
+### `provider`
+| Field | Allowed Values | Notes |
+| :--- | :--- | :--- |
+| `active` | `"mock"`, `"qwen"`, `"gemini"`, `"openai"`, `"doubao"`, `"custom"` | Defaults to offline `"mock"`. |
+| `qwen_region` | `"cn"`, `"intl"`, `"us"` | `qwen3.8-omni-flash-realtime` is verified for `"cn"` and `"intl"` workspace endpoints. |
+| `qwen_model` | string (≤ 128 chars) | Default: `"qwen3.8-omni-flash-realtime"`. |
+| `workspace_id` | DNS label | Required for workspace-bound Qwen 3.8 MaaS hosts (`{workspace_id}.cn-beijing.maas.aliyuncs.com` or `.ap-southeast-1.maas.aliyuncs.com`). |
+| `gemini_model` | string (≤ 128 chars) | Default: `"gemini-4-live"`. |
+| `doubao_model` | string (≤ 128 chars) | Default: `"1.3.0.0"` (`Doubao-Seed-Realtime-1.0` JSON V3; isolated `SecretKeyDoubaoAPIKey`). |
+| `custom_protocol` | `"openai"`, `"openai_responses"`, `"anthropic"` | `"openai_responses"` targets `/v1/responses` and enforces `"store": false` on every request. |
+
+### `planner` & `local_llm` (`v0.7.2+`)
+| Field | Allowed Values | Notes |
+| :--- | :--- | :--- |
+| `Planner.CLIBridge` | Verified Tier-1 / opt-in Tier-2 bridge ID | Direct builds only (ignored/hidden in Store builds). Dive Makeup **never** persists unverified CLI bridges. See [CLI Subscription Bridges](/docs/guides/cli-subscription-bridges). |
+| `Planner.CLIBridgeModel` | string | Optional per-bridge custom model ID override when your subscription tier exposes a non-default model name. |
+| `LocalLLM.OllamaBaseURL` | loopback `http://127.0.0.1:<port>` | Overrides the default Ollama endpoint (`http://127.0.0.1:11434`) when running on a custom local port. |
+| `LocalLLM.LMStudioBaseURL` | loopback `http://127.0.0.1:<port>` | Overrides the default LM Studio endpoint (`http://127.0.0.1:1234`) when running on a custom local port. |
+
+### `share`
+- **`default_share_mode`**: Fail-closed zero value `ShareDisabled` (`0`). Default is `SharePinnedDisplay` (`1`, locks active display at session start). Also supports `ShareFollowActive` (`2`) and `ShareExplicitDisplays` (`3`). Single-window capture is explicitly rejected in M1 rather than silently falling back to full-screen upload.
+- **`authorized_display_ids`**: Up to 32 display IDs. An empty slice `[]` means explicitly revoked (fail closed).
+- **`include_secondary_tile`**: Explicit opt-in for secondary display thumbnails. Unapproved displays are physically cropped out.
+
+### `audio`, `privacy`, `budget`, and `ui`
+- **`audio.max_toggle_ptt_duration_sec`**: Must be between `5` and `120` seconds (default `45`). Exceeding the timeout **aborts** cleanly without submitting a paid turn.
+- **`audio.output_route`**: `"unknown"`, `"speaker"`, or `"headphones"` (drives conservative pure-Go `EchoGate` gating in hands-free mode).
+- **`audio.pre_roll_millis` / `audio.enable_experimental_echo_filter` / `audio.turn_style` / `audio.enable_fast_turn_judge`** (Voice UX): Configure pre-roll wake ring (`0–1000 ms`, default `400 ms`), opt-in pure-Go correlated echo filtering, semantic turn cadence (`"tutor_patient"`, `"balanced"`, `"concise_fast"`), and optional credential-isolated fast TurnJudge.
+- **`privacy.protect_terminals`**: Defaults to `true`. Blocks major terminal emulators unless you explicitly opt out.
+- **`privacy.extra_blocked_keywords`**: Up to 64 custom window/app keywords (≤ 64 chars each).
+- **`privacy.max_jpeg_bytes`**: Bounds outbound JPEG frames between `24 KiB` and `2 MiB` (default `192 KiB`, safely within Qwen3.8's 256 KiB Base64 limit).
+- **`budget`**: `max_session_minutes` (`1`–`480`), `idle_sleep_seconds` (Tier-1 sleep, default `180 s`), `idle_timeout_minutes` (Tier-2 hard disconnect, default `15 min`), `soft_cost_warning_usd`, and `hard_cost_limit_usd` (`soft <= hard`).
+- **`ui.language`**: `"system"`, `"en"`, `"zh"`, `"zh-TW"`, `"ja"`, `"de"`, `"ko"`, `"es"`, or `"fr"`.

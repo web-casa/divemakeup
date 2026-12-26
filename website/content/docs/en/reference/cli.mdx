@@ -1,0 +1,72 @@
+---
+title: CLI & Packaging Reference
+description: Complete flag reference for dive-launcher plus developer Makefile, gate checks, and local packaging commands.
+icon: terminal
+---
+
+`dive-launcher` is the sole user-facing entry point for Dive Makeup on macOS (`.app`), Windows (`.msix` / portable), and Linux. It safely strips legacy macOS LaunchServices `-psn_*` flags before parsing arguments.
+
+## `dive-launcher` Flags
+
+| Flag | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `--lang` | `string` | `""` | Override UI language (`en`, `zh`, `zh-TW`, `ja`, `de`, `ko`, `es`, `fr`). Empty follows `config.json`. |
+| `--config` | `string` | `""` | Custom path to secret-free `config.json`. |
+| `--provider` | `string` | `""` | Override provider for this launch (`mock`, `qwen`, `gemini`, `openai`, `doubao`, or `custom`). |
+| `--sandbox` | `string` | `""` | Launch directly into an offline sandbox (`flyer_annotate`, `guide_finder`, or `mock_form`). |
+| `--doctor` | `bool` | `false` | Strictly read-only offline diagnostics (zero network, zero secrets printed; supports `--json`). |
+| `--bench` | `bool` | `false` | Run built-in micro-benchmarks (DSL parse p95, canvas error, stall rate; supports `--json`). |
+| `--eval` | `bool` | `false` | Run deterministic offline evaluation suite (3 sandboxes + DSL parser + L0 Decision rules) and exit. |
+| `--replay-turns` | `string` | `""` | Replay a JSONL turn-decision log (`online_redacted_policy_log_v1` or `synthetic_turn_eval_fixture_v1`) offline with zero network calls and zero secrets. |
+| `--replay-style` | `string` | `""` | Optional turn-style override for `--replay-turns` (`tutor_patient`, `balanced`, `concise_fast`). |
+| `--check-update` | `bool` | `false` | Opt-in SSRF-guarded release check against GitHub Releases (never runs automatically on startup). |
+| `--json` | `bool` | `false` | Emit machine-readable JSON output for `--doctor`, `--bench`, or `--replay-turns`. |
+| `--print-mcp-config` | `bool` | `false` | Print ready-to-paste MCP `stdio` JSON/TOML config and exit (supports `--mcp-host` for `antigravity`, `claude`, `cursor`, `codex`, `opencode`). |
+| `--mcp-host` | `string` | `""` | Target host preset for `--print-mcp-config` (`antigravity` / `agy`, `claude`, `cursor`, `codex`, `opencode`). |
+| `--mcp-stdio` | `bool` | `false` | Provision a fresh `RoleMCP` session and serve official MCP over `stdio` (requires `--accept-execution-consent`). |
+| `--accept-execution-consent` | `bool` | `false` | Explicit CLI opt-in to enable the controlled execution plane (`dive-broker`, `dive-approval`, `dive-supervisor`). |
+| `--after-tcc-restart` | `bool` | `false` | Resume macOS onboarding seamlessly after Screen Recording TCC relaunch. |
+| `--version` | `bool` | `false` | Print Dive Makeup version and exit. |
+
+## Common CLI Workflows
+
+```bash
+# Default read-only Tutor UI in English
+./bin/dive-launcher --lang en
+
+# Offline diagnostics, micro-benchmarks, deterministic eval, and Voice UX turn replay
+./bin/dive-launcher --doctor --json
+./bin/dive-launcher --bench --json
+./bin/dive-launcher --eval
+./bin/dive-launcher --replay-turns ./fixtures/turns.jsonl --replay-style balanced --json
+
+# Print MCP config snippet (supports --mcp-host antigravity|claude|cursor|codex|opencode)
+./bin/dive-launcher --print-mcp-config
+./bin/dive-launcher --print-mcp-config --mcp-host antigravity
+
+# Start an ephemeral MCP stdio session (explicit consent required)
+./bin/dive-launcher --mcp-stdio --accept-execution-consent
+```
+
+## Developer Build, Gates & Local Packaging
+
+From the `divemakeup` repository root (Go 1.27.5):
+
+```bash
+# Run full CI isolation, AST allowlists, 7x6 cross-compile, unit tests, -race, and go vet
+./scripts/check_gates.sh
+
+# Audit all third-party Go module licenses
+./scripts/check_third_party_licenses.sh
+
+# Build all 7 binaries across macOS, Windows & Linux arm64/amd64 (CGO_ENABLED=0)
+make build-all
+
+# Regenerate clean-room procedural icons
+make icons
+
+# Build reproducible local release packages
+VERSION=0.7.12 ARCH=arm64 ./scripts/package_macos.sh
+VERSION=0.7.12 ARCH=amd64 ./scripts/package_windows.sh
+VERSION=0.7.12 ARCH=amd64 ./scripts/package_linux.sh
+```

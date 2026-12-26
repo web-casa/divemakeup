@@ -1,0 +1,277 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-12-22T07:15:00Z",
+  "skills": [
+    {
+      "name": "blender-bevel-modifier-render",
+      "version": "1.0.3",
+      "description": "Guides the user step-by-step in Blender to add a Bevel modifier to the selected mesh, tune bevel segments for smooth specular edges, and trigger a preview camera render. Use when the user asks how to bevel edges with a modifier and render in Blender.",
+      "license": "Apache-2.0",
+      "author": "divemakeup-official",
+      "os": [
+        "darwin",
+        "linux",
+        "windows"
+      ],
+      "apps": [
+        "Blender"
+      ],
+      "execution_mode": "guide_only",
+      "risk_ceiling": "L0",
+      "has_scripts": false,
+      "manifest_url": "v1/packages/blender-bevel-modifier-render/1.0.3/manifest.json",
+      "manifest_sha256": "d0660ed9a9dd877c14ef36eec396bb9d11b81af2ca8a21b93722c378b4a837bd",
+      "skill_sha256": "91299beb0e934ea426874bd35d21c64b688633ca390191424aa0a0b1899a71ff"
+    },
+    {
+      "name": "cloudflare-dashboard-dns-ssl-check",
+      "version": "1.0.3",
+      "description": "Guides the user step-by-step in the Cloudflare Dashboard (browser) to verify that A/CNAME DNS records are proxied as expected and that SSL/TLS encryption mode is set to Full (Strict). Use when auditing Cloudflare DNS and HTTPS configuration.",
+      "license": "Apache-2.0",
+      "author": "divemakeup-official",
+      "os": [
+        "darwin",
+        "linux",
+        "windows"
+      ],
+      "apps": [
+        "Cloudflare Dashboard (Browser)"
+      ],
+      "execution_mode": "guide_only",
+      "risk_ceiling": "L0",
+      "has_scripts": false,
+      "manifest_url": "v1/packages/cloudflare-dashboard-dns-ssl-check/1.0.3/manifest.json",
+      "manifest_sha256": "0338dcb5b71b66193908da01c0811cbe6cdb4c834dbfe73e5e4f72c5c267af88",
+      "skill_sha256": "36d76ab07f9d0666db18b175eee02341d8977e96c5a8935bc887b9185a37256e"
+    },
+    {
+      "name": "davinci-resolve-subtitle-export",
+      "version": "1.0.3",
+      "description": "Guides the user step-by-step in DaVinci Resolve to switch to the Deliver page, choose the H.264 Master MP4 preset, confirm audio and subtitle track export settings, and add the job to the Render Queue. Use when exporting a video with subtitles in DaVinci Resolve.",
+      "license": "Apache-2.0",
+      "author": "divemakeup-official",
+      "os": [
+        "darwin",
+        "linux",
+        "windows"
+      ],
+      "apps": [
+        "DaVinci Resolve"
+      ],
+      "execution_mode": "guide_only",
+      "risk_ceiling": "L0",
+      "has_scripts": false,
+      "manifest_url": "v1/packages/davinci-resolve-subtitle-export/1.0.3/manifest.json",
+      "manifest_sha256": "38641e5d37d97a4fd16a3cae913c06024374b8cc8eadd346617fa177b5ae7046",
+      "skill_sha256": "af26582c52090f6cd06ad27bf88878e45b51135f712543172fdeeedcd9db6d00"
+    },
+    {
+      "name": "docker-desktop-container-logs",
+      "version": "1.0.3",
+      "description": "Guides the user step-by-step in Docker Desktop to locate an exited or unhealthy container, inspect its recent stdout/stderr logs, and verify its port mappings. Use when troubleshooting a container that stopped or failed its health check.",
+      "license": "Apache-2.0",
+      "author": "divemakeup-official",
+      "os": [
+        "darwin",
+        "linux",
+        "windows"
+      ],
+      "apps": [
+        "Docker Desktop"
+      ],
+      "execution_mode": "guide_only",
+      "risk_ceiling": "L0",
+      "has_scripts": false,
+      "manifest_url": "v1/packages/docker-desktop-container-logs/1.0.3/manifest.json",
+      "manifest_sha256": "3d467883f33553a0f36e4317d6ce3f823a434a28811981ebe10532bf9c1a3ccd",
+      "skill_sha256": "885e4513c2690336c0e4254924ff72f2113ab4d7bdaa4f2079fbe144ea58f0cf"
+    },
+    {
+      "name": "excel-pivot-table-summary",
+      "version": "1.0.3",
+      "description": "Guides the user step-by-step in Microsoft Excel to create a PivotTable summary from a tabular data range and configure Rows and Values fields. Use when the user asks how to build a PivotTable or summarize spreadsheet data in Excel.",
+      "license": "Apache-2.0",
+      "author": "divemakeup-official",
+      "os": [
+        "darwin",
+        "windows"
+      ],
+      "apps": [
+        "Microsoft Excel"
+      ],
+      "execution_mode": "guide_only",
+      "risk_ceiling": "L0",
+      "has_scripts": false,
+      "manifest_url": "v1/packages/excel-pivot-table-summary/1.0.3/manifest.json",
+      "manifest_sha256": "650210e923a53b8c949a1a1aeba8af012cc258f95ffc0159893823f6dcfd66bf",
+      "skill_sha256": "c0306b70c9d24772c67348028ee4d3cbfbc1d619173bfd4a4fa10a3a7ad19071"
+    },
+    {
+      "name": "figma-auto-layout-export",
+      "version": "1.0.3",
+      "description": "Guides the user step-by-step in Figma (Desktop or Browser) to apply Auto Layout to a selected frame and configure a clean scaled PNG or SVG export setting. Use when the user wants to organize a frame with Auto Layout and export crisp assets from Figma.",
+      "license": "Apache-2.0",
+      "author": "divemakeup-official",
+      "os": [
+        "darwin",
+        "linux",
+        "windows"
+      ],
+      "apps": [
+        "Figma"
+      ],
+      "execution_mode": "guide_only",
+      "risk_ceiling": "L0",
+      "has_scripts": false,
+      "manifest_url": "v1/packages/figma-auto-layout-export/1.0.3/manifest.json",
+      "manifest_sha256": "41f2e20dfc9e239d3e51137b0c69843723b9777e6e87d2d2f1bceb9889161ebe",
+      "skill_sha256": "5b13d2d9a7ecdddeab6c4faa9edcf59ed55bc03aef56e5ebd43b9762f9111fe6"
+    },
+    {
+      "name": "github-desktop-resolve-merge-conflict",
+      "version": "1.0.3",
+      "description": "Guides the user step-by-step in GitHub Desktop to fetch origin, review conflicted files, open them in an external editor to resolve conflict markers, and verify clean commit readiness. Use when resolving Git merge conflicts with GitHub Desktop.",
+      "license": "Apache-2.0",
+      "author": "divemakeup-official",
+      "os": [
+        "darwin",
+        "linux",
+        "windows"
+      ],
+      "apps": [
+        "GitHub Desktop"
+      ],
+      "execution_mode": "guide_only",
+      "risk_ceiling": "L0",
+      "has_scripts": false,
+      "manifest_url": "v1/packages/github-desktop-resolve-merge-conflict/1.0.3/manifest.json",
+      "manifest_sha256": "a93d16b2f2f40fee5f07a59d020fe356e6b42bb57e01f212ee3561d7c5ba298c",
+      "skill_sha256": "fea886733bc30d321cbda3219e29199d01cd9df5fb781047fc3b46ded7191a3b"
+    },
+    {
+      "name": "obs-studio-mic-noise-suppression",
+      "version": "1.0.3",
+      "description": "Guides the user step-by-step in OBS Studio to add and configure a Noise Suppression audio filter (RNNoise or Speex) on the desktop microphone source in the Audio Mixer. Use when the user wants to reduce background fan, keyboard, or room noise on their mic.",
+      "license": "Apache-2.0",
+      "author": "divemakeup-official",
+      "os": [
+        "darwin",
+        "linux",
+        "windows"
+      ],
+      "apps": [
+        "OBS Studio"
+      ],
+      "execution_mode": "guide_only",
+      "risk_ceiling": "L0",
+      "has_scripts": false,
+      "manifest_url": "v1/packages/obs-studio-mic-noise-suppression/1.0.3/manifest.json",
+      "manifest_sha256": "06d27417b97c1da7bb526082ff61d9cd87a8336869b422430e0947afd2122f44",
+      "skill_sha256": "5a3ef13246c39fe32b4c85782e6305381df640c26fa6f398681a519e6472e3e8"
+    },
+    {
+      "name": "photoshop-export-transparent-png",
+      "version": "1.0.3",
+      "description": "Guides the user step-by-step to export the active Adobe Photoshop document as a transparent PNG via Export As, verifying PNG format, alpha transparency, and scale settings before saving. Use when the user asks to export a transparent PNG in Photoshop.",
+      "license": "Apache-2.0",
+      "author": "divemakeup-official",
+      "os": [
+        "darwin",
+        "windows"
+      ],
+      "apps": [
+        "Adobe Photoshop"
+      ],
+      "execution_mode": "guide_only",
+      "risk_ceiling": "L0",
+      "has_scripts": false,
+      "manifest_url": "v1/packages/photoshop-export-transparent-png/1.0.3/manifest.json",
+      "manifest_sha256": "5941f398f4361b3d5e2325c70686798844ae1245c1079154f32344dd1a81db38",
+      "skill_sha256": "3822904be618cd9aa1a96239980147da2cd7be819a25d89692284468a3614c85"
+    },
+    {
+      "name": "proxmox-ve-vm-snapshot",
+      "version": "1.0.3",
+      "description": "Guides the user step-by-step in the Proxmox VE Web UI to take a safe pre-change VM snapshot and verify TASK OK in the task log before making infrastructure changes. Use when the user asks how to snapshot a VM in Proxmox VE.",
+      "license": "Apache-2.0",
+      "author": "divemakeup-official",
+      "os": [
+        "darwin",
+        "linux",
+        "windows"
+      ],
+      "apps": [
+        "Proxmox VE Web UI"
+      ],
+      "execution_mode": "guide_only",
+      "risk_ceiling": "L0",
+      "has_scripts": false,
+      "manifest_url": "v1/packages/proxmox-ve-vm-snapshot/1.0.3/manifest.json",
+      "manifest_sha256": "ec0c7e3b7cf5e8a4261643f72b8b7c44fab11bf712d8ef001525c684eca3334c",
+      "skill_sha256": "4c426175c76de29d581f3a7f726cd760a4942fc6ef34390cbaa59e350cb1bc88"
+    },
+    {
+      "name": "system-files-batch-rename",
+      "version": "1.0.3",
+      "description": "Guides the user step-by-step in macOS Finder or Windows File Explorer to safely select multiple files, optionally organize them into a subfolder, and batch-rename them without losing file extensions. Use when renaming a group of files cleanly.",
+      "license": "Apache-2.0",
+      "author": "divemakeup-official",
+      "os": [
+        "darwin",
+        "windows"
+      ],
+      "apps": [
+        "Finder",
+        "File Explorer"
+      ],
+      "execution_mode": "guide_only",
+      "risk_ceiling": "L0",
+      "has_scripts": false,
+      "manifest_url": "v1/packages/system-files-batch-rename/1.0.3/manifest.json",
+      "manifest_sha256": "1dbbbb0f9ca1d597285f3cf06a609977424976ac255105a2d14f6d4285006149",
+      "skill_sha256": "827ac2f260940bef1d24b09bde48ce16bb2f16c24b476b4485ddb651e75c3cf8"
+    },
+    {
+      "name": "vscode-go-delve-debug",
+      "version": "1.0.3",
+      "description": "Guides the user step-by-step in Visual Studio Code to set a breakpoint in a Go file, open Run and Debug, launch a Delve debug session, and inspect the Call Stack. Use when the user asks how to debug Go code with Delve in VS Code.",
+      "license": "Apache-2.0",
+      "author": "divemakeup-official",
+      "os": [
+        "darwin",
+        "linux",
+        "windows"
+      ],
+      "apps": [
+        "Visual Studio Code"
+      ],
+      "execution_mode": "guide_only",
+      "risk_ceiling": "L0",
+      "has_scripts": false,
+      "manifest_url": "v1/packages/vscode-go-delve-debug/1.0.3/manifest.json",
+      "manifest_sha256": "5fe4c4b12204039ccbb64d039a8df4b4ab4bec92d41a04de7f630bff51ff92a9",
+      "skill_sha256": "ea63fd6473782b3b53aacd8b6da0e9c5c027fe49efa0e38b400851f623d10904"
+    },
+    {
+      "name": "wordpress-permalink-ssl-check",
+      "version": "1.0.3",
+      "description": "Guides the user step-by-step in WordPress Admin to flush and verify SEO-friendly Permalinks and inspect Site Health HTTPS/SSL status without modifying server credentials. Use when the user asks to fix WordPress 404 permalinks or check HTTPS/SSL health.",
+      "license": "Apache-2.0",
+      "author": "divemakeup-official",
+      "os": [
+        "darwin",
+        "linux",
+        "windows"
+      ],
+      "apps": [
+        "WordPress Admin"
+      ],
+      "execution_mode": "guide_only",
+      "risk_ceiling": "L0",
+      "has_scripts": false,
+      "manifest_url": "v1/packages/wordpress-permalink-ssl-check/1.0.3/manifest.json",
+      "manifest_sha256": "d81bcad19cdffb8332afde420d4cd77e73ec8177180fb9722f83027321da37a0",
+      "skill_sha256": "b8573f30aabfbadcc75ed37cde3c7f226088d9b8c1cbb94b38b06aa12f91feaf"
+    }
+  ]
+}

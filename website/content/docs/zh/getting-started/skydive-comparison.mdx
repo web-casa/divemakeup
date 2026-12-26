@@ -1,0 +1,39 @@
+---
+title: Dive Makeup vs OpenAI Skydive
+description: 为什么开发者以及 Windows / macOS 14+ 用户选择 Dive Makeup 作为开源 Skydive 替代方案。
+icon: scale
+---
+
+如果您喜欢 **OpenAI Skydive** 开创的实时屏幕画圈指引与语音桌面教学体验，但同时需要 **Windows 10/11 原生支持**、**macOS 14+ 兼容**、**开源可审计**，或者希望 **自带 API Key（BYOK）自由选模型**，**Dive Makeup** 正是为此洁净室从零打造的开源替代方案。
+
+## 全维度对比
+
+| 对比维度 | OpenAI Skydive（闭源商业版） | Dive Makeup `v0.7.12`（开源跨平台替代方案） |
+| :--- | :--- | :--- |
+| **系统支持** | 首发仅限 macOS 26+ | **macOS 14+（含 macOS 26、AZERTY/QWERTZ/Dvorak + SCK 应用级自排除）**、**Windows 10/11（双屏焦点等待 + 实验性 Direct FluidCursor）**、**Linux（原生 Wayland Hyprland/Niri/Portal + X11 `XTEST` + `evdev` 守卫）** |
+| **源码与协议** | ChatGPT 内嵌闭源客户端 | **100% 洁净室 Apache-2.0**（OSI 认证开源）纯 Go + MyGo 原生 GPU |
+| **内存与启动** | 较重的闭源商业运行时 | **约 30 MB 核心原生 M1 界面**（不含可选本地 GGUF 引擎），零 Electron、零 WebView |
+| **模型与费用** | 绑定 ChatGPT Pro / Business Premium | **原生 OpenCode Go（`#17`）+ OpenAI/Codex `service_tier: "priority"` + `429`/5xx 指数冷却回退 + 实时会话 Token 与 `nanodollars` 费用 HUD（`v0.7.10`）+ 10 平台密钥库 + 只读 CLI 桥接 + 5 后端本地引擎** |
+| **执行速度与精度** | 封闭单厂商循环 | **10x 混合执行（`open_url`/`open_app` `<100ms`、`actions[1..4]`、Top-40 AX `element_id`）+ 共享别名归一化与原子微批零截图修正（`v0.7.11`，`#18`）+ 非持锁 `ErrObservationChanged` 重试 + `220ms` 点击复采样 + 9 线滚动校验（`v0.7.10`）** |
+| **默认权限边界** | 默认索要高权限桌面控制 | **官网 Direct 默认 AI 自动操作（`controlled_exec` + `ApprovalTierRelaxedSafe`）** 并受 `SafetyBroker` 硬下限保护 + **`仅限当前窗口` 范围锁** + **`检查我的电脑` 5 行自检（含 macOS 锁定模式 `LDMGlobalEnabled`，`v0.7.11`）**；**MAS / 商店版严格保持 M1 只读** |
+| **写操作安全** | 单厂商黑盒控制 | `SafetyBroker` + **460×280 安全角 `cmd/dive-approval`**（`MsgApprovalWindowBounds`、RPC 前即时关闭、`TargetRevision` 容错、`240x108` RGB 补丁校验与 90ms 沉降；`#18`）+ **Windows `GetWindowBand` UAC/高带让位（`v0.7.10`）** + 付费/加急风险下限 + `dive-supervisor` + Linux `evdev` 接管守卫 |
+| **开放 Agent 与技能** | 封闭运行时 | **官方 Go MCP 2.0（`divemakeup_observe` 单次 30s 令牌 + 内联 `observe: true`、`--mcp-host antigravity` / Claude / Cursor / Codex / OpenCode；`v0.7.10`）** + **13 款官方桌面技能**（8 语言界面） |
+| **桌面动效与语音** | 固定陪跑窗口 | **0ms FluidCursor 2D 彗尾动效** + **轻点切换（`<300ms`）/ 长按对讲（`>=300ms`）双模语音、三段式反馈与空闲 WebSocket 无感重连（`v0.7.11`）** + 全双工语音 4 件套守卫 + 离线 `SenseVoice-Small int8`（约 166 MB；`v0.7.10`） |
+| **单条合一交互、共存与 `<250ms` 微指令** | 分离窗口 / 全程大模型往返 | **`唤起 = 倾听 + 输入`**（按键停麦、Speak-and-Go VAD `~340ms`/`~920ms`、归还焦点与固定 `停止`、失败保留原指令重开）· **`coexist` 鼠标共存**（`Esc`/键鼠/滚轮/语音 `<15ms` 抢占）· **零光标 `AXPress` 与不毁富文本快贴** · **`<250ms` 0 Token 微指令与 `"显示编号"`（桌面 + Safari `AXWebArea` `1..24` 编号 → `"点击 2"`）**（`v0.7.8`） |
+| **离线体验** | 依赖云端订阅 | **3 套内置零网络练习沙盒（8 语言本地化）** + 原生 GPU 回放时间轴 |
+
+## 关键架构差异
+
+### 1. 天生跨平台原生架构
+Dive Makeup 核心层采用 `CGO_ENABLED=0` 纯 Go 实现，并针对各操作系统提供零妥协的原生适配：
+- **macOS 14+**：`ScreenCaptureKit`、无变参 `purego` CoreGraphics 执行器、`AudioCapture` 与 `CGEventTap`。
+- **Windows 10 (2004+) / 11**：DXGI 桌面采集、`WDA_EXCLUDEFROMCAPTURE` 自画面排除、Per-Monitor DPI V2 感知的 `SendInput` 与底层物理键鼠钩子。
+- **Linux（`v0.7.8+` M1 只读 + 原生 Wayland/X11 M1.5 预览）**：MyGo GTK4/Vulkan 原生界面、原生 XDG Desktop Portal ScreenCast + PipeWire 与 X11 采集、纯 Go Wayland（`zwlr_virtual_pointer_v1` + `zwp_virtual_keyboard_v1` + `RemoteDesktop` Portal）与 X11 `XTEST` 执行、`evdev` 物理接管守卫、wlroots 8 变换坐标、8 语言 UAC 与系统锚定 Polkit 隐私保护底线、离线沙盒、Replay 回放、SQLite/VFS、`SO_PEERCRED` IPC 与 MCP 2.0（`stdio` + 本地回环 HTTP/SSE）。
+
+### 2. 编译期可验证的只读隔离
+Dive Makeup 不仅仅通过界面开关“承诺不乱点击”，而是在 Go 编译器和 CI 门禁层面强制执行：
+- 默认启动的 `cmd/dive` 界面绝不导入 `internal/broker`、`internal/executor`、`internal/platform/takeover`、`internal/store` 或 `internal/ipc`。
+- 受控执行能力完全运行在独立兄弟进程中，仅在用户显式同意后才按需拉起。
+
+### 3. 面向外部 Coding Agent 的开放 Harness
+Dive Makeup 基于官方 Go MCP SDK（`github.com/modelcontextprotocol/go-sdk`）暴露 9 个受 `SafetyBroker` 治理的工具（`v0.7.10` 新增 `divemakeup_observe`），让 **Google Antigravity**、**Claude Desktop**、**Cursor**、**Codex** 和 **OpenCode** 在同等的人类物理接管与隔离审批保护下安全协作。

@@ -1,0 +1,72 @@
+---
+title: CLI 与本地打包参考
+description: dive-launcher 全部命令行参数说明，以及开发者门禁校验、交叉编译与本地安装包构建命令。
+icon: terminal
+---
+
+`dive-launcher` 是 Dive Makeup 在 macOS（`.app`）、Windows（`.msix` / 绿色版）与 Linux 上的唯一用户入口，会自动过滤旧版 macOS LaunchServices 注入的 `-psn_*` 进程号参数。
+
+## `dive-launcher` 命令行参数
+
+| 参数 | 类型 | 默认值 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `--lang` | `string` | `""` | 临时覆盖界面语言（`zh`、`en`、`zh-TW`、`ja`、`de`、`ko`、`es`、`fr`）；留空时跟随 `config.json`。 |
+| `--config` | `string` | `""` | 指定自定义无密钥 `config.json` 路径。 |
+| `--provider` | `string` | `""` | 覆盖本次运行的模型驱动（`mock`、`qwen`、`gemini`、`openai`、`doubao` 或 `custom`）。 |
+| `--sandbox` | `string` | `""` | 启动后直接进入指定离线沙盒（`flyer_annotate`、`guide_finder` 或 `mock_form`）。 |
+| `--doctor` | `bool` | `false` | 严格只读离线健康体检并退出（零网络、零凭据打印；支持 `--json`）。 |
+| `--bench` | `bool` | `false` | 运行内置本地微基准（DSL 解析 p95、画布误差、停顿率；支持 `--json`）。 |
+| `--eval` | `bool` | `false` | 运行零网络确定性评测套件（3 套沙盒 + DSL 解析 + L0 决策规则）并退出。 |
+| `--replay-turns` | `string` | `""` | 离线零网络回放 JSONL 话轮决策日志（`online_redacted_policy_log_v1` 或 `synthetic_turn_eval_fixture_v1`）。 |
+| `--replay-style` | `string` | `""` | 搭配 `--replay-turns` 覆盖话轮风格（`tutor_patient`、`balanced`、`concise_fast`）。 |
+| `--check-update` | `bool` | `false` | 手动按需检查 GitHub Releases 最新版本（内置 SSRF 守卫，绝不在启动时自动联网）。 |
+| `--json` | `bool` | `false` | 以机器可读 JSON 格式输出 `--doctor`、`--bench` 或 `--replay-turns` 结果。 |
+| `--print-mcp-config` | `bool` | `false` | 输出可直接粘贴的 MCP `stdio` JSON/TOML 配置并退出（配合 `--mcp-host` 支持 `antigravity`、`claude`、`cursor`、`codex`、`opencode`）。 |
+| `--mcp-host` | `string` | `""` | 指定 `--print-mcp-config` 的目标宿主预设（`antigravity` / `agy`、`claude`、`cursor`、`codex`、`opencode`）。 |
+| `--mcp-stdio` | `bool` | `false` | 动态编排 `RoleMCP` 会话并通过 `stdio` 提供官方 MCP 服务（必须搭配 `--accept-execution-consent`）。 |
+| `--accept-execution-consent` | `bool` | `false` | 显式 CLI 授权开启受控执行平面（`dive-broker`、`dive-approval`、`dive-supervisor`）。 |
+| `--after-tcc-restart` | `bool` | `false` | macOS 授予屏幕录制权限重启后无缝恢复引导流程。 |
+| `--version` | `bool` | `false` | 打印 Dive Makeup 版本号并退出。 |
+
+## 常用 CLI 命令示例
+
+```bash
+# 以简体中文启动默认 M1 只读教学界面
+./bin/dive-launcher --lang zh
+
+# 运行离线体检、微基准、零网络确定性评测与 Voice UX 话轮回放
+./bin/dive-launcher --doctor --json
+./bin/dive-launcher --bench --json
+./bin/dive-launcher --eval
+./bin/dive-launcher --replay-turns ./fixtures/turns.jsonl --replay-style balanced --json
+
+# 生成可直接复制的 MCP 配置（支持 --mcp-host antigravity|claude|cursor|codex|opencode）
+./bin/dive-launcher --print-mcp-config
+./bin/dive-launcher --print-mcp-config --mcp-host antigravity
+
+# 启动按需 MCP stdio 会话（须显式传入同意标志）
+./bin/dive-launcher --mcp-stdio --accept-execution-consent
+```
+
+## 开发者构建、门禁校验与打包命令
+
+在 `divemakeup` 仓库根目录（需 Go 1.27.5）执行：
+
+```bash
+# 运行完整 CI 安全隔离门禁、AST 白名单、7x6 交叉编译、单测、-race 与 go vet
+./scripts/check_gates.sh
+
+# 审计全部第三方 Go 依赖开源协议
+./scripts/check_third_party_licenses.sh
+
+# 交叉编译 macOS / Windows / Linux 全部 6 大架构的 7 个二进制（CGO_ENABLED=0）
+make build-all
+
+# 重新生成洁净室程序化几何图标
+make icons
+
+# 构建可复现本地桌面安装包
+VERSION=0.7.12 ARCH=arm64 ./scripts/package_macos.sh
+VERSION=0.7.12 ARCH=amd64 ./scripts/package_windows.sh
+VERSION=0.7.12 ARCH=amd64 ./scripts/package_linux.sh
+```

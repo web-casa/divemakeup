@@ -1,0 +1,85 @@
+---
+title: 安装部署与系统权限
+description: 在 macOS 14+、Windows 10/11 与 Linux 上安装预编译发布包，或使用 Go 1.27.5 从源码编译。
+icon: download
+---
+
+您可以在 **[GitHub Releases](https://github.com/web-casa/divemakeup/releases)** 下载对应系统的可复现桌面安装包。所有发布产物均以 `dive-launcher` 作为唯一用户入口，并在同级目录捆绑全部 7 个兄弟进程二进制。
+
+## 平台支持矩阵
+
+| 操作系统 | 支持架构 | 发布产物 | 支持状态 |
+| :--- | :--- | :--- | :--- |
+| **macOS 14+** | `arm64`、`amd64` | `.dmg`、`.app.tar.gz`、Mac App Store | **完整原生** — 官网 Direct 版支持公证与只读 CLI 桥接；App Store 沙盒版仅保留 M1 只读教学 |
+| **Windows 10/11** | `amd64`、`arm64` | `.msix`、`-portable.zip`、Microsoft Store | **完整原生** — DXGI 采集、探针前 WDA 排除、真透明悬浮合成、Per-Monitor DPI V2（`v0.7.2+`） |
+| **Linux** | `amd64`、`arm64` | `.deb`、`.rpm`、`.pkg.tar.zst`、`.tar.gz`、AUR `divemakeup-bin` / `divemakeup` | **M1 只读 + 原生 Wayland/X11 M1.5 预览（`v0.7.8+`）** — Wayland Portal ScreenCast / PipeWire + `zwlr_virtual_pointer_v1` / `zwp_virtual_keyboard_v1` / `RemoteDesktop` Portal、X11 `XTEST`、`evdev` 物理接管守卫、GTK4/Vulkan 界面、Replay、SQLite/VFS、MCP 2.0 |
+
+## 安装预编译发布包
+
+<Tabs items={['macOS 14+', 'Windows 10/11', 'Linux (Wayland & X11)']}>
+  <Tab value="macOS 14+">
+    1. 前往 [GitHub Releases](https://github.com/web-casa/divemakeup/releases/tag/v0.7.12) 下载对应架构的 `DiveMakeup-0.7.12-darwin-arm64.dmg`（Apple Silicon）或 `DiveMakeup-0.7.12-darwin-amd64.dmg`（Intel）。
+    2. 将 `DiveMakeup.app` 拖入 `/Applications`。
+    3. 双击启动 `DiveMakeup.app`。官网 Direct 构建默认进入 **AI 自动操作模式**（`controlled_exec` + `ApprovalTierRelaxedSafe`）并受不可绕过的 `SafetyBroker` 硬下限保护（可一键切回只读），**Mac App Store 商店版**保持严格 **M1 只读教学模式**。
+
+    **Mac App Store 商店版 vs. 官网 Direct 版：**
+    - **官网 Direct 版（`.dmg` / `.app.tar.gz`）**：Apple Developer ID 签名与公证；默认开启 AI 自动操作模式（`controlled_exec` + `ApprovalTierRelaxedSafe`）及不可绕过的 `SafetyBroker` 硬下限，支持可选的 **只读订阅 CLI 桥接**（Codex、Claude Code、OpenCode、Pi、AGY、Kimi 等）及 macOS 一键辅助功能与输入监控授权提示（即时重试）。
+    - **Mac App Store 沙盒版**：严格运行于 Apple App Sandbox 的 M1 只读教学模式；自动隐藏并剔除订阅 CLI 桥接与 M1.5 写入进程。
+
+    **macOS M1 最小权限说明：**
+    - **屏幕录制（Screen Recording）**：仅在您开启实时桌面观察时需要（体验 3 套离线沙盒无需授权）。若授权后系统要求重启，Dive Makeup 会自动保存 `pending_tcc_restart` 并通过 `--after-tcc-restart` 无缝续接引导流程。
+    - **麦克风（Microphone）**：按住说话语音功能的可选项；拒绝授权仍可完整使用文字快捷输入与离线沙盒。
+    - **辅助功能与输入监控（Accessibility / Input Monitoring）**：用于 AI 自动操作（M1.5）；官网 Direct 构建提供一键授权提示并支持即时重试，Mac App Store 沙盒版绝不申请。
+  </Tab>
+  <Tab value="Windows 10/11">
+    提供 **MSIX 安装包**（自动注册开始菜单单一 `dive-launcher.exe` 入口）或 **Portable 绿色压缩包**两种方式：
+
+    1. 从 [GitHub Releases](https://github.com/web-casa/divemakeup/releases) 下载对应 `amd64` 或 `arm64` 的 `.msix` 或 `-portable.zip`。
+    2. 如使用绿色压缩包，请务必将全部 7 个 `.exe` 文件解压至**同一目录**（`dive-launcher` 会严格校验同级兄弟二进制路径），随后运行 `dive-launcher.exe`。
+
+    **Windows 权限与 UIPI 行为：**
+    - **M1 只读教学**仅在标准中完整性（Medium Integrity）用户权限下运行，采用 DXGI 桌面采集（带 GDI 回退）与可选麦克风权限。
+    - **UIPI Fail-Closed**：在 M1.5 受控执行模式下严格遵循 Windows UIPI 隔离，向提权（管理员 / UAC）窗口注入输入会直接安全失败，绝不静默重试。
+  </Tab>
+  <Tab value="Linux (Wayland & X11)">
+    从 [GitHub Releases](https://github.com/web-casa/divemakeup/releases) 下载 `.deb`、`.rpm`、`.pkg.tar.zst` 或 `.tar.gz`：
+
+    ```bash
+    # Debian / Ubuntu
+    sudo dpkg -i DiveMakeup-*-linux-amd64-preview.deb
+
+    # Fedora / RHEL
+    sudo rpm -i DiveMakeup-*-linux-amd64-preview.rpm
+
+    # Arch Linux（pacman 安装包或 AUR）
+    sudo pacman -U DiveMakeup-*-linux-amd64-preview.pkg.tar.zst
+    # 或使用 AUR 助手：
+    yay -S divemakeup-bin
+    ```
+
+    `v0.7.8` *（合并 `v0.7.7`）* 新增纯 Go 原生 **Wayland（`zwlr_virtual_pointer_v1` + `zwp_virtual_keyboard_v1` + `RemoteDesktop` Portal）与 X11 `XTEST` M1.5 预览执行** 及 **`evdev` 物理接管守卫**，并完整延续 `v0.7.3` 原生 Wayland Portal ScreenCast + PipeWire 与 X11 采集、`v0.7.4` AI Action Cursor 与 270° 引导环、`v0.7.5` LiveBar 受控执行全链路以及 `v0.7.6` AI 自动操作默认值与安全加固。同时提供 **Thin（轻量按需下载）** 与 **Bundled（预置 `llama-server` 与本地视觉模型）** 两种打包模式。
+  </Tab>
+</Tabs>
+
+## 从源码本地编译
+
+环境要求：**Go 1.27.5**（`GOTOOLCHAIN=local`）。
+
+```bash
+git clone https://github.com/web-casa/divemakeup.git
+cd divemakeup
+
+# 编译全部 7 个兄弟进程二进制至 bin/
+go build -o bin/ ./cmd/...
+
+# 默认进入 M1 只读教学模式（支持 --lang zh / --lang en）
+./bin/dive-launcher --lang zh
+```
+
+<Callout type="warn" title="始终通过 dive-launcher 启动">
+  请保持全部 7 个编译产物（`dive-launcher`、`dive`、`dive-broker`、`dive-approval`、`dive-supervisor`、`dive-runtime`、`dive-mcp`）位于同一真实目录且不含符号链接。`SafetyBroker` 在签发 IPC 身份前会严格核验兄弟可执行文件的规范路径。
+</Callout>
+
+<Callout type="info" title="唯一官方网站声明">
+  请仅通过唯一官方网站 **[https://dive.makeup](https://dive.makeup)** 或 [GitHub Releases](https://github.com/web-casa/divemakeup/releases) 下载 Dive Makeup。非官方域名如 `divemakeup.cn` 和 `divemakeup.com` 均与 Dive Makeup 无关。
+</Callout>

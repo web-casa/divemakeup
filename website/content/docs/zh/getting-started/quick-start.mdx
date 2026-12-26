@@ -1,0 +1,85 @@
+---
+title: 快速上手与 2+2 新手引导
+description: 体验 4 步冰川陶瓷新手引导、对称 2+2 模型配置、260×44 悬浮灵动岛 + 44×44 迷你圆球、3 套离线沙盒与 --doctor/--eval。
+icon: rocket
+---
+
+您**无需配置任何云端 API Key，也无需授予屏幕录制权限**，即可本地完整体验 Dive Makeup 的原生 GPU 透明穿透标注、流式 DSL 解析与时间轴回放。
+
+## 1. 4 步冰川陶瓷新手引导（`v0.7.2+`）
+
+首次启动时，Dive Makeup 提供清爽克制的 4 步 **冰川陶瓷** 引导流程：
+
+1. **欢迎与界面语言**：确认界面语言（支持 8 种语言）与 M1 默认只读安全承诺。
+2. **屏幕与可选麦克风权限**：按需授权屏幕录制（离线沙盒免权限）与可选按住说话麦克风。
+3. **对称 2+2 模型设置**：从 **多模型 AI 平台**、**接入现有订阅 CLI**（仅官网 Direct 构建）、**本地 LLM** 或 **API Key** 四条对称路径中选择，内置按角色筛选的推荐模型标签与自定义模型 ID 输入框。
+4. **离线沙盒练习**：零网络、零密钥完成首次透明画圈体验。
+
+![Dive Makeup v0.7.12 对称 2+2 模型设置向导](/screenshots/zh/onboarding-models.png)
+
+## 2. 260×44 悬浮灵动岛、44×44 迷你圆球与 IslandSheet
+
+完成引导后，桌面交互保持极简克制：
+- **悬浮灵动岛（`260×44`）**：精巧胶囊条展示会话状态、按住说话与一键急停。
+- **迷你圆球 MiniOrb（`44×44`）**：收起后可自由拖动至当前屏幕任意舒适角落。
+- **IslandSheet 快捷面板**：轻点即可展开快速设置（显示器范围、隐私模式、桌面技能入口与控制中心）。
+
+## 3. CLI 启动与离线沙盒四步走
+
+<Steps>
+  <Step>
+    ### 通过 `dive-launcher` 启动
+    运行 `dive-launcher`（或打开 `DiveMakeup.app` / 开始菜单 `Dive Makeup`）。首次启动默认使用 `mock` 离线驱动并处于 `M1 只读教学` 模式：
+
+    ```bash
+    ./bin/dive-launcher --lang zh
+    ```
+  </Step>
+  <Step>
+    ### 直接进入内置离线练习沙盒
+    使用 `--sandbox` 参数在零网络环境下体验 3 套原创洁净室练习工作区：
+
+    ```bash
+    # 1. 社区咖啡工坊海报视觉批注
+    ./bin/dive-launcher --lang zh --provider mock --sandbox flyer_annotate
+
+    # 2. 播客调音台密集控件导航定位
+    ./bin/dive-launcher --lang zh --provider mock --sandbox guide_finder
+
+    # 3. 团队差旅报销表单只读稽核
+    ./bin/dive-launcher --lang zh --provider mock --sandbox mock_form
+    ```
+  </Step>
+  <Step>
+    ### 运行离线健康体检（`--doctor` 与界面 `检查我的电脑`）
+    界面内可随时打开 **`检查我的电脑`（`Check my computer`）** 执行 5 行绿灯自检（屏幕采集、显示器拓扑、窗口焦点与辅助功能、键鼠与接管监听、麦克风与语音）。命令行下也可检查兄弟二进制完整性、系统权限、OS 凭据库可用性与自画面排除状态（`--doctor` 零网络请求，绝不打印任何凭据）：
+
+    ```bash
+    ./bin/dive-launcher --doctor
+    ```
+  </Step>
+  <Step>
+    ### 运行确定性离线评测（`--eval`）
+    一次性确定性验证全部 3 套离线沙盒、流式标注 DSL 解析器与 L0 本地决策规则：
+
+    ```bash
+    ./bin/dive-launcher --eval
+    ```
+  </Step>
+</Steps>
+
+## 三套内置离线沙盒说明（8 语言，`v0.7.12`）
+
+| 沙盒 ID | 名称 | 验证的核心能力 |
+| :--- | :--- | :--- |
+| `flyer_annotate` | 社区咖啡工坊海报批注 | 多目标几何标注对齐与清晰标注引导 |
+| `guide_finder` | 控件导航定位（播客调音台） | 密集控制台控件识别（`INPUT GAIN +0DB`、`NOISE GATE -42DB`、`EXPORT MASTER WAV`） |
+| `mock_form` | 表单只读稽核（差旅报销单） | 零写入前提下精准圈出 3 处异常字段（`CURRENCY: USX`、`TOTAL: -420.00`、`RECEIPT: MISSING`） |
+
+## 准备接入自己的云端模型（BYOK）或订阅 CLI？
+
+验证本地标注体验后，只需三步即可接入真实多模态模型：
+1. 从悬浮灵动岛 / `IslandSheet` 或系统托盘打开 **控制中心 → 模型与密钥**。
+2. 选择 **Qwen3.8-Omni-Flash-Realtime**、**Gemini 4 Live** 或其他服务商，将 API Key 统一保存至 **10 平台 OS 凭据密钥库**（macOS 钥匙串 / Windows 凭据管理器 / Linux Secret Service）。
+3. 官网 Direct 构建用户也可免粘贴 API Key 直接配置经验证的只读 [CLI 订阅桥接](/zh/docs/guides/cli-subscription-bridges)。
+4. 完整配置字段请参见 [配置与凭据管理](/zh/docs/getting-started/configuration)。

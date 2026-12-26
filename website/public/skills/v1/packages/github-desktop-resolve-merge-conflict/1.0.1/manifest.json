@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "github-desktop-resolve-merge-conflict",
+  "version": "1.0.1",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "d16e0525fc5ad59edfc2b46571451421d1fc3dcb34063ff595f7c1a53892e8f8",
+      "size_bytes": 6238
+    }
+  ]
+}

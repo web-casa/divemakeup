@@ -1,0 +1,67 @@
+---
+title: Free-Tier & Offline Local Models Guide
+description: Verified free-tier LLM APIs (Google AI Studio, Cloudflare Workers AI, OpenRouter, Groq, SiliconFlow, Alibaba DashScope, ModelScope, NVIDIA NIM) plus Dive Makeup's built-in $0 offline local engine.
+icon: cpu
+---
+
+You only need **1 Required Primary Model** to start using Dive Makeup — all other roles (L1 Fast Decision, L3 Task Planner, L2 Visual Grounding, Standalone Speech) are **optional enhancements**. Even better, you can run Dive Makeup completely free using verified free-tier cloud APIs or our built-in offline local engine.
+
+<Callout type="info" title="One-Click Preset Inside the App">
+  Open **Control Center → Models & Keys** and select the **Free Cloud** profile, or switch to **Local Engine** on the left rail to run fully offline at $0 API cost.
+</Callout>
+
+## Verified Free-Tier Cloud APIs (Updated Late 2026)
+
+| Provider | Best Dive Role(s) | Free Allowance / Limits | Recommended Verified Model ID | Base URL (OpenAI-Compat / Official) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Google AI Studio** | Primary (Live / Vision), L1 Decision, L3 Planner | Daily free-tier quota (no card required for free tier; rate-limited RPM/RPD) | `gemini-4-live` (Realtime)<br/>`gemini-3.8-flash` (Vision)<br/>`gemini-3.5-flash-lite` (L1) | Official `Gemini Live` tab or<br/>`https://generativelanguage.googleapis.com/v1beta/openai` |
+| **Cloudflare Workers AI** | L1 Fast Decision (`Clef`) | **10,000 Neurons / day** permanently free | `@cf/cloudflare/clef-flash`<br/>`@cf/cloudflare/clef-2` | Built-in `Cloudflare Clef` backend in L1 Decision |
+| **OpenRouter (`:free`)** | Primary (Custom), L1 Decision, L3 Planner | ~50 free requests/day across rotating `:free` vision & reasoning models (up to 1,000/day after $10 account top-up) | `openrouter/free`<br/>`qwen/qwen3-vl-8b-instruct:free` | `https://openrouter.ai/api/v1` |
+| **Groq** | L1 Fast Decision, Standalone STT (`Whisper`) | Generous daily free-tier tokens & ultra-fast LPU inference + free Whisper audio transcription | `llama-3.3-70b-versatile` (L1)<br/>`whisper-large-v3-turbo` (STT) | `https://api.groq.com/openai/v1` |
+| **SiliconFlow (硅基流动)** | Primary (Vision), L1 Decision, L3 Planner | Permanently free open-weight models (`Qwen3-VL`, `DeepSeek` distillations, etc.) with generous RPM | `Qwen/Qwen3-VL-8B-Instruct` | `https://api.siliconflow.cn/v1` |
+| **ModelScope (魔搭社区)** | Primary (Custom Vision), L3 Planner | Daily free API-Inference calls (account binding required) | `Qwen/Qwen3-VL-8B-Instruct` | `https://api-inference.modelscope.cn/v1` |
+| **Alibaba DashScope (阿里云百炼)** | Primary (Qwen Realtime / Vision), L1 Decision | 1M free tokens per new model for 90 days after activation | `qwen3.8-omni-flash-realtime`<br/>`qwen3.8-flash` | Official `Qwen Realtime` tab or<br/>`https://dashscope.aliyuncs.com/compatible-mode/v1` |
+| **NVIDIA NIM** | Primary (Custom), L3 Planner | Free developer trial credits on build.nvidia.com (OpenAI-compatible) | `meta/llama-4-maverick-17b-128e-instruct` | `https://integrate.api.nvidia.com/v1` |
+
+<Callout type="warn" title="Important Caveats & Cost-Protection Tips">
+  - **Alibaba DashScope 90-Day Promo**: Enable **"Use Free Quota Only" (仅使用免费额度)** in the Alibaba Cloud Model Studio console so expired promotional quotas never generate unexpected charges.
+  - **Free-Tier Data Retention**: Free tiers on Google AI Studio and OpenRouter `:free` may allow provider logging/training depending on your account settings. Never send sensitive screens — Dive Makeup's L0 local privacy guard automatically blocks password managers, system lock screens, and custom protected apps before capture.
+  - **GitHub Models Retired Free API**: GitHub Models transitioned away from unlimited free personal inference tokens; use Google AI Studio, Cloudflare Clef, Groq, SiliconFlow, or Local Engine instead.
+  - **DeepSeek Retired Legacy IDs**: DeepSeek officially retired `deepseek-chat` and `deepseek-reasoner` on July 24, 2026. Dive Makeup automatically migrates legacy configs to `deepseek-flash` (V4.1 fast) and `deepseek-v4-pro` (reasoning). Note that DeepSeek API is paid (very low cost) with no permanent free tier.
+</Callout>
+
+## Built-in Offline Local Engine ($0 Forever, Zero Cloud Upload)
+
+Dive Makeup includes a managed local inference runtime powered by MIT-licensed `llama-server` (bound strictly to `127.0.0.1` with `--no-webui` and an ephemeral per-launch 256-bit Bearer `LLAMA_API_KEY`, never exposed to LAN) plus loopback integration for **Ollama** (`127.0.0.1:11434`, customizable via `LocalLLM.OllamaBaseURL`), **LM Studio** (`127.0.0.1:1234`, customizable via `LocalLLM.LMStudioBaseURL`), **AMD Lemonade** (`127.0.0.1:13305`), and **Apple Silicon oMLX** (`127.0.0.1:8000`).
+
+### Choose Your Package Mode: Thin vs. Bundled
+
+| Packaging Mode | Installer Size | How Local Models Work | Best For |
+| :--- | :--- | :--- | :--- |
+| **Thin Mode** (Default) | ~30 MB | Lightweight installer. Download `Qwen3-VL 4B` or `Gemma 4 E4B` on demand inside **Models & Keys → Local Engine** (supports Hugging Face & `hf-mirror.com` mirror acceleration). | Most users & cloud/hybrid setups |
+| **Bundled Mode** (`-bundled`) | ~3.0 GB | Pre-bundles `llama-server` + `Qwen3-VL 4B (Q4_K_M + mmproj)` inside the installer for immediate air-gapped offline use with zero extra downloads. | Offline workstations, enterprise air-gapped demos, instant local vision |
+
+### Recommended Local Vision Models
+
+| Model | Quantization & Size | Minimum RAM / VRAM | Strengths in Dive Makeup |
+| :--- | :--- | :--- | :--- |
+| **Qwen3-VL 4B Instruct** (`qwen3-vl:4b`) | Q4_K_M + Q8_0 mmproj (2.95 GB) | 6 GB unified / VRAM | Best all-around default: crisp Chinese & English OCR, accurate UI grounding, fast L1 + Primary vision |
+| **Gemma 4 E4B Vision** (`gemma4:e4b`) | Q4_0 + Q8_0 mmproj (5.15 GB) | 8 GB unified / VRAM | Google Apache-2.0 native multimodal vision model on Apple Silicon Metal & Vulkan/CUDA |
+| **Qwen3-VL 8B Instruct** (`qwen3-vl:8b`) | Q4_K_M + Q8_0 mmproj (5.78 GB) | 12 GB unified / VRAM | Higher visual detail & multi-step reasoning accuracy for 16 GB+ machines |
+
+## Recommended $0 Zero-Cost Recipes
+
+1. **Zero-Cost Cloud Recipe**:
+   - **Primary (Required)**: `Google AI Studio` → `gemini-4-live` (or Custom `gemini-3.8-flash`)
+   - **L1 Fast Decision (Optional)**: `Cloudflare Clef Flash` (10,000 free Neurons/day) or `Local-First`
+   - **L2 Visual Grounding**: `OS Accessibility Tree` (built-in, always free)
+2. **Zero-Cost Privacy Local Recipe**:
+   - **Primary (Required)**: **Built-in Local Engine** → `Qwen3-VL 4B` (or connect existing Ollama/LM Studio)
+   - **L1 Fast Decision (Optional)**: Local rules (`L0 <1 ms`) or Local `qwen3-vl:4b`
+   - **Standalone STT (Optional)**: Local Whisper or Groq free `whisper-large-v3-turbo`
+
+## Where to Paste Your Keys
+
+Open **Control Center → Models & Keys → API Key Vault** (bottom item on the left rail). Save each vendor's API key **once** inside the **10-platform unified OS Keychain vault** (including BigModel, ModelScope, Vercel AI Gateway, Lemonade, oMLX, and major cloud providers) — Dive Makeup stores it in macOS Keychain / Windows Credential Manager / Linux Secret Service and automatically reuses it across Primary, L1 Decision, L3 Planner, L2 Grounding, and Speech whenever endpoints match that vendor.
+
+Already pay for a coding CLI subscription (Codex, Claude Code, OpenCode, Pi, AGY, Kimi, or opt-in Qwen Code)? On Direct builds, you can also explore [CLI Subscription Bridges](/docs/guides/cli-subscription-bridges) with zero extra API keys.

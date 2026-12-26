@@ -1,0 +1,324 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/ocean.css';
+@import 'fumadocs-ui/css/preset.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: var(--font-sans), 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: var(--font-serif), 'Songti SC', 'Noto Serif CJK SC', Georgia, serif;
+  --font-display: var(--font-display), 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', sans-serif;
+  --font-editorial: var(--font-editorial), 'Songti SC', 'Noto Serif CJK SC', Georgia, serif;
+
+  /* Dive Makeup v0.9.0 — Nordic Sculpted Ceramic & Klein Cobalt (Light Limestone) */
+  --color-fd-background: #eceae4;
+  --color-fd-foreground: #141821;
+  --color-fd-muted: #e3e0d8;
+  --color-fd-muted-foreground: #4e5666;
+  --color-fd-popover: #f8f7f4;
+  --color-fd-popover-foreground: #141821;
+  --color-fd-card: #f8f7f4;
+  --color-fd-card-foreground: #141821;
+  --color-fd-border: #d5d1c8;
+  --color-fd-primary: #1b5cff;
+  --color-fd-primary-foreground: #ffffff;
+  --color-fd-secondary: #e7e4dc;
+  --color-fd-secondary-foreground: #1f2533;
+  --color-fd-accent: #e0e8fb;
+  --color-fd-accent-foreground: #123da8;
+  --color-fd-ring: #1b5cff;
+
+  /* Named Ceramic Semantic Tokens */
+  --color-ceramic-canvas: #eceae4;
+  --color-ceramic-surface: #f8f7f4;
+  --color-ceramic-elevated: #fcfbf9;
+  --color-ceramic-recessed: #e4e1d9;
+  --color-ceramic-border: #d3cfc6;
+  --color-ceramic-ink: #141821;
+  --color-ceramic-ink-2: #464e5e;
+  --color-ceramic-ink-3: #687080;
+  --color-ceramic-cobalt: #1b5cff;
+  --color-ceramic-cobalt-hover: #1449d6;
+}
+
+.dark {
+  /* Dive Makeup v0.9.0 — Obsidian Ceramic & Luminous Cobalt (Dark Mode) */
+  --color-fd-background: #12151c;
+  --color-fd-foreground: #f2f4f8;
+  --color-fd-muted: #181d27;
+  --color-fd-muted-foreground: #9ba4b5;
+  --color-fd-popover: #1b202b;
+  --color-fd-popover-foreground: #f2f4f8;
+  --color-fd-card: #1b202b;
+  --color-fd-card-foreground: #f2f4f8;
+  --color-fd-border: #2a3140;
+  --color-fd-primary: #5b8eff;
+  --color-fd-primary-foreground: #0c1220;
+  --color-fd-secondary: #202635;
+  --color-fd-secondary-foreground: #e5eaf3;
+  --color-fd-accent: #1d2945;
+  --color-fd-accent-foreground: #c7dbff;
+  --color-fd-ring: #5b8eff;
+
+  --color-ceramic-canvas: #12151c;
+  --color-ceramic-surface: #1b202b;
+  --color-ceramic-elevated: #222836;
+  --color-ceramic-recessed: #161a24;
+  --color-ceramic-border: #2b3242;
+  --color-ceramic-ink: #f2f4f8;
+  --color-ceramic-ink-2: #a5aec0;
+  --color-ceramic-ink-3: #7c8599;
+  --color-ceramic-cobalt: #3b76ff;
+  --color-ceramic-cobalt-hover: #5b8eff;
+}
+
+/* Global Solar Bold Duotone optical tuning */
+:root {
+  --solar-secondary-opacity: 0.36;
+}
+
+.dark {
+  --solar-secondary-opacity: 0.34;
+}
+
+/* Browser Surface Theming (selection, caret, focus, scrollbar, underline) */
+::selection {
+  background-color: rgba(27, 92, 255, 0.16);
+  color: #141821;
+}
+
+.dark ::selection {
+  background-color: rgba(91, 142, 255, 0.3);
+  color: #f8fafc;
+}
+
+html {
+  scrollbar-gutter: stable;
+  scroll-behavior: smooth;
+  caret-color: #1b5cff;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(20, 24, 33, 0.22) transparent;
+}
+
+.dark html,
+html.dark {
+  caret-color: #5b8eff;
+  scrollbar-color: rgba(155, 164, 181, 0.28) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(20, 24, 33, 0.2);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(27, 92, 255, 0.45);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(155, 164, 181, 0.24);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(91, 142, 255, 0.5);
+}
+
+a,
+button {
+  text-underline-offset: 4px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-fd-ring);
+  outline-offset: 2px;
+}
+
+body {
+  background-color: var(--color-fd-background);
+  color: var(--color-fd-foreground);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark body {
+  background-image: radial-gradient(
+    72% 30rem at 50% 0%,
+    rgba(27, 92, 255, 0.12),
+    transparent 70%
+  );
+  background-repeat: no-repeat;
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+/* Nordic Sculpted Ceramic Surface Primitives */
+.ceramic-card {
+  background-color: #f8f7f4;
+  border: 1px solid #d5d1c8;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 14px 34px -24px rgba(20, 24, 33, 0.16),
+    0 1px 2px rgba(20, 24, 33, 0.04);
+}
+
+.dark .ceramic-card {
+  background-color: #1b202b;
+  border: 1px solid #2b3242;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 40px -22px rgba(0, 0, 0, 0.55);
+}
+
+.ceramic-tray {
+  background-color: #e4e1d9;
+  border: 1px solid #d3cfc6;
+  box-shadow: inset 0 1px 2px rgba(20, 24, 33, 0.04);
+}
+
+.dark .ceramic-tray {
+  background-color: #161a24;
+  border: 1px solid #262d3b;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* Sculpted Ceramic Atmosphere (replaces legacy Glacier cyan/mint tint) */
+.glacier-hero-surface,
+.ceramic-hero-surface {
+  background:
+    radial-gradient(64rem 30rem at 14% -6%, rgba(255, 255, 255, 0.72), transparent 62%),
+    radial-gradient(50rem 26rem at 88% 4%, rgba(27, 92, 255, 0.065), transparent 64%),
+    linear-gradient(180deg, #f3f1ec 0%, #eceae4 60%, #eceae4 100%);
+}
+
+.dark .glacier-hero-surface,
+.dark .ceramic-hero-surface {
+  background:
+    radial-gradient(64rem 32rem at 18% -6%, rgba(27, 92, 255, 0.16), transparent 58%),
+    radial-gradient(48rem 26rem at 86% 6%, rgba(91, 142, 255, 0.09), transparent 60%),
+    linear-gradient(180deg, #161b26 0%, #12151c 62%, #12151c 100%);
+}
+
+.glacier-section-mist {
+  background:
+    radial-gradient(52rem 22rem at 50% 0%, rgba(255, 255, 255, 0.45), transparent 72%),
+    linear-gradient(180deg, #e7e4dc 0%, #eceae4 100%);
+}
+
+.dark .glacier-section-mist {
+  background:
+    radial-gradient(52rem 22rem at 50% 0%, rgba(27, 92, 255, 0.12), transparent 72%),
+    linear-gradient(180deg, #161b25 0%, #12151c 100%);
+}
+
+/* Double-Bezel Sculpted Ceramic Frame */
+.bezel-outer {
+  border-radius: 24px;
+  padding: 6px;
+  background: linear-gradient(160deg, #faf9f6 0%, #e5e2da 100%);
+  border: 1px solid #d3cfc6;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 24px 56px -26px rgba(20, 24, 33, 0.2),
+    0 2px 6px -1px rgba(20, 24, 33, 0.05);
+}
+
+.dark .bezel-outer {
+  background: linear-gradient(160deg, #252c3b 0%, #161a24 100%);
+  border: 1px solid #2e3647;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 28px 64px -26px rgba(0, 0, 0, 0.72);
+}
+
+.bezel-inner {
+  border-radius: 18px;
+  background-color: #f8f7f4;
+  border: 1px solid rgba(211, 207, 198, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.dark .bezel-inner {
+  background-color: #1b202b;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.bezel-outer-dark {
+  border-radius: 24px;
+  padding: 6px;
+  background: linear-gradient(155deg, #252c3b 0%, #141821 100%);
+  border: 1px solid #2f384b;
+  box-shadow: 0 28px 56px -24px rgba(10, 14, 24, 0.55);
+}
+
+.bezel-inner-dark {
+  border-radius: 18px;
+  background: linear-gradient(165deg, #1b202b 0%, #131720 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Floating Sculpted Ceramic Island Pill */
+.island-glass {
+  background: rgba(248, 247, 244, 0.94);
+  border: 1px solid #d3cfc6;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 18px 40px -16px rgba(20, 24, 33, 0.18),
+    0 2px 8px -2px rgba(20, 24, 33, 0.06);
+}
+
+.dark .island-glass {
+  background: rgba(27, 32, 43, 0.94);
+  border: 1px solid #30384a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 22px 46px -14px rgba(0, 0, 0, 0.72);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .island-glass {
+    background: #f8f7f4;
+  }
+  .dark .island-glass {
+    background: #1b202b;
+  }
+}
+
+/* Precision canvas grid used exclusively under the interactive desktop sandbox stage */
+.stage-canvas-grid {
+  background-image: radial-gradient(rgba(20, 24, 33, 0.09) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.dark .stage-canvas-grid {
+  background-image: radial-gradient(rgba(155, 164, 181, 0.14) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Tabular numerals helper for metrics, versions, and specs */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fumadocs sidebar & topbar Ceramic polish */
+#nd-sidebar a[data-active='true'] {
+  font-weight: 600;
+}
+
+#nd-sidebar a[data-active='true'] svg.solar {
+  color: var(--color-fd-primary);
+}

@@ -1,0 +1,30 @@
+---
+title: Multi-Process Security Architecture
+description: Seven-binary defense-in-depth separation, Zero-MyGo core, and mutually authenticated AF_UNIX IPC.
+icon: layers
+---
+
+Dive Makeup decouples its MyGo GPU interface from a **Zero-MyGo pure-Go core** (`CGO_ENABLED=0` across `darwin/arm64`, `darwin/amd64`, `windows/amd64`, and `windows/arm64`). Write capabilities are isolated across seven sibling executables communicating over mutually authenticated local Unix domain sockets.
+
+![Dive Makeup multi-process defense-in-depth architecture](/diagrams/en/architecture.svg)
+
+## The Seven Sibling Binaries
+
+| Binary | Responsibility | Hard Compile-Time Gate |
+| :--- | :--- | :--- |
+| `cmd/dive-launcher` | Unified `.app` / MSIX entry point, mode orchestrator, `--mcp-stdio`, `--print-mcp-config`, `--doctor`, `--eval` | Gate 1 (Zero-MyGo) + Gate 2e (Zero Broker/Executor/Store/SQLite) |
+| `cmd/dive` | Native GPU Read-Only Tutor UI, Onboarding, Settings, LiveBar, 3 Offline Sandboxes, Native Replay | ADR-0002/0004 allowlist + AST Gates 2b–2d + `uiclient-readonly` |
+| `cmd/dive-broker` | Sole login-session `SafetyBroker`, OS-peer + HMAC-SHA256 `AF_UNIX` IPC server, OS executor, single-writer SQLite WAL | Gate 1 (Zero-MyGo) + fail-closed takeover monitor & target verification |
+| `cmd/dive-approval` | Minimal persistent isolated approval dialog (armed pointer click only; keyboard activation blocked) | Gate 3 (Zero DSL, UI, `uiclient`, launcher, Broker, Executor, Store) |
+| `cmd/dive-supervisor` | Independent broker watchdog & crash-recovery `InputLedger` key releaser (outside Windows Job Object) | Gate 1 (Zero-MyGo) + release-only executor path |
+| `cmd/dive-runtime` | Dual-engine proposer (Realtime Tutor + Classic OpenAI/Anthropic-compat planner with L0–L3 Decision Engine) | Gate 1 (Zero-MyGo) + Gate 2e (Zero Broker/Executor/Store) |
+| `cmd/dive-mcp` | Official Go MCP SDK (`stdio`) server exposing 8 safe desktop & VFS tools | Gate 1 (Zero-MyGo) + Gate 2e + pure JSON-RPC `stdout` |
+
+## Defense-in-Depth Local IPC (`internal/ipc`)
+
+- **Short `AF_UNIX` Socket Paths**: Runtime socket directories are created with owner-only `0700` permissions (`0600` socket, private owner ACL on Windows) and validated to stay `<= 96` UTF-8 bytes—safely under Darwin's 103-byte and Windows' 107-byte `sun_path` caps.
+- **Bounded Framing**: Length-prefixed JSON envelopes (`uint32` big-endian header, hard `1 MiB` frame cap, strict read/write deadlines).
+- **OS Peer Credential Verification**: At `accept` time, `SafetyBroker` extracts authoritative `PeerIdentity{PID, BinaryPath}` from the OS kernel (`LOCAL_PEERPID`/`LOCAL_PEERCRED` on macOS, `SO_PEERCRED` on Linux, `SIO_AF_UNIX_GETPEERPID` on Windows). Client-claimed PIDs or roles are never trusted.
+- **Inherited Pipe Bootstrap**: `dive-launcher` passes a 32-byte CSPRNG secret to `dive-broker` over a private anonymous `stdin` pipe (`-launcher-stdin-bootstrap`)—zero bootstrap secrets on disk or in `argv`.
+- **Mutual HMAC-SHA256 & Strict Role Allowlists**: Every peer gets a 256-bit per-instance HMAC-SHA256 session key + monotonic replay cache. `SafetyBroker` signs every response bound to `RequestID`, and enforces exact `Role -> sibling executable basename` mappings during `MsgProvisionPeer` (no symlinks or reparse points permitted).
+- **Latched Drain & Ordered Shutdown**: Shutdown stops untrusted proposers first, sends authenticated `MsgBrokerShutdown` (latching `draining = true`), and keeps `dive-supervisor` alive until `dive-broker` exits cleanly with a verified empty `InputLedger`.

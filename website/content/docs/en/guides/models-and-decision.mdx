@@ -1,0 +1,84 @@
+---
+title: BYOK Models, Key Vault & L0–L3 Decision Engine
+description: 10-platform OS Keychain Key Vault, 4-role routing, custom model chips, 5-backend local engine custom ports, and read-only CLI Subscription Bridges.
+icon: cpu
+---
+
+Dive Makeup is 100% **Bring-Your-Own-Key (BYOK)** with zero Dive Makeup cloud accounts, zero proxy servers, and zero telemetry. Media streams directly from your machine to the official cloud endpoint you select — or runs 100% offline via the built-in local engine.
+
+<Callout type="info" title="Looking for $0 Free-Tier APIs, Built-in Local Models, or CLI Bridges?">
+  See the [Free-Tier & Offline Local Models Guide](/docs/models/free-tiers) for verified free cloud allowances (OpenRouter `:free`, Gemini, ModelScope, SiliconFlow, Groq, Cloudflare Workers AI, Built-in Local GGUF), or check [CLI Subscription Bridges](/docs/guides/cli-subscription-bridges) for Direct-build read-only reuse of existing local subscriptions.
+</Callout>
+
+## Real-Time Multimodal Tutor Providers (M1)
+
+![Dive Makeup Master-Detail Model Studio](/screenshots/en/control-center-models.png)
+
+To protect credentials and prevent accidental data exfiltration, M1 allows **only verified official `wss://` endpoints** (validated strictly in `internal/config/config.go`):
+
+| Provider | Default Model | Verified Official Endpoint | Notes |
+| :--- | :--- | :--- | :--- |
+| **Alibaba Cloud Model Studio** (`qwen`) | `qwen3.8-omni-flash-realtime` | `wss://{workspace_id}.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime` (`cn`)<br/>`wss://{workspace_id}.ap-southeast-1.maas.aliyuncs.com/api-ws/v1/realtime` (`intl`) | 196,608 input tokens; requires a valid DNS-label `workspace_id`; outbound JPEG frames bounded to 192 KiB default (within 256 KiB Base64 cap); cloud MCP disabled for writes |
+| **Google AI Studio** (`gemini`) | `gemini-4-live` | `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | 1 FPS visual cadence, `ContextWindowCompression`, `inputTranscription`, seamless 10-minute `GoAway` session rotation |
+| **OpenAI Realtime** (`openai`) | `gpt-realtime-2.1` | `wss://api.openai.com/v1/realtime` | Native full-duplex voice + screen sight |
+| **Doubao-Seed-Realtime-1.0** (`doubao`) | `1.3.0.0` | `wss://openspeech.bytedance.com/api/v3/realtime/dialogue` | Native JSON V3 WebSocket audio/vision/function-calling with isolated `SecretKeyDoubaoAPIKey` (never shared with Volcengine Ark HTTP key) |
+| **Custom / Built-in Local** (`custom`) | `deepseek-flash` / `qwen3-vl:4b` | Any `https://` OpenAI Chat Completions, **OpenAI `/v1/responses` (forced `store: false`)**, Anthropic endpoint, or `http://127.0.0.1:*` local engine (`llama-server`, Ollama, LM Studio, AMD Lemonade `:13305`, Apple oMLX `:8000`) | Supports any custom model ID, per-vendor Key Vault auto-reuse, and 100% offline local vision |
+| **Offline Mock** (`mock`) | Local deterministic | `mock://local` | Zero network traffic; drives all 3 built-in offline sandboxes |
+
+## 10-Platform OS Keychain Key Vault & 4-Role Routing (`v0.7.2+`)
+
+In **Control Center → Models & Keys**, Dive Makeup unifies credentials across **10 platforms** (including **BigModel**, **ModelScope**, **Vercel AI Gateway**, **AMD Lemonade**, **Apple oMLX**, and major cloud providers) inside your native OS Keychain Vault—save each key once and reuse it cleanly across all four roles (**Primary Tutor**, **L1 Fast Decision**, **L2 Grounding**, **L3 Planner**), each equipped with role-typed recommended model chips and custom model ID input.
+
+## Unified 5-Backend Local Engine (`Built-in | Ollama | LM Studio | Lemonade | oMLX`)
+
+![Dive Makeup 5-Backend Local Engine](/screenshots/en/control-center-local-engine.png)
+
+In **Models & Keys → Local Engine**, Dive Makeup manages a loopback-only (`127.0.0.1`) `llama-server` child process with SHA256-verified downloads (or preloaded models in **Bundled** builds) and auto-discovers existing local **Ollama** (`:11434`, customizable via `LocalLLM.OllamaBaseURL`), **LM Studio** (`:1234`, customizable via `LocalLLM.LMStudioBaseURL`), **AMD Lemonade Server** (`:13305`, with automatic `/v1` → `/api/v1` fallback and Whisper STT / Kokoro TTS presets), and **Apple Silicon oMLX** (`:8000`) instances — each with optional isolated per-port local Keychain tokens that are never shared with cloud API keys.
+
+### Lightweight Offline Speech: `SenseVoice-Small int8` (~166 MB, `v0.7.10`)
+
+As an alternative to Whisper (518 MB), `v0.7.10` adds **`SenseVoice-Small int8`** (~166 MB — **68% smaller**), powered by zero-idle-RAM **`sherpa-onnx v2.0.4`** (`Apache-2.0`) and **`SenseVoiceSmall`** (`FunASR Model License`). Local transcription binds strictly to a loopback `/v1/audio/transcriptions` endpoint protected by a **256-bit Bearer token**.
+
+## Cooldown Fallback, Priority Tier & Session Cost HUD (`v0.7.10`)
+
+- **Exponential Cooldown Model Fallback**: Automatically rotates to configured backup models on HTTP `429` or `5xx` errors with exponential cooldown windows so sessions keep moving smoothly.
+- **OpenAI / Codex `service_tier: "priority"`**: Opt-in low-latency priority tier support for OpenAI and Codex endpoints.
+- **Live Session Token & `nanodollars` Cost HUD**: Displays real-time token consumption and exact `nanodollars` cost tracking directly in the session HUD.
+
+## Voice Reconnect, Draft Sync & Planner Schema Repair (`v0.7.11`)
+
+- **Silent Idle WebSocket Retirement & On-Demand Auto-Reconnect**: Cloud realtime providers (Qwen Omni Realtime, OpenAI Realtime, Gemini Live, Doubao) retire idle sockets silently with zero false red disconnect cards and reconnect transparently on the next `[🎤]` tap or hotkey.
+- **Control Center Draft Sync & Bailian/Qwen Fallback**: Retrying from the floating bar automatically validates and saves unsaved Control Center model/key drafts first; same-vendor fallback between `SecretKeyQwenAPIKey` and `SecretKeyBailianAPIKey` stays strictly restricted to official DashScope endpoints.
+- **Shared Alias Normalization & Zero-Screenshot Micro-Batch Repair (`#18`)**: Normalizes missing `text` fields from string `url`/`href`/`app`/`app_name`/`target`/`value` aliases across HTTP planners and `cli_bridge_planner` with strict `ValidateOpenURLTarget`/`ValidateOpenAppTarget` enforcement, running up to 2 zero-screenshot inline schema-repair retries before touching `SafetyBroker`.
+
+## L0–L3 Tiered Decision Engine (`internal/decision`)
+
+![Dive Makeup L1 Fast Decision & Routing Strategy](/screenshots/en/control-center-decision.png)
+
+For controlled execution risk classification, target verification, and ambiguity gating, Dive Makeup implements a pure-Go **advisory Decision Engine** supporting batched `Predicate`, `Choice`, and `Score` questions.
+
+<Callout type="warn" title="Strict Fail-Closed Advisory Invariant">
+  `decision.Engine` never holds OS write handles and can **never** downgrade deterministic L3 risk floors or bypass `SafetyBroker` approval. Any timeout, malformed JSON, network error, low confidence, or refusal fails closed to `RiskL3HighRisk` via `EvaluateRiskFailClosed`.
+</Callout>
+
+### Decision Tiers
+
+1. **L0 — Local Heuristics (`LocalDecider`)**: Microsecond deterministic rules checking sensitive windows, `SecureInput`, modal occlusion, Windows UIPI integrity levels, and self-pollution. Default zero-cost baseline.
+2. **L1 — Dedicated Single-Forward-Pass Decision APIs (0 output tokens)**:
+   - **Google `gemini-decision-2`**: `POST https://generativelanguage.googleapis.com/v1beta/decisions` (`x-goog-api-key`), supporting `noul`, `choice`, and `score` criteria plus optional Base64 JPEG state.
+   - **Cloudflare Workers AI Clef (`clef-2` / `clef-flash`)**: `POST https://api.cloudflare.com/client/v4/accounts/{accountID}/ai/run/@cf/cloudflare/{clef-2|clef-flash}` (`Authorization: Bearer`).
+3. **L2 / L3 — Structured Reasoning Fallback (`structured_decision.go`)**:
+   - OpenAI-compatible structured JSON decider supporting 13 verified presets — including DeepSeek V4.1 (`deepseek-flash`), OpenAI `gpt-6-luna`, OpenRouter TypeSafe Jev (`typesafe/jev`), Google `gemini-3.5-flash-lite`, Qwen `qwen3.8-flash`, Groq, SiliconFlow, and local `qwen3-vl:4b` — plus any custom model ID and Base URL, with strict JSON schema validation and finite bounds checks.
+
+### Routing Strategies & Safe TTL Cache
+
+The decision `Router` supports three explicit strategies:
+- **`StrategySingle`**: Evaluate directly against a single configured decider.
+- **`StrategyHybrid`**: L0 fast-path → L1 dedicated Decision API → L2/L3 structured reasoning fallback on unsupported question types or timeouts.
+- **`StrategyLocalFirst`**: Run L0 first and invoke cloud deciders only when local rules return refusal or uncertainty.
+
+A bounded LRU + monotonic TTL cache keys every entry by `(session_id, epoch, backend_name, observation_id, active_window_hash, target_region_digest, canonical_questions_hash)`. It **never** reuses results across different observations, epochs, or backends, and **never** caches risk refusals or failures.
+
+## Classic Planner Runtime (`cmd/dive-runtime`)
+
+Alongside live real-time tutoring, `cmd/dive-runtime` provides an isolated zero-MyGo dual-engine proposer supporting OpenAI Chat Completions, **OpenAI `/v1/responses` (forced `store: false`)**, and Anthropic-compatible planners for multi-step durable tasks—plus read-only verified [CLI Subscription Bridges](/docs/guides/cli-subscription-bridges) on Direct builds—submitting versioned proposals strictly over authenticated IPC to `SafetyBroker`.

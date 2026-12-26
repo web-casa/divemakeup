@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "proxmox-ve-vm-snapshot",
+  "version": "1.0.3",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "4c426175c76de29d581f3a7f726cd760a4942fc6ef34390cbaa59e350cb1bc88",
+      "size_bytes": 5539
+    }
+  ]
+}

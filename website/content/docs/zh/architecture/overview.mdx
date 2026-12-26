@@ -1,0 +1,30 @@
+---
+title: 多进程纵深隔离架构
+description: 7 进程边界拆分、Zero-MyGo 纯 Go 核心层，以及 OS 身份 + 双向 HMAC-SHA256 认证的 AF_UNIX 本地 IPC。
+icon: layers
+---
+
+Dive Makeup 将 MyGo 原生 GPU 界面层与 **零 MyGo 纯 Go 核心引擎** 彻底解耦（覆盖 `darwin/arm64`、`darwin/amd64`、`windows/amd64`、`windows/arm64` 的 `CGO_ENABLED=0` 构建）。系统级写操作被严格限制在 7 个兄弟进程构成的纵深防御平面内。
+
+![Dive Makeup 多进程纵深安全隔离架构图](/diagrams/zh/architecture.svg)
+
+## 七大兄弟进程职责与门禁
+
+| 二进制进程 | 核心职责 | 编译期硬性安全隔离门禁 |
+| :--- | :--- | :--- |
+| `cmd/dive-launcher` | `.app` / MSIX 唯一入口、模式编排、`--mcp-stdio`、`--print-mcp-config`、`--doctor`、`--eval` | Gate 1（零 MyGo）+ Gate 2e（零 Broker/Executor/Store/SQLite） |
+| `cmd/dive` | 原生 GPU 只读教学界面、Onboarding、设置、悬浮 LiveBar、3 套离线沙盒与 Replay 回放 | ADR-0002/0004 白名单 + AST 门禁 2b–2d + `uiclient-readonly` |
+| `cmd/dive-broker` | 会话唯一 `SafetyBroker`、OS 身份 + HMAC-SHA256 `AF_UNIX` IPC、OS 执行器、SQLite WAL 单写者 | Gate 1（零 MyGo）+ 接管监听就绪校验与目标窗口校验 |
+| `cmd/dive-approval` | 极简常驻独立交互审批窗（仅武装后的全新鼠标点击，屏蔽键盘回车误触） | Gate 3（零 DSL、UI、`uiclient`、launcher、Broker、Executor、Store） |
+| `cmd/dive-supervisor` | Broker 看门狗与崩溃兜底 `InputLedger` 按键释放器（独立于 Windows Job Object） | Gate 1（零 MyGo）+ 仅链接释放路径 |
+| `cmd/dive-runtime` | 双引擎提议器（实时教学 + OpenAI/Anthropic 兼容规划器、L0–L3 决策引擎） | Gate 1（零 MyGo）+ Gate 2e（零 Broker/Executor/Store） |
+| `cmd/dive-mcp` | 官方 Go MCP SDK（`stdio`）服务端，暴露 8 个受控桌面与 VFS 工具 | Gate 1（零 MyGo）+ Gate 2e + `stdout` 纯净 JSON-RPC |
+
+## 纵深认证本地 IPC（`internal/ipc`）
+
+- **短路径 `AF_UNIX` 套接字**：运行目录权限锁定 `0700`（套接字 `0600`，Windows 使用私有所有者 ACL），并强制校验路径 `<= 96` UTF-8 字节，稳妥低于 Darwin（103 字节）与 Windows（107 字节）的 `sun_path` 上限。
+- **有界帧编码**：大端 `uint32` 长度前缀 JSON 信封，单帧硬上限 `1 MiB`，强制读写超时，杜绝无界内存分配。
+- **操作系统内核级对等身份校验**：在 `accept` 阶段通过操作系统内核提取权威 `PeerIdentity{PID, BinaryPath}`（macOS `LOCAL_PEERPID`/`LOCAL_PEERCRED`、Linux `SO_PEERCRED`、Windows `SIO_AF_UNIX_GETPEERPID`），绝不采信客户端自报的 PID 或角色。
+- **匿名继承管道启动握手**：`dive-launcher` 通过私密匿名 `stdin` 管道（`-launcher-stdin-bootstrap`）向 `dive-broker` 一次性注入 32 字节 CSPRNG 启动密钥——磁盘零落盘、命令行 `argv` 零暴露。
+- **双向 HMAC-SHA256 与角色白名单**：每个对等实例分配独立 256-bit 会话密钥 + 单调防重放缓存；`SafetyBroker` 对绑定 `RequestID` 的响应同样进行 HMAC 签名，并在 `MsgProvisionPeer` 中强制校验 `Role -> 同级可执行文件名` 映射（严禁符号链接或重解析点）。
+- **锁存排空与跨平台有序退出**：退出流程先停止非信任提议器，再发送认证 `MsgBrokerShutdown`（永久锁存 `draining = true`），且在 `dive-broker` 确认干净退出与 `InputLedger` 清空之前始终保持 `dive-supervisor` 存活。

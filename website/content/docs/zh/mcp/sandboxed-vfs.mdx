@@ -1,0 +1,32 @@
+---
+title: SQLite WAL 与沙盒 Markdown VFS
+description: 纯 Go 单写者 SQLite 持久化、崩溃自动暂停恢复语义，以及带主体 ACL 的虚拟 Markdown 文件系统。
+icon: database
+---
+
+Dive Makeup 使用纯 Go **单写者 SQLite WAL**（`modernc.org/sqlite`）持久化任务队列、执行步骤与人类可直接审阅的 Markdown 笔记，并将其严格封锁在 `cmd/dive-broker` 进程内部。
+
+## 单写者 SQLite 安全保证
+
+- **严格包隔离**：仅有 `cmd/dive-broker` 链接 `internal/store` 与 `modernc.org/sqlite`；`cmd/dive`、`cmd/dive-launcher`、`cmd/dive-runtime` 与 `cmd/dive-mcp` 均无法直接访问数据库文件。
+- **强持久化配置**：开启 `WAL` 日志模式、`synchronous=FULL`、`foreign_keys=ON` 以及运行时 SQLite 版本守卫（`>= 3.51.3`）。
+- **崩溃后安全暂停（绝不无人值守自动恢复）**：若 Broker 或主机在任务执行中途异常退出，下次启动时未完成写入任务绝不会静默续跑，而是自动置为暂停态并记录恢复说明，必须等待用户显式确认恢复。
+- **语音摘要硬截断**：步骤的 `spoken_summary` 字段按合法 UTF-8 边界严格截断在 **512 字节**以内。
+
+## 沙盒 Markdown VFS 路径白名单
+
+为让外部 Coding Agent 拥有整洁可审计的草稿与记忆空间，同时彻底杜绝任意文件系统读写，`internal/store/vfs.go` 严格限制虚拟路径命名空间（拒绝 `..`、反斜杠、绝对路径与空字节）：
+
+| 虚拟路径 | 清理作用域（`ClearScope`） | 体积上限 | `RoleMCP` / `RoleRuntime` 默认权限 |
+| :--- | :--- | :--- | :--- |
+| `task<ID>/notes.md` | `task_notes` | 256 KiB | **仅当调用方拥有该 `task<ID>` 且文件归属一致时**允许读取与原子 CAS 补丁 |
+| `notes.md` | `task_notes` | 256 KiB | 允许读取；默认拒绝 `RoleMCP` 写入 |
+| `memory.md` | `permanent_memory` | 256 KiB | 允许读取；未经用户显式授权**拒绝写入** |
+| `preferences.md` | `permanent_memory` | 256 KiB | 允许读取；未经用户显式授权**拒绝写入** |
+| `shared/memory.md` | `shared_memory` | 256 KiB | 允许读取；未经用户显式授权**拒绝写入** |
+
+## 主体 ACL 与乐观并发控制
+
+- **不可变归属绑定**：当某主体创建 `task_123` 时，`task_123/notes.md` 同时校验任务表的 `owner_principal_id` 与 VFS 文件表的 `owner_principal_id`，防止其他 Agent 越权读写或覆盖。
+- **CAS 版本校验**：`divemakeup_vfs_patch` 支持传入 `expected_rev` 执行乐观锁校验（冲突返回 `ErrVFSRevConflict`），并强制要求 `old_text` 在文件中精确唯一匹配（`ErrVFSPatchNoMatch`）。
+- **分类透明清理（`ClearScope`）**：用户可独立清理 `shared_memory`、`permanent_memory`、`task_notes`、`session_history` 或 `logs`，互不误伤。

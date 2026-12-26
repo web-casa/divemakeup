@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="408" viewBox="0 0 1200 408"
+     role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">Dive Makeup 多进程纵深隔离架构</title>
+  <desc id="arch-desc">北欧极光陶釉架构图：dive-launcher 统一编排只读 GPU 界面 dive、安全执行平面 SafetyBroker 与隔离审批弹窗、看门狗以及 Agent Harness。</desc>
+
+  <defs>
+    <linearGradient id="arch-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F2F0EB"/>
+      <stop offset="100%" stop-color="#E8E6DF"/>
+    </linearGradient>
+    <filter id="card-sh" x="-4%" y="-4%" width="108%" height="114%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#141821" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="406" rx="22" fill="url(#arch-bg)" stroke="#D3CFC6" stroke-width="1.5"/>
+
+  <text x="34" y="40" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="21" font-weight="700" fill="#141821">
+    多进程纵深安全隔离架构
+  </text>
+  <text x="34" y="64" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="14.5" fill="#565E6E">
+    全平台 6 目标纯 Go（CGO_ENABLED=0）构建 · AST 白名单与依赖门禁静态强制验证
+  </text>
+
+  <!-- Left column: Unified Launcher -->
+  <g transform="translate(34 86)" filter="url(#card-sh)">
+    <rect x="0" y="0" width="230" height="288" rx="16" fill="#F8F7F4" stroke="#B8CEFF" stroke-width="1.5"/>
+    <rect x="16" y="16" width="198" height="30" rx="10" fill="#E4ECFF"/>
+    <text x="115" y="36" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#1243C4">cmd/dive-launcher</text>
+
+    <text x="18" y="74" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="15.5" font-weight="700" fill="#141821">统一应用入口</text>
+    <text x="18" y="99" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13.5" fill="#3F4654">• 签名 .app / MSIX / Linux</text>
+    <text x="18" y="122" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13.5" fill="#3F4654">• 多进程生命周期编排</text>
+    <text x="18" y="145" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13.5" fill="#3F4654">• Zero-MyGo · 无 SQLite</text>
+    <text x="18" y="168" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13.5" fill="#3F4654">• Stdin 管道安全引导</text>
+    <text x="18" y="191" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13.5" fill="#3F4654">• --doctor / --eval / MCP</text>
+
+    <rect x="16" y="218" width="198" height="54" rx="12" fill="#EFECE6" stroke="#D3CFC6" stroke-width="1"/>
+    <text x="28" y="239" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#1243C4">ADR-0004 边界</text>
+    <text x="28" y="258" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12" fill="#565E6E">OS 身份校验 + HMAC IPC</text>
+  </g>
+
+  <!-- Arrows -->
+  <path d="M 264 150 L 318 150" stroke="#0F6B3E" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M 312 145 L 320 150 L 312 155" fill="none" stroke="#0F6B3E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="291" y="140" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="11.5" font-weight="700" fill="#0F6B3E">界面</text>
+
+  <path d="M 264 300 L 318 300" stroke="#1B5CFF" stroke-width="2.2" stroke-dasharray="5 4" stroke-linecap="round"/>
+  <path d="M 312 295 L 320 300 L 312 305" fill="none" stroke="#1B5CFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="291" y="290" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="11.5" font-weight="700" fill="#1243C4">执行</text>
+
+  <!-- Center Top: M1 Read-Only UI -->
+  <g transform="translate(324 86)" filter="url(#card-sh)">
+    <rect x="0" y="0" width="512" height="130" rx="16" fill="#F8F7F4" stroke="#A7DFC0" stroke-width="1.5"/>
+    <rect x="16" y="14" width="110" height="28" rx="9" fill="#E6F4EC"/>
+    <text x="71" y="33" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#0F6B3E">cmd/dive</text>
+    <text x="138" y="33" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="16" font-weight="700" fill="#141821">只读原生 GPU 界面（MyGo）</text>
+
+    <text x="18" y="68" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13.5" fill="#3F4654">• 零链接 broker、执行器、输入注入、接管或 SQLite 代码</text>
+    <text x="18" y="91" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13.5" fill="#3F4654">• 紧凑悬浮岛 · 统一任务面板 · 3-Tab 控制中心 · 画圈白板</text>
+    <text x="18" y="114" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="13.5" fill="#0F6B3E">• 仅经 AST 审计的只读 internal/uiclient 与执行层通信</text>
+  </g>
+
+  <!-- Center Bottom: M1.5 Controlled Execution -->
+  <g transform="translate(324 232)" filter="url(#card-sh)">
+    <rect x="0" y="0" width="512" height="142" rx="16" fill="#F8F7F4" stroke="#F5D08A" stroke-width="1.5"/>
+    <text x="18" y="29" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="15.5" font-weight="700" fill="#8A4B00">受控执行安全平面（Zero-MyGo 核心）</text>
+
+    <rect x="16" y="43" width="234" height="84" rx="12" fill="#EFECE6" stroke="#DFDCD4" stroke-width="1"/>
+    <text x="28" y="66" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#8A4B00">cmd/dive-broker</text>
+    <text x="28" y="88" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12.5" fill="#3F4654">SafetyBroker · 身份 + HMAC</text>
+    <text x="28" y="109" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12.5" fill="#3F4654">实时接管守护 · LIFO 撤销账本</text>
+
+    <rect x="262" y="43" width="234" height="38" rx="10" fill="#FFF3DF" stroke="#F5D08A" stroke-width="1"/>
+    <text x="274" y="66" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#8A4B00">dive-approval</text>
+    <text x="484" y="66" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12" fill="#3F4654">物理点击审批窗</text>
+
+    <rect x="262" y="89" width="234" height="38" rx="10" fill="#FDECEA" stroke="#F6C4BE" stroke-width="1"/>
+    <text x="274" y="112" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#B42318">dive-supervisor</text>
+    <text x="484" y="112" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12" fill="#3F4654">崩溃键鼠释放</text>
+  </g>
+
+  <!-- Connector Center -> Right -->
+  <path d="M 836 150 L 888 150" stroke="#1B5CFF" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/>
+  <path d="M 882 145 L 890 150 L 882 155" fill="none" stroke="#1B5CFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 836 300 L 888 300" stroke="#1B5CFF" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M 882 295 L 890 300 L 882 305" fill="none" stroke="#1B5CFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="863" y="290" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#1243C4">HMAC</text>
+
+  <!-- Right Column: Open Agent Harness -->
+  <g transform="translate(894 86)" filter="url(#card-sh)">
+    <rect x="0" y="0" width="272" height="288" rx="16" fill="#F8F7F4" stroke="#B8CEFF" stroke-width="1.5"/>
+    <text x="18" y="31" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="15.5" font-weight="700" fill="#1243C4">开放 Agent 引擎层</text>
+
+    <rect x="16" y="46" width="240" height="70" rx="12" fill="#EFECE6" stroke="#DFDCD4" stroke-width="1"/>
+    <text x="28" y="69" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#1243C4">SQLite WAL + VFS</text>
+    <text x="28" y="90" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12.5" fill="#3F4654">物理擦除 secure_delete</text>
+    <text x="28" y="107" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12.5" fill="#3F4654">ACL 记忆 / 笔记 / 回放日志</text>
+
+    <rect x="16" y="128" width="240" height="70" rx="12" fill="#EFECE6" stroke="#DFDCD4" stroke-width="1"/>
+    <text x="28" y="151" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#1243C4">cmd/dive-runtime</text>
+    <text x="28" y="172" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12.5" fill="#3F4654">实时语音 + 经典规划双引擎</text>
+    <text x="28" y="189" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12.5" fill="#3F4654">L0–L3 分角色路由 · CLI 桥接</text>
+
+    <rect x="16" y="210" width="240" height="62" rx="12" fill="#E4ECFF" stroke="#B8CEFF" stroke-width="1"/>
+    <text x="28" y="234" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#1243C4">cmd/dive-mcp</text>
+    <text x="28" y="256" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="12.5" fill="#141821">MCP 2.0 (stdio + HTTP/SSE)</text>
+  </g>
+</svg>

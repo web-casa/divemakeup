@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "obs-studio-mic-noise-suppression",
+  "version": "1.0.3",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "5a3ef13246c39fe32b4c85782e6305381df640c26fa6f398681a519e6472e3e8",
+      "size_bytes": 6369
+    }
+  ]
+}

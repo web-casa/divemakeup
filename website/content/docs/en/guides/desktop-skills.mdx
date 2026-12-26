@@ -1,0 +1,47 @@
+---
+title: Desktop Skills & Practice
+description: Unified Skills & Practice pane with 13 official Desktop Skills localized in 8 UI languages, canonical English SKILL.md, Record-a-Skill, and SafetyBroker enforcement.
+icon: layers
+---
+
+**Desktop Skills** turn repeatable visual guidance and step-by-step desktop workflows into portable, auditable **`SKILL.md`** definitions. As of `v0.7.12`, the unified **Skills & Practice** pane brings together 8-locale offline sandboxes and all **13 official Desktop Skills** (6 starter + 7 catalog).
+
+![Dive Makeup v0.7.12 Unified Skills & Practice Pane](/screenshots/en/skills-practice.png)
+
+## 13 Official Skills with 8-Locale UI Display
+
+Every official skill ships in two layers so localization never weakens reproducibility:
+
+- **8-Locale UI Display**: Skill titles, summaries, and step descriptions render natively across all 8 UI languages (`en`, `zh`, `zh-TW`, `ja`, `de`, `ko`, `es`, `fr`).
+- **Canonical English `SKILL.md`**: Underlying skill instructions remain in canonical English so parsing, checksums, and cross-locale execution stay deterministic.
+- **Official Provenance Isolation**: Built-in **starter** skills and verified **catalog** skills are cryptographically tracked and strictly isolated from local user-authored drafts.
+
+Browse, search, and inspect every signed package on the live **[Desktop Skills Catalog](/skills)**.
+
+### Official Skill Roster (6 Starter + 7 Catalog)
+
+| Group | Skills Included |
+| :--- | :--- |
+| **Starter (6)** | `blender-bevel-modifier-render`, `excel-pivot-table-summary`, `photoshop-export-transparent-png`, `proxmox-ve-vm-snapshot`, `vscode-go-delve-debug`, `wordpress-permalink-ssl-check` |
+| **Catalog (7)** | `cloudflare-dashboard-dns-ssl-check`, `davinci-resolve-subtitle-export`, `docker-desktop-container-logs`, `figma-auto-layout-export`, `github-desktop-resolve-merge-conflict`, `obs-studio-mic-noise-suppression`, `system-files-batch-rename` |
+
+## Record-a-Skill Workflow
+
+Want to capture a repeatable routine for your own team?
+
+1. Open **Skills & Practice** from the Floating Island / `IslandSheet` or Control Center.
+2. Start **Record-a-Skill** while performing a walkthrough inside an authorized workspace.
+3. Dive Makeup drafts a redacted, portable canonical English `SKILL.md` locally (user-authored skills stay clearly separated from official provenance).
+4. Review and replay steps safely using read-only overlays—or opt into M1.5 only when needed.
+
+## SafetyBroker Enforcement Guarantee
+
+<Callout type="info" title="Skills Can Never Bypass Approval Gates">
+  A `SKILL.md` file is purely declarative guidance—it holds zero OS write handles and **cannot** downgrade risk levels, disable privacy hard floors, or skip `cmd/dive-approval`. Every write action suggested while following a skill still flows through `SafetyBroker`, paid/expedite risk floors, local target patch repeat-click guards, and the `460×280` safe-corner isolated approval dialog.
+</Callout>
+
+## Learn More
+
+- Browse signed packages and inspect SHA-256 verification metadata in the **[Desktop Skills Catalog](/skills)**.
+- Pair skills with zero-network practice in [Quick Start & 2+2 Onboarding](/docs/getting-started/quick-start).
+- Review how isolated approval gates enforce skill actions in [M1.5 Controlled Execution & Takeover](/docs/guides/controlled-execution).

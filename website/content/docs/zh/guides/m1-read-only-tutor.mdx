@@ -1,0 +1,72 @@
+---
+title: M1 只读教学与原生 GPU 回放
+description: 260×44 悬浮灵动岛、可拖动 44×44 MiniOrb、IslandSheet 快捷设置、透明穿透标注、8 语言桌面技能与原生 Replay 时间轴。
+icon: eye
+---
+
+**M1 只读教学** 是 Dive Makeup 的默认运行形态。它在不索要任何辅助功能或键鼠注入权限的前提下，为桌面提供实时、轻量、零干扰的视觉画圈指引与语音协作。
+
+## 三层可验证的只读安全保证
+
+按照 **ADR-0002** 定义，M1 的只读边界在三个独立层级上被静态与运行时双重强制：
+
+1. **包级依赖物理隔离（4 架构 CI Gate 1 & Gate 2）**：`cmd/dive` 绝不传递导入 `internal/broker`、`internal/executor`、`internal/platform/takeover`、`internal/store` 或 `internal/ipc`。
+2. **纯核心与 FFI AST 白名单（Gates 2b–2d）**：`internal/platform/observe` 与 `internal/privacy` 接受正向 FFI AST 审计；纯 Go 核心包（`config`、`media`、`decision`、`dsl`、`control`、`engine/...`、`adapters/realtime/...`）严禁导入 `os/exec`、`unsafe`、`syscall`、`purego` 及 `golang.org/x/sys`。
+3. **窄化只读客户端 `internal/uiclient`（ADR-0004）**：`cmd/dive` 查询回放历史或触发急停时仅通过经 AST 审计的 `uiclient` 通信，接口中彻底剔除了写租约与动作提议消息类型。
+
+## 260×44 悬浮灵动岛、44×44 MiniOrb 与 IslandSheet 快捷面板
+
+在 `v0.7.12` 中，主控制界面保持极简克制（在 LiveBar、QuickInput、QuickSettings 与控制中心提供**一键模式切换**，绝不静默放宽 `strict`/`standard` 级别；Direct 构建默认开启 AI 自动操作并保留 `SafetyBroker` 硬下限，MAS 保持严格只读）：
+- **悬浮灵动岛（`260×44`）**：精巧胶囊条展示会话状态、按住说话与即时停止按钮；macOS 上 LiveBar 与 QuickInput 均实现纯透明渲染（零灰色 vibrancy 底板）。
+- **迷你圆球 MiniOrb（`44×44`）**：收起后可自由拖动到当前屏幕的任意舒适角落。
+- **IslandSheet 快捷设置**：随时切换共享屏幕范围、开启 Private Mode、调整 4 档动效强度（8 种语言本地化）、打开 8 语言本地化的 [13 款官方桌面技能](/zh/docs/guides/desktop-skills) 或直达控制中心（含可点击模式胶囊）。
+
+## AI Action Cursor、270° 引导环与 4 档动效强度（`v0.7.4`）
+
+- **呼应 Logo 的 AI Action Cursor 与精确 270° 引导环**：视觉指引采用与品牌 Logo 一致的 AI Action Cursor 配合精确 270° 引导环，清晰突出目标位置且克制不刺眼。
+- **M1 幽灵光标预览**：在 M1 只读模式下，仅在透明点击穿透层上渲染无害的幽灵光标预览，绝不触发真实键鼠输入。
+- **8 语言 4 档动效强度**：支持在全部 8 种界面语言下按需切换 4 档动效强度，兼顾专注度与无障碍体验。
+- **空闲麦克风自动启停与 Linux M1 采集（`v0.7.3`）**：新增空闲麦克风自动启停，以及原生 Linux Wayland Portal ScreenCast + PipeWire 与 X11 采集（当前为 M1 只读观察，Linux M1.5 执行规划中）。
+
+## 透明点击穿透标注层
+
+- **真 `Alpha == 0` 透明渲染**：清空 MyGo 根主题背景色，使标注窗口在空闲和绘制期间保持完全透明，仅呈现矢量高亮。
+- **零鼠标拦截**：所有鼠标点击与滚轮事件直接穿透至底层桌面窗口，不打断您的操作流。
+- **无闪烁原位更新**：每条标注（`circle`、`rect`、`line`、`polyline`、`arc`、`label`、`platter`）均支持可选 `id`，模型流式修正位置时自动原位平滑更新。
+- **多屏高分屏几何变换**：内置多瓦片浮点 `CompositionLayout` 链路（`ModelToCompositionTile -> TileToDisplay -> DisplayToDesktop -> DesktopToOverlay`），准确适配多显示器旋转与不同 DPI 缩放。
+
+## 语音（PTT）与 QuickInput 文字交互
+
+- **默认按住说话（PTT）**：默认关闭云端 Server VAD，避免环境噪音触发误计费。按住 LiveBar 麦克风按钮可即按即说；全局快捷键采用切换式录音（受 `max_toggle_ptt_duration_sec` 保护，默认 45 秒，超时自动中止且不提交计费轮次）。
+- **可选免提模式**：内置纯 Go `EnergyVAD` + `EchoGate` 回声门控（当 `output_route` 为 `"speaker"` 或 `"unknown"` 时自动执行保守门控）。系统音频内录（SystemAudio）已被编译期 AST 门禁禁用。
+- **QuickInput 快捷文字输入**：即使拒绝麦克风权限，仍可随时通过文字框提问并获取屏幕画圈指引。
+- **统一停止语义**：
+  - **打断回复（`Paused`）**：中止模型当前播报并清空标注，但保留当前观察会话。
+  - **结束共享（`Stopped`）**：立刻静音、清空所有标注并关闭云端 WebSocket 连接。
+  - **安全暂停（`StoppedForSafety`）**：触发隐私硬下限时自动进入。
+
+## 原生 GPU Replay 时间轴
+
+`cmd/dive` 内置 100% 原生 GPU 渲染的 **Replay 回放面板**：
+- 通过严格只读的 `RoleUI`（`ListTasks`、`ListTaskSteps`）分页拉取任务与执行步骤。
+- 展示截断在 512 UTF-8 字节以内的 `spoken_summary` 语音摘要与六态动作结果（`NotStarted` / `Rejected` / `Submitted` / `Verified` / `Failed` / `Unknown`），方便您逐帧审计完整过程。
+
+## 实时提交确认、双模语音与 8 语言沙盒（`v0.7.5`–`v0.7.12`）
+
+- **Qwen3.8-Omni-Flash-Realtime 嵌套 `tools` Schema 与真实覆盖层提交确认（`ApplyResultCh`）**：采用嵌套 `tools` schema 并通过 `ApplyResultCh` 等待真实标注提交回执，配合防幻觉提示词，确保语音指引与屏幕实际绘制内容一致。
+- **本地模型即时取消下载**：`LocalLLMManager.CancelDownload` 引入 `downloadGen` 代际跟踪与分片进度回报，支持随时秒级取消进行中的 GGUF 下载。
+- **8 语言离线沙盒与消除 macOS 25px 偏移**：全部 3 套离线练习沙盒支持 8 种语言本地化，并在 macOS 上消除 25px 顶部偏移实现精准对齐。
+- **macOS 纯透明 LiveBar 与 QuickInput**：彻底移除 LiveBar 与 QuickInput 背后的灰色 vibrancy 底板，同时支持控制中心模式胶囊直接点击切换。
+- **一键模式切换与自动截图（`v0.7.6`）**：可在 LiveBar、QuickInput、QuickSettings 与控制中心一键切换模式（绝不静默放宽 `strict`/`standard` 级别）；执行模式支持回环地址或带 `<provider>:screen` 授权的自动截图（尊重 `ax_only`）。
+
+- **FluidCursor 2D 彗尾与 0ms 反馈（`v0.7.8`）**：语毕/回车 `0ms` 即时旋转 270° 冰蓝扫描环、速度驱动 2D 彗尾拖影融合（`240–1050 px/s`）、5 种语义光标形态（`Thinking`、`Arrow`、`PressPulse`、`IBeam`、`ScrollChevron`）、克制的顶部居中接管提示、`<30ms` 8 语种语音急停，以及 macOS ScreenCaptureKit `excludingApplications` 应用级自排除。
+
+- **OpenCode Go 预设与推理模型兼容（`v0.7.9`，`#17`）**：原生 OpenCode Go（`opencode.ai/inference/go/v1`）多模型预设（`deepseek-v4.1-flash`、`glm-5.4`、`kimi-k3.1-pro`、`minimax-m4`、`qwen3.8-flash` + 自定义模型），全链路自动附带匿名每会话 `x-opencode-session` 路由头，模型感知推理抑制（`thinking: {"type": "disabled"}` 与 `reasoning_effort: "low"` 回退、`<think>` 剥离、2048 token 预算与 45s 超时），以及纯文本模型自动降级文本 + Top-40 AX 控件定位。
+- **全双工语音 4 件套守卫（`v0.7.10`）**：推测性完成语音/字幕门控（等待动作验证通过后再播报完成，杜绝误报“搞定了！”）、短促附和词（`"uh-huh" / "嗯/好"`）自动压低音量不打断任务而独立 `"停"` / `"Stop"` 仍 `<15ms` 急停、回声丢弃保留看门狗，以及 CJK 任务中途非破坏性修订保留已完成步骤。
+- **轻量离线语音 `SenseVoice-Small int8`（约 166 MB）（`v0.7.10`）**：比 Whisper（518 MB）小 68%，采用零常驻内存 `sherpa-onnx v2.0.4`（`Apache-2.0`）+ `SenseVoiceSmall`（`FunASR Model License`），回环端点 `/v1/audio/transcriptions` 强制 256-bit Bearer 鉴权。
+- **`仅限当前窗口` 范围锁与 `检查我的电脑` 5 行自检（`v0.7.10`）**：通过悬浮设置首屏或 `/仅限当前窗口` 锁定单窗口操作边界，并一键查看屏幕采集、显示器拓扑、窗口焦点与辅助功能、键鼠与接管监听、麦克风与语音 5 项健康状态。
+
+- **轻点切换 + 长按对讲双模语音（`v0.7.11`）**：轻点 `LiveBar` 右侧 `[🎤]`（`<300ms`）锁定持续聆听，切窗边指边说不断麦（挂载 45s `MaxTogglePTTDurationSec` 看门狗与静音断句 VAD）；长按（`>=300ms`）保持松手发送；受控执行空闲态蓝色 `[🎤]` 常驻可点。
+- **三段式语音反馈与无感重连（`v0.7.11`）**：显式 **正在准备语音 → 实时声波聆听 → 正在识别** 状态消除开头吞字与说完空窗期；空闲云端实时 WebSocket 静默回收且不弹红卡、下次说话自动重连，悬浮条重试自动同步控制中心未保存草稿，并严格区分 `IssueCaptureTransientBusy` 与 `IssueNetworkDisconnected`。
+
+![Dive Makeup v0.7.12 原生 GPU Replay 回放时间轴](/screenshots/zh/replay-timeline.png)

@@ -1,0 +1,58 @@
+---
+title: CI 安全门禁、模糊测试与真机 E2E
+description: 了解 Dive Makeup 如何通过 AST 编译期门禁、6 大核心包原生 Fuzzing、微基准测试与 Windows/macOS 真机 E2E 保障质量。
+icon: bug
+---
+
+Dive Makeup 结合静态编译器/AST 安全门禁、Go 原生模糊测试、微基准性能测试、防漏跑离线视觉回归清单与真实操作系统桌面 E2E 自动化验证。
+
+## 1. 自动化 CI 安全与构建门禁（`check_gates.sh`）
+
+本地一键运行全部安全门禁：
+
+```bash
+./scripts/check_gates.sh
+# 或通过 Makefile：
+make gates
+```
+
+校验范围涵盖：
+- **Gate 1（Zero-MyGo 核心层）**：确保纯 Go 核心包与无界面二进制绝不导入 `github.com/egoist/mygo`。
+- **Gate 2（ADR-0002 / 0004 依赖白名单）**：覆盖 `darwin/arm64`、`darwin/amd64`、`windows/amd64`、`windows/arm64` 全部 4 大目标架构，核验 `cmd/dive` 零写入/Broker/SQLite 传递依赖。
+- **AST 门禁 2b–2e 与 `uiclient-readonly`**：通过 `scripts/check_readonly_ast.go` 静态审计 FFI 调用、纯核心纯净度、`uiclient` 只读消息常量以及 `dive-launcher` / `dive-runtime` / `dive-mcp` 的零 Broker 边界。
+- **Gate 3（`cmd/dive-approval` 隔离）**：确保独立审批窗不链接任何 DSL、UI、`uiclient`、launcher、Broker、Executor 或 Store 代码。
+- **双轨构建与竞态测试**：7 个二进制 × 4 目标架构全量 `CGO_ENABLED=0` 交叉编译、全量单测、`CGO_ENABLED=1 go test -race ./...` 与 `go vet ./...`。
+
+## 2. Go 原生模糊测试与微基准测试
+
+针对 **6 大核心包的 7 个 Fuzz 目标**（`dsl`、`ipc`、`domain`、`privacy`、`realtime/qwen`、`realtime/gemini`、`store`）执行原生模糊测试：
+
+```bash
+# 运行全部 7 个 Go 原生 Fuzz 目标
+make fuzz FUZZ_TIME=10s
+
+# 运行核心路径微基准（DSL 解析、HMAC IPC 帧编码、多屏旋转坐标变换、1080p 自污染扫描）
+make bench
+```
+
+## 3. 防漏跑离线视觉回归套件
+
+运行离线视觉回归套件并强制校验防漏跑清单（`78/78` 预期用例全部计入，绝不允许静默跳过）：
+
+```bash
+make visual-offline
+```
+
+## 4. Phase 2 真实桌面操作系统 E2E（`qa/`）
+
+发布包在真实 Windows 11 与 macOS 14+ 桌面上接受自动化验收：
+
+| 验收套件 | 用例编号 | 目标系统 | 验证重点 |
+| :--- | :--- | :--- | :--- |
+| `qa/win_e2e/run_win11_e2e.py` | `TC-P01` | Windows 11 x64 | `pywinauto` UIA、Win32 `WDA_EXCLUDEFROMCAPTURE` 审计、真透明穿透、强杀 Broker + `dive-supervisor` 恢复、内存与句柄压测 |
+| `qa/macos_e2e/run_macos_e2e.sh` | `TC-P02` | macOS 14+ | `codesign`、Swift `CGWindow` + `AXUIElement`、终端/访达隐私对抗、`SIGTERM` 响应延迟、看门狗恢复与 Metal 截屏 |
+| `qa/midscene/explore_divemakeup.mjs` | `TC-P03` | Windows 11 / macOS | `@midscene/computer` 独立视觉模型黑盒探索与 6 维度新手体验评估 |
+
+<Callout type="info" title="防测试标签污染发布构建守卫">
+  黑盒视觉探索仅针对临时目录中带 `-tags qa_visible_for_blackbox` 编译的一次性二进制运行。`scripts/check_gates.sh` 及全部打包脚本均会 fail-closed 拦截任何携带该标签的发布构建。
+</Callout>

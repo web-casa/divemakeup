@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "cloudflare-dashboard-dns-ssl-check",
+  "version": "1.0.3",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "36d76ab07f9d0666db18b175eee02341d8977e96c5a8935bc887b9185a37256e",
+      "size_bytes": 6398
+    }
+  ]
+}

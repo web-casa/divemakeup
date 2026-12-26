@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "blender-bevel-modifier-render",
+  "version": "1.0.1",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "cbac3ccd3c17827c090fb9e5d583b7d6149341667ca2888bbf0ce4e7419749b5",
+      "size_bytes": 5493
+    }
+  ]
+}

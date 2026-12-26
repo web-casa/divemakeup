@@ -1,0 +1,32 @@
+---
+title: SQLite WAL & Sandboxed Markdown VFS
+description: Single-writer pure-Go SQLite persistence, crash-recovery pause semantics, and principal-scoped virtual Markdown files.
+icon: database
+---
+
+Dive Makeup persists durable tasks, execution steps, and human-inspectable Markdown notes inside an authoritative **single-writer pure-Go SQLite WAL** database (`modernc.org/sqlite`), strictly fenced behind `cmd/dive-broker`.
+
+## Single-Writer SQLite Safety Guarantees
+
+- **Strict Package Fencing**: Only `cmd/dive-broker` links `internal/store` and `modernc.org/sqlite`. Neither `cmd/dive`, `cmd/dive-launcher`, `cmd/dive-runtime`, nor `cmd/dive-mcp` can touch the database directly.
+- **Durability Pragmas**: Enforces `WAL` journal mode, `synchronous=FULL`, `foreign_keys=ON`, and a runtime SQLite version guard (`>= 3.51.3`).
+- **Safe Crash Recovery Pause**: If the broker or host exits unexpectedly mid-task, unfinished write tasks are **never** auto-resumed unattended on next startup. They transition to a paused state with the recovery note: *"Paused automatically after unexpected exit; explicit user confirmation is required to resume"*.
+- **Bounded Voice Summaries**: Task step `spoken_summary` fields are safely truncated at valid UTF-8 boundaries to a strict **512-byte** ceiling.
+
+## Sandboxed Markdown VFS Namespace
+
+To give coding agents clean, auditable scratchpads without granting arbitrary filesystem access, `internal/store/vfs.go` enforces an explicit virtual path allowlist (rejecting `..`, backslashes, absolute paths, and null bytes):
+
+| Virtual Path | Clear Scope | Size Limit | Default `RoleMCP` / `RoleRuntime` Access |
+| :--- | :--- | :--- | :--- |
+| `task<ID>/notes.md` | `task_notes` | 256 KiB | Read & atomic CAS Patch **only if caller owns `task<ID>` and file owner matches** |
+| `notes.md` | `task_notes` | 256 KiB | Read allowed; write denied for `RoleMCP` by default |
+| `memory.md` | `permanent_memory` | 256 KiB | Read allowed; write **denied** without explicit user authorization |
+| `preferences.md` | `permanent_memory` | 256 KiB | Read allowed; write **denied** without explicit user authorization |
+| `shared/memory.md` | `shared_memory` | 256 KiB | Read allowed; write **denied** without explicit user authorization |
+
+## Principal ACLs & Optimistic Concurrency
+
+- **Immutable Ownership Binding**: When a principal creates `task_123`, `task_123/notes.md` binds both the task row's `owner_principal_id` and the VFS row's `owner_principal_id` to the server-verified principal. Another agent principal cannot read or overwrite another principal's task notes even if a task row were recreated.
+- **CAS Revision Checks**: `divemakeup_vfs_patch` supports `expected_rev` optimistic locking (`ErrVFSRevConflict`) and enforces unambiguous single-occurrence substring replacement (`ErrVFSPatchNoMatch`).
+- **Scoped User Cleanup (`ClearScope`)**: Users can transparently clear individual categories—`shared_memory`, `permanent_memory`, `task_notes`, `session_history`, or `logs`—without wiping unrelated state.

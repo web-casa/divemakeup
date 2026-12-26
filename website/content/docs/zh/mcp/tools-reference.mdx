@@ -1,0 +1,118 @@
+---
+title: MCP 工具参考（共 9 个工具）
+description: Dive Makeup MCP 服务端（divemakeup-mcp）全部 9 个标准工具的入参、出参与安全语义参考（v0.7.10 新增 divemakeup_observe）。
+icon: widget
+---
+
+Dive Makeup MCP 服务端（`divemakeup-mcp`，已更新至 `v0.7.12`）共暴露 **9 个工具**，全部经由认证本地 IPC 转发给 `SafetyBroker` 统一裁决。
+
+<Callout type="info" title="服务端权威裁决原则">
+  MCP `ToolAnnotations`（`ReadOnlyHint`、`DestructiveHint`、`IdempotentHint`）仅作为客户端交互提示。`SafetyBroker` 始终根据操作系统对等进程凭证盖章 `VerifiedPrincipal`，并在服务端强制执行风险评级、隔离审批与 VFS ACL。
+</Callout>
+
+## 会话与租约管理
+
+### `divemakeup_status`
+查询脱敏后的 `SafetyBroker` 会话状态、当前单调 `epoch`、物理接管监听健康度与当前写租约持有者。
+- **注解**：`ReadOnlyHint: true`、`OpenWorldHint: false`
+- **入参**：`{}`（空对象）
+
+### `divemakeup_acquire_lease`
+向 `SafetyBroker` 申请登录会话唯一的桌面写租约；连接断开时自动吊销。
+- **注解**：`ReadOnlyHint: false`、`DestructiveHint: false`
+- **入参**：
+
+| 字段 | 类型 | 必填 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `session_id` | `string` | 否 | 可选显式校验的当前 Broker 会话 ID |
+
+### `divemakeup_release_lease`
+主动释放桌面写租约，并立即作废所有挂起提议。
+- **注解**：`ReadOnlyHint: false`、`IdempotentHint: true`
+- **入参**：`{}`（空对象）
+
+---
+
+### `divemakeup_observe`（`v0.7.10`）
+采集最新桌面观察帧，并由 **`SafetyBroker` 权威签发单次 30 秒有效观察令牌**（`observation_id`），用于安全锚定后续动作，杜绝客户端伪造帧 ID。
+- **注解**：`ReadOnlyHint: true`、`OpenWorldHint: false`
+- **入参**：可选的目标/显示器筛选参数
+
+---
+
+## 受控桌面动作提议
+
+### `divemakeup_propose_action`
+向 `SafetyBroker` 提交一条带版本号的有界桌面动作提议。高风险动作会暂停等待 `cmd/dive-approval` 独立弹窗确认；返回结果**绝不包含 `ChallengeNonce`**。`v0.7.10` 支持可选内联 **`observe: true`**，在同一次调用中完成采集并签发单次 30 秒观察令牌。
+- **注解**：`ReadOnlyHint: false`、`DestructiveHint: true`、`OpenWorldHint: true`
+- **入参**：
+
+| 字段 | 类型 | 必填 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `action_id` | `string` | **是** | 全局唯一幂等动作 ID |
+| `session_id` | `string` | **是** | 来自 `divemakeup_status` 或 `divemakeup_acquire_lease` 的活动会话 ID |
+| `epoch` | `uint64` | **是** | 当前 `SafetyBroker` 单调 Epoch |
+| `observation_id` | `string` | **是**（或传 `observe: true`） | 来自 `divemakeup_observe` 的单次 30 秒观察令牌，用于锚定本次动作 |
+| `observe` | `bool` | 否 | `v0.7.10` 内联参数：由服务端即时采集并签发单次 30 秒 `observation_id` |
+| `kind` | `string` | **是** | 支持：`move`、`click`、`double_click`、`right_click`、`drag`、`scroll`、`text`、`press`、`hotkey`、`release`、`focus_window` |
+| `x`、`y` | `number` | 否 | 桌面逻辑坐标目标点 |
+| `end_x`、`end_y` | `number` | 否 | 拖拽终点坐标 |
+| `delta_x`、`delta_y` | `number` | 否 | 水平 / 垂直滚动增量 |
+| `text` | `string` | 否 | `kind="text"` 时要输入的 UTF-8 文本 |
+| `keys` | `string[]` | 否 | `kind="press"` 或 `kind="hotkey"` 的键名列表 |
+| `mouse_button` | `string` | 否 | `"left"`、`"right"` 或 `"middle"` |
+| `target_window_id` | `string` | 否 | 预期活动窗口 ID（用于防 TOCTOU 焦点漂移校验） |
+| `display_id` | `string` | 否 | 已授权显示器 ID |
+| `summary` | `string` | 否 | 展示在隔离审批窗中的简明人类可读摘要 |
+
+- **返回结构（`ProposeActionOutput`）**：
+
+```json
+{
+  "action_id": "act-001",
+  "epoch": 4,
+  "outcome": "verified",
+  "approval_required": false,
+  "challenge_id": "",
+  "reason": ""
+}
+```
+
+`outcome` 可能取值：`not_started`、`submitted`、`verified`、`rejected`、`failed`、`unknown`。
+
+---
+
+## 持久任务与沙盒 Markdown VFS
+
+### `divemakeup_task_list`
+列出归属于当前认证 MCP 主体的持久任务。
+- **注解**：`ReadOnlyHint: true`
+- **入参**：`limit`（`integer`，可选，默认 `50`，最大 `200`）
+
+### `divemakeup_task_create`
+创建归属于当前认证 MCP 主体的排队持久任务。
+- **注解**：`ReadOnlyHint: false`、`DestructiveHint: false`
+- **入参**：
+
+| 字段 | 类型 | 必填 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `id` | `string` | **是** | 唯一任务 ID（例如 `task_123`） |
+| `title` | `string` | **是** | 简短人类可读任务标题 |
+| `prompt` | `string` | **是** | 任务目标描述 |
+
+### `divemakeup_vfs_read`
+依据 `SafetyBroker` 主体 ACL 读取白名单内的沙盒 Markdown VFS 文档。
+- **注解**：`ReadOnlyHint: true`
+- **入参**：`path`（`string`，必填）——仅允许 `notes.md`、`memory.md`、`preferences.md`、`shared/memory.md` 或 `task<ID>/notes.md`。
+
+### `divemakeup_vfs_patch`
+对**归属当前主体**的任务笔记（`task<ID>/notes.md`）执行原子 CAS 补丁更新。默认拒绝修改永久记忆与共享记忆。
+- **注解**：`ReadOnlyHint: false`、`DestructiveHint: false`
+- **入参**：
+
+| 字段 | 类型 | 必填 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `path` | `string` | **是** | 归属当前主体的虚拟路径（例如 `task_123/notes.md`） |
+| `old_text` | `string` | 否 | 需精确唯一匹配的被替换子串；留空则向末尾追加 `new_text` |
+| `new_text` | `string` | **是** | 替换或追加的 UTF-8 Markdown 内容（单文件上限 256 KiB） |
+| `expected_rev` | `int64` | 否 | 乐观锁期望版本号（版本冲突时返回 CAS mismatch） |

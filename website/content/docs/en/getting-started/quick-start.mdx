@@ -1,0 +1,85 @@
+---
+title: Quick Start & 2+2 Onboarding
+description: Walk through the 4-step Glacier Ceramic onboarding, symmetric 2+2 Model Setup, Floating Island 260×44 + MiniOrb 44×44, 3 offline sandboxes, and --doctor/--eval.
+icon: rocket
+---
+
+You can experience Dive Makeup's native GPU transparent overlay, live vector annotations, and Replay timeline **without configuring any cloud API key or granting screen capture permissions**.
+
+## 1. The 4-Step Glacier Ceramic Onboarding (`v0.7.2+`)
+
+On first launch, Dive Makeup guides you through a calm, minimal 4-step **Glacier Ceramic** onboarding flow:
+
+1. **Welcome & Language**: Confirm your UI language (8 languages supported) and M1 Read-Only safety promise.
+2. **Screen & Optional Microphone Permissions**: Grant Screen Recording for live screen observation (optional if using offline sandboxes) and optional Microphone for Push-to-Talk.
+3. **Symmetric 2+2 Model Setup**: Pick how you want to power tutoring — **Multi-Model AI Platform**, **Connect Existing Subscription CLI** (Direct builds only), **Local LLM**, or **API Key** — with role-typed recommended model chips and custom model ID input.
+4. **Offline Sandbox Practice**: Run your first guided overlay session with zero cloud traffic or API keys.
+
+![Dive Makeup v0.7.12 Symmetric 2+2 Model Setup](/screenshots/en/onboarding-models.png)
+
+## 2. Floating Island (260×44), MiniOrb (44×44) & IslandSheet
+
+Once onboarding finishes, your desktop stays uncluttered:
+- **Floating Island (`260×44`)**: Compact pill showing live session state, Push-to-Talk, and immediate Stop.
+- **MiniOrb (`44×44`)**: Collapse the island into a freely draggable 44×44 orb anywhere on your authorized display.
+- **IslandSheet**: Tap to expand quick settings (display scope, Private Mode, skills shortcut, Control Center) without losing context.
+
+## 3. Launch via CLI & Offline Sandboxes
+
+<Steps>
+  <Step>
+    ### Start via `dive-launcher`
+    Run `dive-launcher` (or open `DiveMakeup.app` / Start Menu `Dive Makeup`). On first run, Dive Makeup defaults to the `mock` offline provider and `M1 Read-Only` mode:
+
+    ```bash
+    ./bin/dive-launcher --lang en
+    ```
+  </Step>
+  <Step>
+    ### Launch directly into an Offline Sandbox
+    Use `--sandbox` to open one of the three built-in clean-room practice workspaces with zero network traffic:
+
+    ```bash
+    # 1. Coffee Workshop Flyer visual annotation
+    ./bin/dive-launcher --lang en --provider mock --sandbox flyer_annotate
+
+    # 2. Podcast Desk Control Panel element discovery
+    ./bin/dive-launcher --lang en --provider mock --sandbox guide_finder
+
+    # 3. Travel Expense Form read-only audit
+    ./bin/dive-launcher --lang en --provider mock --sandbox mock_form
+    ```
+  </Step>
+  <Step>
+    ### Verify Local Health (`--doctor` & `Check my computer`)
+    In the UI, open **`Check my computer`** for 5-row green-light self-diagnostics (Screen Capture, Display Topology, Window Focus & Accessibility, Pointer/Keyboard & Takeover Monitor, Microphone & Speech). From the CLI, run the zero-network diagnostic tool to inspect sibling binaries, permissions, OS credential store availability, and privacy exclusion health (`--doctor` never makes network requests and never prints secrets):
+
+    ```bash
+    ./bin/dive-launcher --doctor
+    ```
+  </Step>
+  <Step>
+    ### Run the Deterministic Offline Eval (`--eval`)
+    Verify all 3 offline sandboxes, the streaming DSL parser, and L0 local Decision Engine rules deterministically:
+
+    ```bash
+    ./bin/dive-launcher --eval
+    ```
+  </Step>
+</Steps>
+
+## The Three Built-In Offline Sandboxes (`8 Locales`, `v0.7.12`)
+
+| Sandbox ID | Title | What It Verifies |
+| :--- | :--- | :--- |
+| `flyer_annotate` | Community Coffee Workshop Flyer | Multi-target geometric annotation alignment and visual callouts |
+| `guide_finder` | Control Panel Guide Finder | Dense console element discovery (`INPUT GAIN +0DB`, `NOISE GATE -42DB`, `EXPORT MASTER WAV`) |
+| `mock_form` | Expense Form Audit | Read-only anomaly highlighting (`CURRENCY: USX`, `TOTAL: -420.00`, `RECEIPT: MISSING`) with zero OS writes |
+
+## Ready for Live BYOK Models or CLI Bridges?
+
+Once you have verified local overlays and permissions:
+1. Open **Control Center → Models & Keys** from the Floating Island / `IslandSheet` or system tray.
+2. Choose a cloud provider (`Qwen3.8-Omni-Flash-Realtime`, `Gemini 4 Live`, OpenAI, Doubao, etc.) or save keys once inside the **10-platform OS Keychain Key Vault**.
+3. On Direct builds, you can also enable a verified read-only [CLI Subscription Bridge](/docs/guides/cli-subscription-bridges) without pasting an API key.
+4. Review the [Configuration & Credential Store](/docs/getting-started/configuration) guide for full schema details.

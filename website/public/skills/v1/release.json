@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "key_id": "dive-skills-2026-v1",
+  "release_seq": 4,
+  "generated_at_utc": "2026-12-22T07:15:00Z",
+  "expires_at_utc": "2027-03-22T07:15:00Z",
+  "index_path": "v1/index.json",
+  "index_sha256": "b1d0fb9c9f2dc24b30aa449f661cacdec9071a12756cd0980c9aed4177670692",
+  "index_size_bytes": 11931,
+  "revoked_path": "v1/revoked.json",
+  "revoked_sha256": "7b8970612426ff1caefc85c6faf4092933e9d137c6cd301f5dac16a5c796cd66",
+  "revoked_size_bytes": 72
+}

@@ -1,0 +1,108 @@
+---
+title: 配置与 OS 凭据管理
+description: 零密钥落盘的 config.json Schema v1 字段说明、10 平台统一 OS 密钥库、CLI 桥接与本地回环端口配置。
+icon: settings
+---
+
+Dive Makeup 严格分离非敏感应用配置（`config.json`）与云端 API 密钥。配置文件采用 `0600` 权限原子写入，并自带损坏恢复与完整字段校验。
+
+## 严格的密钥卫生准则
+
+<Callout type="warn" title="内联密钥将被 fail-closed 拒绝">
+  切勿将 API Key 写入 `config.json`。Dive Makeup 强制执行 `ErrInlineSecretForbidden`，若配置文件中出现任何明文密钥、Token 或 API Key 字段将直接拒绝加载。
+</Callout>
+
+所有模型提供商凭据均严格存储在操作系统原生凭据库中，使用稳定的跨版本服务标识：
+
+```text
+com.webcasa.divemakeup
+```
+
+- **macOS**：存储于 **macOS Keychain（钥匙串）**。
+- **Windows**：存储于 **Windows Credential Manager（凭据管理器）**（遵循跨平台 2,560 字节单密钥长度上限）。
+- **Linux**：存储于 **Secret Service**（GNOME Keyring / KWallet）。
+- **10 平台统一密钥库**：覆盖 **BigModel（智谱）**、**ModelScope（魔搭）**、**Vercel AI Gateway**、**AMD Lemonade**、**Apple oMLX** 及主流云端服务商，一次保存跨角色安全复用。
+- **内存与日志隔离**：运行时适配器仅获得只读 `SecretReader` 接口；所有日志、错误堆栈、脱敏诊断报告与 `--doctor` 输出均执行密钥脱敏及无正则全串主目录路径脱敏（`RedactUserHomePath`）。
+
+![Dive Makeup 10 平台系统钥匙串统一密钥库](/screenshots/zh/control-center-grounding.png)
+
+## `config.json` 完整 Schema（v1）
+
+可通过 `./bin/dive-launcher --config /path/to/config.json` 指定自定义配置文件路径。默认安全配置如下：
+
+```json
+{
+  "schema_version": 1,
+  "provider": {
+    "active": "mock",
+    "qwen_region": "cn",
+    "qwen_model": "qwen3.8-omni-flash-realtime",
+    "workspace_id": "",
+    "gemini_model": "gemini-4-live"
+  },
+  "share": {
+    "default_share_mode": 1,
+    "authorized_display_ids": null,
+    "include_secondary_tile": false
+  },
+  "audio": {
+    "mic_enabled": true,
+    "hands_free_enabled": false,
+    "output_route": "unknown",
+    "max_toggle_ptt_duration_sec": 45,
+    "chime_enabled": true
+  },
+  "privacy": {
+    "protect_terminals": true,
+    "extra_blocked_keywords": [],
+    "max_jpeg_bytes": 196608
+  },
+  "budget": {
+    "max_session_minutes": 60,
+    "soft_cost_warning_usd": 1.0,
+    "hard_cost_limit_usd": 5.0
+  },
+  "ui": {
+    "language": "zh",
+    "reduce_motion": false,
+    "onboarding_completed": false,
+    "pending_tcc_restart": false
+  }
+}
+```
+
+## 字段与校验规则参考
+
+### `provider`（模型驱动）
+| 字段 | 允许取值 | 说明 |
+| :--- | :--- | :--- |
+| `active` | `"mock"`、`"qwen"`、`"gemini"`、`"openai"`、`"doubao"`、`"custom"` | 默认使用本地离线 `"mock"`。 |
+| `qwen_region` | `"cn"`、`"intl"`、`"us"` | `qwen3.8-omni-flash-realtime` 已验证支持 `"cn"` 与 `"intl"` 业务空间端点。 |
+| `qwen_model` | 字符串（≤ 128 字符） | 默认 `"qwen3.8-omni-flash-realtime"`。 |
+| `workspace_id` | 合法 DNS 标签 | 使用 Qwen 3.8 业务空间专属域名（`{workspace_id}.cn-beijing.maas.aliyuncs.com` 或 `.ap-southeast-1.maas.aliyuncs.com`）时必填。 |
+| `gemini_model` | 字符串（≤ 128 字符） | 默认 `"gemini-4-live"`。 |
+| `doubao_model` | 字符串（≤ 128 字符） | 默认 `"1.3.0.0"`（`Doubao-Seed-Realtime-1.0` JSON V3；使用独立 `SecretKeyDoubaoAPIKey`）。 |
+| `custom_protocol` | `"openai"`、`"openai_responses"`、`"anthropic"` | `"openai_responses"` 调用 `/v1/responses` 且每次请求强制携带 `"store": false`。 |
+
+### `planner` 与 `local_llm`（`v0.7.2+` 新增字段）
+| 字段 | 允许取值 | 说明 |
+| :--- | :--- | :--- |
+| `Planner.CLIBridge` | 已通过只读验证的 Tier-1 / Tier-2 桥接 ID | 仅官网 Direct 构建可用（商店版自动隐藏/禁用）。**绝不**持久化未验证桥接。详见 [CLI 订阅桥接指南](/zh/docs/guides/cli-subscription-bridges)。 |
+| `Planner.CLIBridgeModel` | 字符串 | 可选自定义模型 ID 覆盖项，用于适配不同订阅档位下的模型名称。 |
+| `LocalLLM.OllamaBaseURL` | 本机回环 `http://127.0.0.1:<port>` | 当 Ollama 运行在非默认端口时覆盖默认地址（`http://127.0.0.1:11434`）。 |
+| `LocalLLM.LMStudioBaseURL` | 本机回环 `http://127.0.0.1:<port>` | 当 LM Studio 运行在非默认端口时覆盖默认地址（`http://127.0.0.1:1234`）。 |
+
+### `share`（显示器共享策略）
+- **`default_share_mode`**：零值 `ShareDisabled`（`0`）默认安全关闭；启动默认策略为 `SharePinnedDisplay`（`1`，锁定会话开始时的当前活动显示器），另支持 `ShareFollowActive`（`2`）与 `ShareExplicitDisplays`（`3`）。M1 明确拒绝 `ShareSingleWindow`，绝不静默降级为全屏上传。
+- **`authorized_display_ids`**：最多 32 个授权显示器 ID；空数组 `[]` 表示用户已显式撤销全部授权（fail-closed 停止采集）。
+- **`include_secondary_tile`**：是否允许拼入已授权副屏缩略图；未授权显示器在编码前被物理裁剪。
+
+### `audio`、`privacy`、`budget` 与 `ui`
+- **`audio.max_toggle_ptt_duration_sec`**：范围 `5`–`120` 秒（默认 `45` 秒）。超时后严格**中止**本次录音，绝不误发计费轮次。
+- **`audio.output_route`**：`"unknown"`、`"speaker"` 或 `"headphones"`（用于免提模式下纯 Go `EchoGate` 回声门控强度调节）。
+- **`audio.pre_roll_millis` / `audio.enable_experimental_echo_filter` / `audio.turn_style` / `audio.enable_fast_turn_judge`**（Voice UX）：配置预录唤醒缓冲（`0–1000 ms`，默认 `400 ms`）、可选纯 Go 相关回声滤除、语义停顿风格（`"tutor_patient"`、`"balanced"`、`"concise_fast"`）与凭据隔离的快速 TurnJudge。
+- **`privacy.protect_terminals`**：默认 `true`，自动保护主流终端应用（可按需手动放开）。
+- **`privacy.extra_blocked_keywords`**：最多 64 个自定义屏蔽窗口关键词（单个 ≤ 64 字符）。
+- **`privacy.max_jpeg_bytes`**：单帧出站 JPEG 字节上限，范围 `24 KiB`–`2 MiB`（默认 `192 KiB`，稳妥满足 Qwen3.8 的 256 KiB Base64 帧上限）。
+- **`budget`**：`max_session_minutes`（`1`–`480` 分钟）、`idle_sleep_seconds`（Tier-1 静默休眠，默认 `180` 秒）、`idle_timeout_minutes`（Tier-2 自动硬断开，默认 `15` 分钟）、`soft_cost_warning_usd` 与 `hard_cost_limit_usd`（软告警不超过硬上限）。
+- **`ui.language`**：`"system"`、`"zh"`、`"en"`、`"zh-TW"`、`"ja"`、`"de"`、`"ko"`、`"es"` 或 `"fr"`。

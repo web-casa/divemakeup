@@ -1,0 +1,8 @@
+{
+  "title": "MCP 与开放生态",
+  "pages": [
+    "setup",
+    "tools-reference",
+    "sandboxed-vfs"
+  ]
+}

@@ -1,13 +1,13 @@
 GO ?= $(shell if [ -x "$$HOME/.local/go1.27.5/bin/go" ]; then echo "$$HOME/.local/go1.27.5/bin/go"; else command -v go 2>/dev/null || echo go; fi)
 VERSION ?= 0.2.0
 
-.PHONY: gates test race vet fuzz bench visual-offline build-all icons package-macos package-windows package-linux package-thin package-bundled tidy fmt
+.PHONY: gates test race vet fuzz bench visual-offline build-all icons package-macos package-windows package-linux package-thin package-bundled tidy fmt website-install website-check website-build
 
 tidy:
 	GOTOOLCHAIN=local $(GO) mod tidy
 
 fmt:
-	"$$(GOTOOLCHAIN=local "$(GO)" env GOROOT)/bin/gofmt" -w .
+	find . \( -name '.?*' -o -name '_*' -o -path ./website \) -prune -o -type f -name '*.go' -print0 | xargs -0 "$$(GOTOOLCHAIN=local "$(GO)" env GOROOT)/bin/gofmt" -w
 
 gates:
 	GO_BIN="$(GO)" ./scripts/check_gates.sh
@@ -76,3 +76,12 @@ package-bundled:
 	GO_BIN="$(GO)" VERSION="$(VERSION)" BUNDLE_MODE=bundled LOCAL_LLM_DIR="$${LOCAL_LLM_ROOT:-dist}/local-llm-windows-arm64" ARCH=arm64 ./scripts/package_windows.sh
 	GO_BIN="$(GO)" VERSION="$(VERSION)" BUNDLE_MODE=bundled LOCAL_LLM_DIR="$${LOCAL_LLM_ROOT:-dist}/local-llm-linux-amd64" ARCH=amd64 ./scripts/package_linux.sh
 	GO_BIN="$(GO)" VERSION="$(VERSION)" BUNDLE_MODE=bundled LOCAL_LLM_DIR="$${LOCAL_LLM_ROOT:-dist}/local-llm-linux-arm64" ARCH=arm64 ./scripts/package_linux.sh
+
+website-install:
+	cd website && pnpm install --frozen-lockfile
+
+website-check:
+	cd website && pnpm types:check
+
+website-build:
+	cd website && pnpm build

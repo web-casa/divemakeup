@@ -1,0 +1,49 @@
+---
+title: 隐私硬下限与自画面排除
+description: 8 语言 UAC 与系统锚定 Polkit 隐私硬下限、无正则全串 RedactUserHomePath 路径脱敏、密码管理器自动停采与 Apache-2.0 开源协议。
+icon: shield
+---
+
+Dive Makeup 将桌面隐私作为**不可绕过的 fail-closed 安全不变量**，而非可随意关闭的弱提示。只要敏感上下文进入前台，出站画面采集与音频发送会立即自动中止。
+
+## 系统级自画面排除（零自污染）
+
+若桌面 AI 采集到了自身悬浮条或画出的标注圆圈，极易产生“看见自己画的圈”的反馈死循环。Dive Makeup 通过三层防线杜绝自污染：
+
+1. **操作系统原生内容保护**：所有 Dive Makeup 窗口（`LiveBar`、`Overlay`、`QuickInput`、`Settings`、`Onboarding` 及独立审批窗 `cmd/dive-approval`）均强制启用 `SetContentProtection(true)`：
+   - **macOS**：通过 `ScreenCaptureKit` 的 `SCContentFilter` 精确按 `WindowID` 排除。
+   - **Windows 10 (2004+) / 11**：在 `v0.7.2` 中于探针前即启用 `WDA_EXCLUDEFROMCAPTURE`（`0x11`），配合真透明悬浮窗合成与 AB-BA 死锁消除。
+2. **区域遮蔽兜底**：在走回退采集路径时，通过 `OwnWindowRegions` 对自身窗口矩形区域做像素级遮蔽后再编码发送。
+3. **自动自污染检测**：内置帧巡检机制持续校验画面中是否意外泄露自身 UI。正式发布版本**不暴露任何**关闭自画面排除或遮蔽的开关。
+
+## 不可关闭的隐私硬下限
+
+`internal/privacy/categories.go` 定义了四层敏感窗口分类规则，且遥测与界面横幅中**仅输出固定脱敏 `ReasonCode`**，绝不记录原始窗口标题或应用路径：
+
+| 级别 | 类别 | 是否硬下限 | 典型触发场景 |
+| :--- | :--- | :--- | :--- |
+| **1. 安全输入 / 系统标记** | `system_auth_lock` / `password_manager` | **是（不可关闭）** | 系统 `SecureInput` 激活、OS 标记的敏感应用窗口 |
+| **2. 密码管理器** | `password_manager` | **是（不可关闭）** | 1Password、Bitwarden、KeePass / KeePassXC、LastPass、Dashlane、NordPass、Proton Pass、Enpass、Apple 密码、钥匙串访问 |
+| **3. 系统认证 / 锁屏 / UAC / Polkit** | `system_auth_lock` | **是（不可关闭）** | `SecurityAgent`、`LocalAuthentication`、`loginwindow`、`ScreenSaverEngine`、8 语言 Windows UAC（`consent.exe`、`UserAccountControl`）、`LogonUI`、`LockApp`、`CredentialUI` 及系统锚定 Linux Polkit 提权弹窗 |
+| **4. 终端与自定义关键词** | `terminal` / `custom_keyword` | 可配置（默认开启） | Terminal.app、iTerm2、Warp、WezTerm、Ghostty、Kitty、Alacritty、Windows Terminal、PowerShell、`cmd.exe`，以及最多 64 个自定义 `extra_blocked_keywords` |
+
+![Dive Makeup v0.7.12 隐私与预算护栏](/screenshots/zh/control-center-privacy.png)
+
+## 无正则主目录路径脱敏（`RedactUserHomePath`）、代理加固与 Apache-2.0 开源协议
+
+自 `v0.7.1` 引入（并在 `v0.7.12` 延续），日志与诊断导出全面采用无正则全串匹配的 `RedactUserHomePath`，杜绝正则回溯开销与跨平台主目录路径残余泄露。`v0.7.3` 进一步强化了代理与安全边界加固，`v0.7.4` 确保 M1.5 动作视觉反馈在透明覆盖层上保持零明文输出，`v0.7.5` 打通 `dive-runtime -stdin-bootstrap` 与持久化 `MsgActionResult` 审批续跑链路，`v0.7.6` 在官网 Direct 默认 AI 自动操作模式下持续保持不可绕过的 `SafetyBroker` 硬下限（MAS 严格只读），执行模式自动截图仅在回环地址或带 `<provider>:screen` 授权时启用（尊重 `ax_only`），一键模式切换绝不静默放宽 `strict`/`standard` 级别，并修复 `--mcp-stdio` 的 Windows `AF_UNIX` reparse-point DACL 问题（Fixes #16）及加固执行/配置恢复，`v0.7.8` 则进一步增加 macOS ScreenCaptureKit `excludingApplications` 应用级自排除、通用 OpenRouter 上游同意告知、`<30ms` 本地 8 语种语音急停与 Linux `evdev` 物理接管守卫，`v0.7.9` 新增 **4 档操作安全模式**（含面向虚拟机的 `全开放 Full Auto` 档位与防按键注入物理指针确认门禁，同时保留 `<15ms` `Esc` / `[■ 停止]` / 语音 `"停"` 急停与锁屏 fail-closed 保护；零打扰 `AI 自动`；悬浮条设置首屏与独立 `dive-approval` 内联一键切换器）、**60fps 鼠标跟随 AI 光标伴侣**（空闲 `0%` 负载）、**Windows 11 MSIX 与多实例 `--mcp-stdio` 池加固**（`Wcifs` 虚拟化 `%LOCALAPPDATA%\Temp` 无句柄 `FindFirstFile` 重解析标签校验、每会话隔离 SQLite/`InputLedger` 目录 + `--data-dir`/`DIVE_DATA_DIR` 与 1000Hz 钩子队列韧性；`#16`）、OpenCode Go 匿名每会话 `x-opencode-session` 路由头（`#17`）及 macOS 审批窗 RPC 前即时关闭与焦点恢复、`240x108` RGB 像素补丁验证（90ms 沉降）和仅限弹窗内的触控板微拖拽排除（`#18`），`v0.7.10` 新增 **`仅限当前窗口` 范围锁**（通过悬浮设置或 `/仅限当前窗口` 拦截跨应用与切窗热键）、**`检查我的电脑` 5 行绿灯自检**、**9 线方向滚动像素校验与 120ms 防旧帧守卫**、**分块输入物理按键接管**（每 16 UTF-16 单元检测，配合保守 `DispatchedRunes` + `ProgressUnconfirmed` 防重放保护）、**Windows `GetWindowBand` UAC/高带让位**、面向轻量离线 `SenseVoice-Small int8`（约 166 MB）的 **256-bit Bearer 鉴权回环 `/v1/audio/transcriptions`**，以及 MCP `divemakeup_observe` 权威 `SafetyBroker` 单次 30 秒观察令牌，`v0.7.11` 在 Planner 别名回退中继续对原始目标执行 `ValidateOpenURLTarget`/`ValidateOpenAppTarget` 校验、将 `"desktop"` 唤醒路由严格限定在非指针动作（指针动作保持 fail-closed）、`ErrObservationChanged` 重试遇 `ErrCaptureBlockedSensitive` 立即短路、macOS 锁定模式 `LDMGlobalEnabled` 检测保持只读，并将百炼/千问密钥兜底严格限定官方 DashScope 域名。项目全部发布版本统一采用 **Apache License 2.0（`Apache-2.0`，OSI 认证开源）**。
+
+<Callout type="info" title="唯一官方网站声明">
+  Dive Makeup 唯一官方网站为 **[https://dive.makeup](https://dive.makeup)**（源码与发行版位于 [github.com/web-casa/divemakeup](https://github.com/web-casa/divemakeup)）。非官方域名如 `divemakeup.cn` 和 `divemakeup.com` 均与 Dive Makeup 无关。
+</Callout>
+
+<Callout type="info" title="诚实的隐私边界声明">
+  M1 阶段严格执行应用/窗口类拦截、`SecureInput` 与安全桌面自动暂停、后台敏感窗口遮蔽、OS 凭据库隔离及日志脱敏。对任意文档内明文做实时 OCR 扫描不属于 M1 范围，请避免在已授权共享的显示器上打开明文密钥文档。
+</Callout>
+
+## 显式显示器授权策略
+
+- `ShareMode` 零值为 `ShareDisabled`（默认关闭）。
+- 默认会话策略为 `SharePinnedDisplay`（锁定启动时的活动主屏）。
+- 未经授权的副屏在 JPEG 编码前被物理裁剪。
+- 当最后一个已授权显示器断开或被取消勾选时，采集会话立即 fail-closed 停止。

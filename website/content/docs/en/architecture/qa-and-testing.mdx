@@ -1,0 +1,58 @@
+---
+title: CI Safety Gates, Fuzzing & Real-OS E2E
+description: How Dive Makeup enforces compile-time AST gates, runs 6-package Go fuzzing, benchmarks critical paths, and verifies real Windows/macOS desktops.
+icon: bug
+---
+
+Dive Makeup combines static compiler/AST gates, Go native fuzzing, micro-benchmarks, anti-omission visual test manifests, and real-OS desktop E2E harnesses.
+
+## 1. Automated CI Security & Build Gates (`check_gates.sh`)
+
+Run the full verification suite locally with:
+
+```bash
+./scripts/check_gates.sh
+# or via Makefile:
+make gates
+```
+
+This verifies:
+- **Gate 1 (Zero-MyGo Core)**: Ensures pure-Go core packages and headless binaries never import `github.com/egoist/mygo`.
+- **Gate 2 (ADR-0002 / 0004 Allowlists)**: Verifies `cmd/dive` across all 4 targets (`darwin/arm64`, `darwin/amd64`, `windows/amd64`, `windows/arm64`) never transitively imports broker, executor, takeover, store, or SQLite packages.
+- **AST Gates 2b–2e & `uiclient-readonly`**: Static Go AST inspection (`scripts/check_readonly_ast.go`) auditing FFI imports, pure-core purity, narrow read-only `uiclient` message types, and zero-broker guarantees in `dive-launcher`, `dive-runtime`, and `dive-mcp`.
+- **Gate 3 (`cmd/dive-approval`)**: Confirms isolated approval binary links zero DSL, UI, `uiclient`, launcher, broker, executor, or store code.
+- **Dual-Track Test Suite**: Full `CGO_ENABLED=0` cross-compilation of all 7 binaries × 4 targets, unit tests, `CGO_ENABLED=1 go test -race ./...`, and `go vet ./...`.
+
+## 2. Go Native Fuzzing & Micro-Benchmarks
+
+Dive Makeup fuzz-tests **7 targets across 6 critical packages** (`dsl`, `ipc`, `domain`, `privacy`, `realtime/qwen`, `realtime/gemini`, and `store`):
+
+```bash
+# Run Go native fuzzing across all 7 fuzz targets
+make fuzz FUZZ_TIME=10s
+
+# Run micro-benchmarks (DSL parser, HMAC IPC framing, coordinate transforms, 1080p self-pollution scans)
+make bench
+```
+
+## 3. Anti-Omission Offline Visual Suite
+
+Run the deterministic offline visual regression suite with fail-closed manifest verification (`78/78` expected cases counted—no silent skips allowed):
+
+```bash
+make visual-offline
+```
+
+## 4. Phase 2 Real-OS Desktop E2E (`qa/`)
+
+Shipped packages are verified on real Windows 11 and macOS 14+ desktops:
+
+| Harness | Case ID | Target OS | What It Validates |
+| :--- | :--- | :--- | :--- |
+| `qa/win_e2e/run_win11_e2e.py` | `TC-P01` | Windows 11 x64 | `pywinauto` UIA, Win32 `WDA_EXCLUDEFROMCAPTURE` audit, real click-through backdrop, broker force-kill + `dive-supervisor` recovery, RSS/Handle soak |
+| `qa/macos_e2e/run_macos_e2e.sh` | `TC-P02` | macOS 14+ | `codesign`, Swift `CGWindow` + `AXUIElement`, Terminal/Finder privacy adversarial checks, `SIGTERM` latency, `dive-supervisor` recovery, Metal screenshot |
+| `qa/midscene/explore_divemakeup.mjs` | `TC-P03` | Windows 11 / macOS | `@midscene/computer` independent vision-model black-box UX exploration |
+
+<Callout type="info" title="Release Protection Guard">
+  Black-box vision testing runs strictly against an ephemeral `-tags qa_visible_for_blackbox` binary kept in a temporary directory. Both `scripts/check_gates.sh` and all packaging scripts fail closed if `qa_visible_for_blackbox` ever enters a release build.
+</Callout>

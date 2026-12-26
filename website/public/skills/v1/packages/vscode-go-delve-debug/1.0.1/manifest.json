@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "vscode-go-delve-debug",
+  "version": "1.0.1",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "f0b77da25e72c07a7f8c944b0f48aa48f52aec5374bf7ab7f3a92ba4da5d925c",
+      "size_bytes": 5136
+    }
+  ]
+}

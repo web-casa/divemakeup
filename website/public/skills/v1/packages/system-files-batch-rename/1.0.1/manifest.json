@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "system-files-batch-rename",
+  "version": "1.0.1",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "291a330b77072ed2f634e06ec4b5bc56e33215bb7143242eeb4b9f2b6bfd76c1",
+      "size_bytes": 6168
+    }
+  ]
+}

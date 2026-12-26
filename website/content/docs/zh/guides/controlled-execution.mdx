@@ -1,0 +1,70 @@
+---
+title: M1.5 受控执行与物理接管
+description: 460×280 安全角独立审批窗（MsgApprovalWindowBounds）、付费/加急风险下限、局部画面防连点护栏与 InputLedger 崩溃恢复。
+icon: keyhole
+---
+
+当您明确希望 Dive Makeup（或通过 MCP 接入的外部 Coding Agent）帮您执行鼠标点击、拖拽、滚动、文字输入或快捷键时，**M1.5 受控执行平面** 会在丝毫不削弱 `cmd/dive` 只读编译边界的前提下按需激活。
+
+## 模式默认值与 4 档操作安全（`v0.7.9`）
+
+受控执行进程组（`dive-broker`、`dive-approval`、`dive-supervisor`）与 `cmd/dive` 保持严格隔离：
+- **4 档操作安全（`全开放 | AI 自动 | 逐项询问 | 只读`）（`v0.7.9`）**：
+  - **`全开放`（`full_auto`）— 虚拟机与沙盒专属**：终端命令、安装、删除、跨应用操作及未遮蔽虚拟机密码/管理员弹窗 100% 零审批直通；配备防按键注入的物理指针确认门禁，同时保留 `<15ms` `Esc` / `[■ 停止]` / 语音 `"停"` 急停与系统锁屏 fail-closed 保护。
+  - **零打扰 `AI 自动`（`relaxed_safe`）— Direct 构建默认档位**：打开日常桌面应用与浏览器（`open_app "Safari"`、`Notes`、`VS Code`）、切换窗口（`Cmd+Tab` / `FocusWindow`）、关闭标签页（`Cmd+W`）与跨应用点击在网页污染会话下同样零弹窗执行，仅针对真实终端、支付、破坏性删除、密码管理器或退出整个应用弹窗。**Mac App Store** 商店版保持严格 **M1 只读**。
+  - **内联一键切换器**：可在 **悬浮条设置首屏** 与 **独立 `dive-approval` 审批窗内部** 一键切换 4 档模式（完整支持 8 语种实时响应），亦可经由 LiveBar、QuickInput 与控制中心切换。`cmd/dive` 仅向 `dive-launcher` 发送 `RequestEnableExecution(consentAck)`，由 `dive-launcher` 通过私密匿名 `stdin` 管道将启动密钥注入 `dive-broker` 与 `dive-runtime -stdin-bootstrap`（磁盘零启动票据文件），并支持 `MsgActionResult` 持久化审批续跑与厂商 Chat/VL 回退。
+- **Opensky / Freefall 60fps 鼠标跟随 AI 光标伴侣（`v0.7.9`）**：覆盖 macOS、Windows 与 Linux 的开箱即用伴侣——AI 思考或执行期间，发光箭头 + 2D FluidCursor 彗尾飘带 + 实时状态胶囊（`思考中...` / `点击` / `输入` / `✓`）追踪鼠标并平滑滑向目标控件（含零光标 macOS `AXPress` 直点），配合 `28ms` 快速视觉轮询，空闲时完全隐藏（`0%` 空闲负载）。
+- **自动截图与 macOS 授权提示（`v0.7.6`）**：执行模式在回环地址或具备明确 `<provider>:screen` 授权时支持自动截图（始终尊重 `ax_only`）；macOS 提供辅助功能与输入监控一键授权提示并支持即时重试。
+- **CLI / MCP 模式、Windows 11 MSIX 与连接池加固（`v0.7.9`，`#16`）**：启动 `--mcp-stdio` 时必须显式追加 `--accept-execution-consent`，否则 fail-closed 立即退出。`v0.7.9` 引入无句柄 Win32 `FindFirstFile` 重解析标签校验 MSIX `Wcifs` 虚拟化 `%LOCALAPPDATA%\Temp` 下的 `AF_UNIX` 套接字、自动每会话隔离 SQLite / `InputLedger` 状态目录（支持 `--data-dir` / `DIVE_DATA_DIR`）以杜绝并发 MCP 连接池与 GUI 锁冲突，并强化 1000Hz Windows 鼠标钩子队列抗压能力。
+- **`仅限当前窗口`（`One window only`）范围锁与 `检查我的电脑` 5 行自检（`v0.7.10`）**：通过悬浮设置首屏或 `/仅限当前窗口`（`/use this window`）锁定单窗口操作边界（拦截跨应用拉起与切窗热键）。`检查我的电脑` 面板提供 5 行绿灯自检（屏幕采集、显示器拓扑、窗口焦点与辅助功能、键鼠与接管监听、麦克风与语音）。
+- **9 线方向滚动像素校验与 120ms 防旧帧守卫（`v0.7.10`）**：在 Retina 与旋转屏上校验真实滚动方向与像素位移，精准捕获反向滚动、页面边界零位移与光标闪烁误报。
+- **分块输入物理按键接管与 Windows `GetWindowBand` UAC 让位（`v0.7.10`）**：每 16 个 UTF-16 单元检测一次物理按键接管，配合保守的 `DispatchedRunes` + `ProgressUnconfirmed` 防重放保护；在 Windows 上通过 `GetWindowBand` 自动对 UAC / 高带窗口让位。
+
+- **浏览器与 macOS 规划器可靠性（`v0.7.11`，`#18`）**：
+  - **共享 HTTP + CLI Bridge 字段别名归一化与原子微批**：当 `text` 为空时从字符串 `url`/`href`/`app`/`app_name`/`target`/`value` 回退并严格执行原始 `ValidateOpenURLTarget` / `ValidateOpenAppTarget` 校验；在接触 `SafetyBroker` 前完成整批原子预校验，支持最多 2 次零额外截图内联修正重试。
+  - **非持锁 `ErrObservationChanged` 有界重试**：`Observer` 释放 `capMu` 后按 `60ms -> 110ms -> 160ms` 退避重试瞬态变化（遇 `ErrCaptureBlockedSensitive` 立即 fail-closed 短路），并修复 `coldRetryUsed` 消耗顺序。
+  - **macOS 台前调度与锁定模式加固**：过滤 `WindowManager`/`Dock` 系统壳层并支持最小权限 `"desktop"` 唤醒路由（仅放行非指针的 `ActionOpenApp`/`ActionOpenURL`/启动热键，指针动作保持 fail-closed）与连续两次 `WindowID` + `Bounds`（`±1pt`）沉降验证；锁定模式下单次 `AXFrontmost` 置顶回退并在 **检查我的电脑** 第 3 行展示只读 `LDMGlobalEnabled` 诊断。
+  - **`220ms` 轻点击异步复采样熔断**：非 L3 普通点击首次无变化时等待 `220ms` 复采一帧，单次软无变化续行（`OutcomeSubmittedUnverifiedContinued`）并注入防重复点击坐标提示；连续第二步仍无变化即触发 `RunPausedUnchangedScreen` 熔断暂停。
+
+## 460×280 安全角独立交互审批窗（`cmd/dive-approval`）
+
+凡被判定为高风险（`RiskL3HighRisk`、涉及付费/加急确认或任何 fail-closed 升级）的动作提议，都会在 `SafetyBroker` 中暂停，并签发包含一次性 `ChallengeNonce` 的 **`ApprovalChallenge`**：
+
+![Dive Makeup v0.7.12 460×280 安全角独立审批窗](/screenshots/zh/isolated-approval.png)
+
+- **Broker 同步安全角坐标（`MsgApprovalWindowBounds`）**：自 `v0.7.1` 引入并在 `v0.7.12` 延续，`cmd/dive-approval` 固定以 `460×280` 紧凑布局停靠在显示器安全角落，并通过 `MsgApprovalWindowBounds` 将窗口真实矩形同步至 `SafetyBroker`，杜绝遮挡与误点风险。
+- **macOS 审批后焦点恢复、像素补丁容差与触控板防误触加固（`v0.7.9`，`#18`）**：在焦点恢复 RPC 前立即关闭 `dive-approval` 审批窗；审批后 `TargetRevision` 焦点回弹容错（仍严格保留窗口实例与边界校验）；`240x108` RGB 像素补丁验证避免标题栏 1-LSB SHA-256 着色误抢占（附带 90ms 审批后重绘沉降）；以及仅限审批弹窗内部生效的触控板微拖拽排除。
+- **M1.5 零明文视觉反馈（`v0.7.4`）**：受控执行期间通过呼应 Logo 的 AI Action Cursor 与精确 270° 引导环提供清晰动作反馈，不在透明覆盖层渲染敏感明文，并支持 8 语言 4 档动效强度调节。
+- **付费 / 加急硬风险下限**：确定性规则对付费下单、订阅升级与加急提交类操作强制抬升至高风险确认，绝不允许上游模型自行降级。
+- **局部目标图块防重复点击护栏**：执行前比对目标坐标附近的局部画面补丁，若目标区域无变化则拦截重复连点，避免死循环误操作。
+- `ApprovalChallenge` **仅推送**给唯一通过身份认证的 `RoleApproval` 连接；任何提议进程（`dive-runtime`、`dive-mcp`）都无法读取 `ChallengeNonce`。
+- `cmd/dive-approval` 受 **Gate 3** 硬性门禁保护：严禁导入 `dsl`、`ui`、`uiclient`、`launcher`、`broker`、`executor` 或 `store`。
+- **防误触设计**：屏蔽键盘 `Enter` / `Space` 快捷确认，必须使用武装后的全新主鼠标按键按压并释放手势。
+- **断连安全回退**：一旦 `cmd/dive-approval` 断开连接，所有挂起中的审批挑战立即自动拒绝，直至新实例重连。
+
+## 零 CGO 跨平台键鼠执行器（`internal/executor`）
+
+所有系统输入注入代码严格封锁在 `internal/executor` 中（仅被 `dive-broker` 以及 `dive-supervisor` 的纯释放路径链接）：
+
+- **macOS（`darwin_executor.go`）**：基于 `purego` 封装无变参 CoreGraphics ABI（`CGEventCreateMouseEvent`、`CGEventCreateKeyboardEvent`、`CGEventKeyboardSetUnicodeString`、`CGEventPost(kCGHIDEventTap)`）；采用对数插值鼠标移动节奏（`deliberate` / `balanced` / `fast`），每步插值前检查 `ctx.Done()` 确保人类接管在 `< 5ms` 内中断；内置 `PeriodSubstitutionGuard` 解决双空格自动句号问题而不篡改全局系统偏好设置。
+- **Windows（`windows_executor.go`）**：基于 `golang.org/x/sys/windows` 调用 `SendInput`，启用 Per-Monitor DPI Awareness V2、支持含负坐标的虚拟桌面多屏坐标归一化、UTF-16 代理对 Unicode 输入，并严格执行 UIPI fail-closed（向提权窗口发送返回 `0` 时直接失败，不静默重试）。
+- **Linux（`v0.7.8+` M1.5 预览）**：新增纯 Go 原生 Wayland（`zwlr_virtual_pointer_v1` + `zwp_virtual_keyboard_v1` + `RemoteDesktop` Portal）与 X11 `XTEST` 输入执行及 `evdev` 物理接管守卫，配合既有 Wayland Portal ScreenCast + PipeWire 与 X11 采集。
+
+## 六态动作结果与不可逆防重入规则
+
+每个提议动作最终归结为六种显式状态之一：
+
+| 状态 | 含义 | 是否允许自动重试 |
+| :--- | :--- | :--- |
+| `not_started` | 派发前即被拦截（如 Epoch 已过期） | 可安全重新规划 |
+| `rejected` | 被策略、用户审批或 UIPI 拒绝 | 禁止 |
+| `submitted` | 已提交至 OS 输入队列 | 等待后置校验 |
+| `verified` | 后置状态校验确认动作生效 | 已完成 |
+| `failed` | 确定性的系统派发错误 | 仅在重新观察后考虑 |
+| `unknown` | 执行中途被中断或状态不明 | **严禁自动重试** |
+
+## 毫秒级人类物理接管与崩溃防卡键
+
+1. **进程级随机 Source Tag**：`dive-broker` 在内存中生成非零 CSPRNG `uint64` 标记，仅在 `executor` 与 `takeover.Watcher` 之间共享。任何不带该标记的物理鼠标移动或键盘输入，以及**无论来源如何的任何 `Esc` 按键**，都会瞬间触发人类接管。
+2. **单调递增执行 Epoch**：发生人类接管、焦点漂移、模式切换或提议器断连时，原子递增 `Epoch`，即刻吊销写租约并作废全部在途动作。
+3. **`dive-supervisor` 与 `InputLedger`**：`dive-broker` 每次按住键/鼠标前都会原子持久化 `0600` 的 `InputLedger` 快照（`BeginHold -> OS dispatch -> ConfirmHold`）。即使 Broker 意外崩溃，独立于 Windows Job Object 之外的看门狗 `dive-supervisor` 也能读取快照，**仅释放应用自身按住的键**，绝不误释放用户自己按住的修饰键。

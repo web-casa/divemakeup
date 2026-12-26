@@ -1,0 +1,118 @@
+---
+title: MCP Tools Reference
+description: Complete input and output schema reference for all 9 official Dive Makeup MCP tools (incl. divemakeup_observe in v0.7.10).
+icon: widget
+---
+
+The Dive Makeup MCP server (`divemakeup-mcp`, updated for `v0.7.12`) exposes **9 tools** strictly routed through authenticated local IPC to `SafetyBroker`.
+
+<Callout type="info" title="Server-Side Authority">
+  MCP `ToolAnnotations` (`ReadOnlyHint`, `DestructiveHint`, `IdempotentHint`) are UX hints for clients only. `SafetyBroker` always stamps `VerifiedPrincipal` from OS peer credentials and enforces risk classification, approval challenges, and VFS ACLs authoritatively on the server side.
+</Callout>
+
+## Session & Lease Tools
+
+### `divemakeup_status`
+Inspect sanitized `SafetyBroker` session state, current monotonic `epoch`, takeover monitor health, and active write lease owner.
+- **Annotations**: `ReadOnlyHint: true`, `OpenWorldHint: false`
+- **Input**: `{}` (empty object)
+
+### `divemakeup_acquire_lease`
+Acquire the sole login-session desktop write lease from `SafetyBroker`. Automatically revoked if the MCP connection drops.
+- **Annotations**: `ReadOnlyHint: false`, `DestructiveHint: false`
+- **Input**:
+
+| Field | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `session_id` | `string` | Optional | Explicit broker session ID to verify before acquiring lease |
+
+### `divemakeup_release_lease`
+Explicitly release the active desktop write lease and revoke any pending proposals.
+- **Annotations**: `ReadOnlyHint: false`, `IdempotentHint: true`
+- **Input**: `{}` (empty object)
+
+---
+
+### `divemakeup_observe` (`v0.7.10`)
+Capture a fresh desktop observation and mint an authoritative **`SafetyBroker` single-use 30s observation token** (`observation_id`) to ground subsequent actions without relying on client-supplied frame IDs.
+- **Annotations**: `ReadOnlyHint: true`, `OpenWorldHint: false`
+- **Input**: Optional target/display filters
+
+---
+
+## Controlled Desktop Execution
+
+### `divemakeup_propose_action`
+Submit one versioned, bounded desktop action proposal to `SafetyBroker`. High-risk actions pause for isolated user approval in `cmd/dive-approval`; responses **never** include `ChallengeNonce`. Supports optional inline **`observe: true`** (`v0.7.10`) to mint and attach a fresh single-use 30s `observation_id` inside the same call.
+- **Annotations**: `ReadOnlyHint: false`, `DestructiveHint: true`, `OpenWorldHint: true`
+- **Input**:
+
+| Field | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `action_id` | `string` | **Yes** | Globally unique idempotency ID for this action |
+| `session_id` | `string` | **Yes** | Active broker session ID from `divemakeup_status` or `divemakeup_acquire_lease` |
+| `epoch` | `uint64` | **Yes** | Current monotonic `SafetyBroker` epoch |
+| `observation_id` | `string` | **Yes** (or `observe: true`) | Fresh single-use 30s observation token from `divemakeup_observe` grounding this action |
+| `observe` | `bool` | Optional | Inline `v0.7.10` flag to capture and mint a fresh single-use 30s `observation_id` server-side |
+| `kind` | `string` | **Yes** | One of: `move`, `click`, `double_click`, `right_click`, `drag`, `scroll`, `text`, `press`, `hotkey`, `release`, `focus_window` |
+| `x`, `y` | `number` | Optional | Target point in desktop logical coordinates |
+| `end_x`, `end_y` | `number` | Optional | Drag destination coordinates |
+| `delta_x`, `delta_y` | `number` | Optional | Horizontal / vertical scroll deltas |
+| `text` | `string` | Optional | UTF-8 text to type when `kind="text"` |
+| `keys` | `string[]` | Optional | Key tokens for `kind="press"` or `kind="hotkey"` |
+| `mouse_button` | `string` | Optional | `"left"`, `"right"`, or `"middle"` |
+| `target_window_id` | `string` | Optional | Expected active window ID for TOCTOU verification |
+| `display_id` | `string` | Optional | Authorized display ID |
+| `summary` | `string` | Optional | Short human-readable summary shown in the isolated approval dialog |
+
+- **Output (`ProposeActionOutput`)**:
+
+```json
+{
+  "action_id": "act-001",
+  "epoch": 4,
+  "outcome": "verified",
+  "approval_required": false,
+  "challenge_id": "",
+  "reason": ""
+}
+```
+
+Possible `outcome` values: `not_started`, `submitted`, `verified`, `rejected`, `failed`, `unknown`.
+
+---
+
+## Durable Tasks & Sandboxed Markdown VFS
+
+### `divemakeup_task_list`
+List durable tasks owned by this authenticated MCP principal.
+- **Annotations**: `ReadOnlyHint: true`
+- **Input**: `limit` (`integer`, optional, default `50`, max `200`)
+
+### `divemakeup_task_create`
+Create a queued durable task owned by this authenticated MCP principal.
+- **Annotations**: `ReadOnlyHint: false`, `DestructiveHint: false`
+- **Input**:
+
+| Field | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `string` | **Yes** | Unique task identifier (e.g. `task_123`) |
+| `title` | `string` | **Yes** | Short human-readable task title |
+| `prompt` | `string` | **Yes** | Task goal description |
+
+### `divemakeup_vfs_read`
+Read one allowlisted sandboxed Markdown VFS document subject to `SafetyBroker` principal ACLs.
+- **Annotations**: `ReadOnlyHint: true`
+- **Input**: `path` (`string`, required) — one of `notes.md`, `memory.md`, `preferences.md`, `shared/memory.md`, or `task<ID>/notes.md`.
+
+### `divemakeup_vfs_patch`
+Apply an atomic compare-and-swap patch to an **owned** task note (`task<ID>/notes.md`). Writes to permanent/shared memory are denied by default.
+- **Annotations**: `ReadOnlyHint: false`, `DestructiveHint: false`
+- **Input**:
+
+| Field | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `path` | `string` | **Yes** | Owned virtual path (e.g. `task_123/notes.md`) |
+| `old_text` | `string` | Optional | Exact single-occurrence substring to replace; empty string appends `new_text` |
+| `new_text` | `string` | **Yes** | Replacement or appended UTF-8 Markdown content (256 KiB total file cap) |
+| `expected_rev` | `int64` | Optional | Expected VFS revision for optimistic concurrency (returns CAS mismatch on conflict) |

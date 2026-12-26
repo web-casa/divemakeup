@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "davinci-resolve-subtitle-export",
+  "version": "1.0.1",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "593007165dc829cb4932f0932bb4695fa201c7f29397fc118c44ae10f7905b94",
+      "size_bytes": 6064
+    }
+  ]
+}

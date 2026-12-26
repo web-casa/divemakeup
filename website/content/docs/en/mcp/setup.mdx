@@ -1,0 +1,124 @@
+---
+title: MCP Setup (Claude Desktop, Cursor & Codex)
+description: Connect external coding agents to Dive Makeup using the official Go MCP SDK over stdio with zero static tickets.
+icon: plug
+---
+
+Dive Makeup ships an official **Model Context Protocol (MCP)** server built on `github.com/modelcontextprotocol/go-sdk` (`cmd/dive-mcp`), orchestrated dynamically through `dive-launcher --mcp-stdio`.
+
+## Why Dynamic `--mcp-stdio` Provisioning?
+
+Instead of writing long-lived static auth tokens to disk, `dive-launcher --mcp-stdio` performs ephemeral session setup on demand:
+1. Verifies explicit CLI consent (`--accept-execution-consent`).
+2. Starts or connects to the single login-session `SafetyBroker` via authenticated `AF_UNIX` IPC.
+3. Provisions a scoped `RoleMCP` principal bound to the exact canonical `dive-mcp` executable path.
+4. Bridges pure JSON-RPC on `stdout` (all diagnostics route strictly to `stderr`).
+5. Immediately revokes the MCP principal's write lease and cancels pending proposals the instant the stdio pipe closes.
+
+## 1. Generate Ready-to-Paste Config JSON
+
+Run `--print-mcp-config` to output a template pre-populated with your exact `dive-launcher` binary path. In `v0.7.10`, pass **`--mcp-host`** to emit host-ready config for **Google Antigravity (`agy`)**, **Claude**, **Cursor**, **Codex**, or **OpenCode**:
+
+```bash
+./bin/dive-launcher --print-mcp-config
+./bin/dive-launcher --print-mcp-config --mcp-host antigravity
+```
+
+Sample output:
+
+```json
+{
+  "mcpServers": {
+    "divemakeup": {
+      "command": "/path/to/dive-launcher",
+      "args": [
+        "--mcp-stdio"
+      ],
+      "_note": "Add \"--accept-execution-consent\" to args ONLY after reviewing controlled execution & OS approval requirements."
+    }
+  }
+}
+```
+
+<Callout type="warn" title="Explicit Consent Flag Required">
+  By design, `--mcp-stdio` fails closed unless you explicitly add `"--accept-execution-consent"` to `args` after reviewing macOS Accessibility / Windows SendInput and isolated approval behavior.
+</Callout>
+
+## 2. Configure Your Coding Agent
+
+<Tabs items={['Google Antigravity', 'Claude Desktop', 'Cursor', 'Codex CLI', 'OpenCode']}>
+  <Tab value="Google Antigravity">
+    Generate host-ready config via `--print-mcp-config --mcp-host antigravity` and register `divemakeup` in your Antigravity (`agy`) MCP config:
+
+    ```json
+    {
+      "mcpServers": {
+        "divemakeup": {
+          "command": "/path/to/dive-launcher",
+          "args": ["--mcp-stdio", "--accept-execution-consent"]
+        }
+      }
+    }
+    ```
+  </Tab>
+  <Tab value="Claude Desktop">
+    Add the `divemakeup` server to your `claude_desktop_config.json` (macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`, Windows: `%APPDATA%\Claude\claude_desktop_config.json`):
+
+    ```json
+    {
+      "mcpServers": {
+        "divemakeup": {
+          "command": "/Applications/DiveMakeup.app/Contents/MacOS/dive-launcher",
+          "args": ["--mcp-stdio", "--accept-execution-consent"]
+        }
+      }
+    }
+    ```
+  </Tab>
+  <Tab value="Cursor">
+    Add the server to `.cursor/mcp.json` (workspace) or `~/.cursor/mcp.json` (global):
+
+    ```json
+    {
+      "mcpServers": {
+        "divemakeup": {
+          "command": "/path/to/dive-launcher",
+          "args": ["--mcp-stdio", "--accept-execution-consent"]
+        }
+      }
+    }
+    ```
+  </Tab>
+  <Tab value="Codex CLI">
+    Register `divemakeup` in `~/.codex/config.toml`:
+
+    ```toml
+    [mcp_servers.divemakeup]
+    command = "/path/to/dive-launcher"
+    args = ["--mcp-stdio", "--accept-execution-consent"]
+    ```
+  </Tab>
+  <Tab value="OpenCode">
+    Generate host-ready config via `--print-mcp-config --mcp-host opencode` and add `divemakeup` to your OpenCode MCP config:
+
+    ```json
+    {
+      "mcp": {
+        "divemakeup": {
+          "type": "local",
+          "command": ["/path/to/dive-launcher", "--mcp-stdio", "--accept-execution-consent"]
+        }
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Recommended Agent Call Flow
+
+1. Call `divemakeup_status` to inspect broker health, takeover monitor readiness, and the current monotonic `epoch` and `session_id`.
+2. Call `divemakeup_acquire_lease` to obtain the sole login-session desktop write lease.
+3. Call `divemakeup_observe` (`v0.7.10`) to mint an authoritative, single-use **30s** `observation_id` from `SafetyBroker` (or pass inline `observe: true` on `divemakeup_propose_action`).
+4. Submit bounded, idempotent desktop actions via `divemakeup_propose_action` using a unique `action_id`, fresh `observation_id`, and expected `target_window_id`.
+5. Track progress in durable tasks (`divemakeup_task_create`) and owned task notes (`divemakeup_vfs_patch`).
+6. Call `divemakeup_release_lease` when finished (or disconnect to auto-revoke).

@@ -1,0 +1,11 @@
+{
+  "title": "User Guide",
+  "pages": [
+    "m1-read-only-tutor",
+    "privacy-and-safety",
+    "models-and-decision",
+    "cli-subscription-bridges",
+    "desktop-skills",
+    "controlled-execution"
+  ]
+}

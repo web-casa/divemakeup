@@ -1,0 +1,18 @@
+{
+  "title": "Documentation",
+  "pages": [
+    "index",
+    "---Getting Started---",
+    "...getting-started",
+    "---User Guide---",
+    "...guides",
+    "---Models & Free Tiers---",
+    "...models",
+    "---MCP & Agent Harness---",
+    "...mcp",
+    "---Reference---",
+    "...reference",
+    "---Architecture & Compliance---",
+    "...architecture"
+  ]
+}

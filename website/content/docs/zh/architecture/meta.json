@@ -1,0 +1,9 @@
+{
+  "title": "架构与合规",
+  "pages": [
+    "overview",
+    "adr",
+    "qa-and-testing",
+    "clean-room"
+  ]
+}

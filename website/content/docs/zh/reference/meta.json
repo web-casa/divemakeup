@@ -1,0 +1,7 @@
+{
+  "title": "命令与语法参考",
+  "pages": [
+    "cli",
+    "streaming-dsl"
+  ]
+}

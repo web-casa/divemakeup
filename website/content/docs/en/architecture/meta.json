@@ -1,0 +1,9 @@
+{
+  "title": "Architecture & Compliance",
+  "pages": [
+    "overview",
+    "adr",
+    "qa-and-testing",
+    "clean-room"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "photoshop-export-transparent-png",
+  "version": "1.0.1",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "0732797356578edfd4ca7839e5f055bf2bc9048a00b63469cd2dba845d5597b7",
+      "size_bytes": 5379
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+---
+title: 桌面技能与练习指南
+description: 统一「技能与练习」面板：13 款官方桌面技能（8 语言界面展示、底层规范英文 SKILL.md）、官方来源隔离、Record-a-Skill 录制与 SafetyBroker 全程管控。
+icon: layers
+---
+
+**桌面技能（Desktop Skills）** 将可复用的视觉指引与分步桌面工作流沉淀为便携、可审计的 **`SKILL.md`** 定义。截至 `v0.7.12`，全新的统一 **「技能与练习」** 面板将 8 语言离线沙盒与全部 **13 款官方桌面技能**（6 款入门 Starter + 7 款精选 Catalog）集中呈现在同一视图中。
+
+![Dive Makeup v0.7.12 统一技能与练习面板](/screenshots/zh/skills-practice.png)
+
+## 13 款官方技能与 8 语言界面展示
+
+为了兼顾本地阅读体验与跨语言确定性，每款官方技能采用双层设计：
+
+- **8 语言界面本地化**：技能标题、简介与步骤提示在全部 8 种界面语言（`zh`、`en`、`zh-TW`、`ja`、`de`、`ko`、`es`、`fr`）中原生呈现。
+- **底层规范英文 `SKILL.md`**：实际执行的技能定义文件始终保持规范英文，确保解析、摘要校验与跨语言复用结果高度一致。
+- **官方来源严格隔离**：内置 **Starter** 技能与签名认证 **Catalog** 技能均带来源校验元数据，与用户本地自建技能严格隔离。
+
+前往在线 **[桌面技能目录（/zh/skills）](/zh/skills)** 可浏览全部 13 款签名技能详情与校验信息。
+
+### 官方技能清单（6 款 Starter + 7 款 Catalog）
+
+| 分组 | 包含技能 |
+| :--- | :--- |
+| **Starter 入门（6 款）** | `blender-bevel-modifier-render`、`excel-pivot-table-summary`、`photoshop-export-transparent-png`、`proxmox-ve-vm-snapshot`、`vscode-go-delve-debug`、`wordpress-permalink-ssl-check` |
+| **Catalog 目录（7 款）** | `cloudflare-dashboard-dns-ssl-check`、`davinci-resolve-subtitle-export`、`docker-desktop-container-logs`、`figma-auto-layout-export`、`github-desktop-resolve-merge-conflict`、`obs-studio-mic-noise-suppression`、`system-files-batch-rename` |
+
+## Record-a-Skill 技能录制工作流
+
+想把自己日常的桌面流程封装成团队可复用技能？
+
+1. 从悬浮灵动岛 / `IslandSheet` 或控制中心打开 **技能与练习**。
+2. 在已授权的工作区内开启 **Record-a-Skill** 并完成一次操作演示。
+3. Dive Makeup 会在本地生成经脱敏处理的规范英文 `SKILL.md` 草稿（本地自建草稿与官方签名技能清晰区分）。
+4. 先以默认 M1 只读透明指引模式回放验证；仅在确有需要时再显式启用 M1.5 执行。
+
+## SafetyBroker 强制安全约束
+
+<Callout type="info" title="桌面技能绝不能绕过审批闸门">
+  `SKILL.md` 仅为声明式指引文档，不持有任何系统写入句柄，也**绝不能**降低风险等级、关闭隐私硬下限或跳过 `cmd/dive-approval`。执行技能过程中触发的任何桌面写入提议，仍须完整经过 `SafetyBroker`、付费/加急风险下限、局部目标图块防连点护栏与 `460×280` 安全角独立审批窗。
+</Callout>
+
+## 相关延伸阅读
+
+- 访问在线 **[桌面技能目录（/zh/skills）](/zh/skills)** 查看全部签名技能与 SHA-256 校验元数据。
+- 配合 [快速上手与 2+2 新手引导](/zh/docs/getting-started/quick-start) 零网络体验 3 套练习沙盒。
+- 了解受控写入与安全角审批细节，请参阅 [M1.5 受控执行与物理接管](/zh/docs/guides/controlled-execution)。

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "wordpress-permalink-ssl-check",
+  "version": "1.0.3",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "b8573f30aabfbadcc75ed37cde3c7f226088d9b8c1cbb94b38b06aa12f91feaf",
+      "size_bytes": 5110
+    }
+  ]
+}

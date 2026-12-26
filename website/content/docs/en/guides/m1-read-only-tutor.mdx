@@ -1,0 +1,72 @@
+---
+title: M1 Read-Only Tutor & Replay
+description: Compact 260×44 Floating Island, draggable 44×44 MiniOrb, Quick Settings IslandSheet, click-through overlays, 8-locale Skills, and native GPU Replay.
+icon: eye
+---
+
+**M1 Read-Only Tutor** is Dive Makeup's default operating mode. It turns your screen into a live, non-intrusive visual coaching canvas without ever requesting Accessibility permissions or injecting synthetic input.
+
+## Three-Layer Read-Only Guarantee
+
+As codified in **ADR-0002**, M1 enforces read-only boundaries at three verifiable layers:
+
+1. **Package Isolation (4-Target CI Gate 1 & Gate 2)**: `cmd/dive` never transitively imports `internal/broker`, `internal/executor`, `internal/platform/takeover`, `internal/store`, or `internal/ipc`.
+2. **Pure-Core & FFI AST Allowlists (Gates 2b–2d)**: `internal/platform/observe` and `internal/privacy` are checked against a positive FFI allowlist, while pure-Go core packages (`config`, `media`, `decision`, `dsl`, `control`, `engine/...`, `adapters/realtime/...`) forbid `os/exec`, `unsafe`, `syscall`, `purego`, and `golang.org/x/sys`.
+3. **Narrow Read-Only `uiclient` (ADR-0004)**: When communicating with `dive-launcher` or `dive-broker` (for Replay and Emergency Stop), `cmd/dive` routes exclusively through AST-audited `internal/uiclient`, which contains zero write-lease or action-proposal message types.
+
+## Floating Island (`260×44`), MiniOrb (`44×44`) & IslandSheet
+
+In `v0.7.12`, Dive Makeup stays lightweight and unobtrusive on top of any workspace (with **one-click mode switchers** across LiveBar, QuickInput, QuickSettings, and Control Center—never silently relaxing `strict`/`standard` tiers; Direct builds default to AI Auto-Operate behind `SafetyBroker` hard floors while MAS stays strictly Read-Only):
+- **Floating Island (`260×44`)**: Minimal live pill showing session state, Push-to-Talk, and immediate Stop. On macOS, both LiveBar and QuickInput render pure-transparent with zero grey vibrancy backdrop.
+- **MiniOrb (`44×44`)**: Collapse the island into a freely draggable `44×44` orb that you can park in any comfortable screen corner.
+- **IslandSheet Quick Settings**: Expand from the island to toggle display scope, Private Mode, 13 localized [Desktop Skills](/docs/guides/desktop-skills), 4-level motion intensity (localized across 8 UI languages), or open the Control Center (with a clickable mode pill).
+
+## AI Action Cursor, 270° Guidance Ring & Motion Intensity (`v0.7.4`)
+
+- **Logo-Echoing AI Action Cursor & Exact 270° Guidance Ring**: Visual guidance uses a crisp, brand-consistent AI Action Cursor paired with an exact 270° guidance ring so targets stand out clearly without visual clutter.
+- **M1 Ghost Cursor Preview**: In M1 read-only mode, a non-interactive ghost cursor illustrates suggested targets on the click-through overlay without touching OS input.
+- **4-Level Motion Intensity (8 Locales)**: Dial animation richness across 4 levels in any of the 8 supported UI languages—from calmer reduced motion to full dynamic feedback.
+- **Idle Mic Auto-Start & Linux M1 Capture (`v0.7.3`)**: Adds idle mic auto-start alongside native Linux Wayland Portal ScreenCast + PipeWire & X11 capture (M1 read-only observation; Linux M1.5 execution planned).
+
+## Visual Overlays & Click-Through Rendering
+
+- **True `Alpha == 0` Transparency**: The MyGo root theme clears its window backdrop so overlay windows remain visually invisible except for rendered vector annotations.
+- **Zero Interception**: Mouse clicks and scroll events pass directly through the overlay to your underlying apps.
+- **Flicker-Free Updates**: Every annotation (`circle`, `rect`, `line`, `polyline`, `arc`, `label`, `platter`) supports an optional `id` token so streaming refinements update in place without flashing.
+- **Multi-Tile Display Geometry**: Coordinates map precisely across rotated and HiDPI multi-monitor setups via `ModelToCompositionTile -> TileToDisplay -> DisplayToDesktop -> DesktopToOverlay`.
+
+## Voice (PTT) & QuickInput Interaction
+
+- **Push-to-Talk (Default)**: Server VAD is disabled by default to prevent accidental turns and runaway API costs. Hold the LiveBar microphone button for hold-to-talk, or use the global shortcut for toggle-to-talk (capped by `max_toggle_ptt_duration_sec`, default 45s, aborting cleanly without submitting a paid turn on timeout).
+- **Optional Hands-Free Mode**: Uses pure-Go `EnergyVAD` + `EchoGate` suppression (conservatively gated when `output_route` is `"speaker"` or `"unknown"`). System audio loopback capture is disabled and blocked by AST gates.
+- **QuickInput Text Bar**: Ask questions via keyboard at any time—even with Microphone permission denied.
+- **Unified Stop Semantics**:
+  - **Pause / Interrupt**: Cancels the active model reply and clears current annotations while keeping the session open.
+  - **End Session (`Stopped`)**: Immediately mutes audio, clears overlays, and closes the cloud WebSocket connection.
+  - **Safety Pause (`StoppedForSafety`)**: Triggered automatically whenever a privacy hard floor activates.
+
+## Native GPU Replay Timeline
+
+Dive Makeup includes a 100% native GPU **Replay** inspector inside `cmd/dive`:
+- Lists durable tasks and paginated task steps read-only through `RoleUI` (`ListTasks`, `ListTaskSteps`).
+- Displays bounded `spoken_summary` descriptions (capped at 512 UTF-8 bytes) and step outcomes (`NotStarted`, `Rejected`, `Submitted`, `Verified`, `Failed`, `Unknown`) so you can audit every tutoring or execution session frame by frame.
+
+## Realtime Ack, Hybrid Voice & 8-Locale Sandboxes (`v0.7.5`–`v0.7.12`)
+
+- **Qwen3.8-Omni-Flash-Realtime Nested `tools` Schema & Real Overlay-Commit Ack (`ApplyResultCh`)**: Tool calls use the nested `tools` schema and wait for real overlay-commit acknowledgment via `ApplyResultCh`, paired with anti-hallucination prompts so spoken guidance matches what actually appeared on screen.
+- **Instant Local Model Cancellation**: `LocalLLMManager.CancelDownload` cancels active GGUF downloads immediately using `downloadGen` tracking and chunked progress reporting.
+- **8-Locale Offline Sandboxes & Zero 25px macOS Offset**: All 3 offline practice sandboxes localize across all 8 languages and align flush with zero 25px macOS offset.
+- **Pure-Transparent macOS LiveBar & QuickInput**: Eliminates the grey vibrancy backdrop behind LiveBar and QuickInput on macOS while keeping Control Center's mode pill directly clickable.
+- **One-Click Mode Switchers & Auto-Screenshot (`v0.7.6`)**: Switch modes in one click across LiveBar, QuickInput, QuickSettings, and Control Center (without silently relaxing `strict`/`standard` tiers), with automatic screenshot support in execution mode on loopback or `<provider>:screen` consent (respecting `ax_only`).
+
+- **FluidCursor 2D Comet & 0ms Feedback (`v0.7.8`)**: Instant `0ms` rotating 270° ice-blue scan ring upon speech/Enter, speed-driven 2D comet trail fusion (`240–1050 px/s`), 5 semantic cursor shapes (`Thinking`, `Arrow`, `PressPulse`, `IBeam`, `ScrollChevron`), calm top-center takeover toast, `<30ms` 8-locale stop-by-voice, and macOS ScreenCaptureKit `excludingApplications` app-level self-exclusion.
+
+- **OpenCode Go Preset & Reasoning Compatibility (`v0.7.9`, `#17`)**: Adds native OpenCode Go (`opencode.ai/inference/go/v1`) multi-model presets (`deepseek-v4.1-flash`, `glm-5.4`, `kimi-k3.1-pro`, `minimax-m4`, `qwen3.8-flash` + custom model), anonymous per-session `x-opencode-session` routing headers, model-aware reasoning suppression (`thinking: {"type": "disabled"}` with `reasoning_effort: "low"` fallback, `<think>` stripping, 2048-token budget & 45s timeout), and text + Top-40 AX fallback for text-only models.
+- **Full-Duplex Voice 4-Piece Guard (`v0.7.10`)**: Gates speculative completion audio/subtitles until action verification (zero false "done!" claims), ducks audio on short backchannels (`"uh-huh" / "嗯/好"`) without killing tasks vs `<15ms` standalone `"Stop"`, preserves echo-discard watchdogs, and enables non-destructive CJK mid-task revision preserving completed steps.
+- **Lightweight Offline Speech `SenseVoice-Small int8` (~166 MB) (`v0.7.10`)**: 68% smaller than Whisper 518 MB, running zero-idle-RAM `sherpa-onnx v2.0.4` (`Apache-2.0`) + `SenseVoiceSmall` (`FunASR Model License`) over a 256-bit Bearer-authenticated loopback `/v1/audio/transcriptions` endpoint.
+- **`One window only` Scope Lock & `Check my computer` 5-Row Self-Diagnostics (`v0.7.10`)**: Lock actions to one window via Floating Settings or `/use this window`, and verify Screen Capture, Display Topology, Window Focus & Accessibility, Pointer/Keyboard & Takeover Monitor, and Microphone & Speech at a glance.
+
+- **Hybrid Tap-to-Talk & Hold-to-Talk Voice (`v0.7.11`)**: Click `[🎤]` briefly (`<300ms`) on `LiveBar` to latch continuous listening that survives window focus switches for point-and-speak (guarded by the 45s `MaxTogglePTTDurationSec` watchdog and silence VAD), or hold (`>=300ms`) to release-to-send. Blue `[🎤]` remains persistently available in Controlled Execution idle state.
+- **3-Stage Voice Feedback & Transparent Reconnect (`v0.7.11`)**: Explicit **Preparing Voice → Live Waveform Listening → Transcribing** feedback eliminates leading-word clipping and silent gaps. Idle cloud realtime WebSockets retire silently without flashing a red disconnect card and reconnect transparently on the next `[🎤]` tap or hotkey, while Retry automatically syncs unsaved Control Center drafts and separates `IssueCaptureTransientBusy` from `IssueNetworkDisconnected`.
+
+![Dive Makeup v0.7.12 Native GPU Replay Timeline](/screenshots/en/replay-timeline.png)

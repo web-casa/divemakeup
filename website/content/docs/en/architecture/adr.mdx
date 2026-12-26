@@ -1,0 +1,34 @@
+---
+title: Architecture Decision Records (ADR-0001 to 0004)
+description: Consolidated architectural decisions governing Dive Makeup's runtime, read-only isolation, SafetyBroker, and launcher orchestration.
+icon: document
+---
+
+Dive Makeup documents every load-bearing architectural boundary as versioned ADRs inside `docs/adr/` of the source repository.
+
+## ADR-0001: Architecture Baseline (v2.4)
+- **Status**: Accepted (`github.com/web-casa/divemakeup`, Apache-2.0)
+- **Language & Rendering**: Go 1.27.5 + MyGo `v1.0.0-beta.13` 100% Native GPU UI (zero WebView), `CGO_ENABLED=0` default release builds paired with `CGO_ENABLED=1 go test -race` dual-track CI.
+- **Phased Process Isolation**: `M1` single read-only desktop binary (`cmd/dive`) physically excluding write packages; `M1.5+` multi-process isolation adding `dive-broker`, `dive-approval`, `dive-supervisor`, `dive-runtime`, and `dive-mcp`.
+- **Control Plane Consistency**: Monotonic atomic `Epoch`, `InputLedger` tracking only app-owned held keys, multi-tile floating-point `CompositionLayout` coordinate transforms, and six-state action `Outcome` with zero auto-retry on `Unknown`.
+
+## ADR-0002: M1 Read-Only Boundaries & Minimal Permissions
+- **Status**: Accepted (extended by ADR-0004)
+- **Three-Layer Security Guarantee**:
+  1. Package isolation across 4 OS/Arch targets (`cmd/dive` imports only allowlisted read-only packages; only `internal/ui` and `internal/adapters/mygo` may import `github.com/egoist/mygo`).
+  2. Positive AST FFI allowlist (`Gate 2b`) on `platform/observe` and `privacy`; strict `pure-core` AST checks (`Gate 2c`) forbidding `os/exec`, `unsafe`, `syscall`, `purego`, and `golang.org/x/sys` in core packages.
+  3. Application boundary keeping models and `TutorEngine` free of all write handles.
+- **Minimal Permissions**: macOS M1 requests only Screen Recording + optional Microphone; Windows M1 runs under standard Medium-integrity privileges. Accessibility, Input Monitoring, and Apple Events are strictly deferred to M1.5.
+
+## ADR-0003: M1.5 Controlled Execution, Authenticated IPC & L0–L3 Decision Engine
+- **Status**: Accepted (extended by ADR-0004)
+- **Strict Preservation of `cmd/dive`**: Adds controlled desktop writes exclusively inside zero-MyGo `cmd/dive-broker`, paired with Gate-3 isolated `cmd/dive-approval` and watchdog `cmd/dive-supervisor`.
+- **Authenticated `AF_UNIX` IPC**: Kernel-verified peer credentials (`LOCAL_PEERCRED` / `SO_PEERCRED` / `SIO_AF_UNIX_GETPEERPID`), 256-bit HMAC-SHA256 session keys, replay protection, and immediate lease revocation on disconnect.
+- **Pure-Go OS Executors (`CGO_ENABLED=0`)**: Non-variadic `purego` CoreGraphics on macOS (`< 5ms` takeover abort, `PeriodSubstitutionGuard`) and Per-Monitor DPI V2 `SendInput` on Windows (compile-time verified 40-byte 64-bit `INPUT` struct layout, virtual-desktop coordinates, UIPI fail-closed).
+- **Advisory L0–L3 Decision Engine**: Local heuristics (`L0`), dedicated zero-output-token APIs (`gemini-decision-2`, Cloudflare `clef-2`/`clef-flash`), and OpenAI-compatible structured fallback (`deepseek-v4.1-flash`), failing closed to `RiskL3HighRisk` on any error.
+
+## ADR-0004: Unified Launcher (`cmd/dive-launcher`), Narrow `uiclient` & Packaging
+- **Status**: Accepted
+- **Narrow Read-Only `internal/uiclient`**: Wraps `internal/ipc` to expose exclusively typed read-only (`BrokerStatus`, `ListTasks`, `ListTaskSteps`, `ReadVFS`), `EmergencyStop`, and launcher mode-intent methods to `cmd/dive`. Enforced by both AST checks (`uiclient-readonly`) and authoritative server-side `RoleUI` restrictions.
+- **Zero-Disk Bootstrap**: `dive-launcher` initializes `dive-broker` via a private inherited `stdin` pipe (`-launcher-stdin-bootstrap`), and `SafetyBroker` provisions sibling peers via `MsgProvisionPeer` enforcing canonical non-symlink executable verification.
+- **Cross-Platform Shutdown & Packaging**: Latched `draining = true` shutdown (never relying on `SIGTERM` on Windows), orphan protection via Windows Job Objects (excluding `dive-supervisor`), bottom-up macOS `.app`/`.dmg` signing (never `--deep`), and Windows MSIX / portable ZIP packaging.
