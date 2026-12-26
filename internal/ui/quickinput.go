@@ -524,6 +524,18 @@ func (st *QuickInputState) desiredSize(reactive bool) (int, int) {
 				h += qsShowInWrapH
 			}
 		}
+		// The Voice page grows while its language list is open, so the list fits below its button.
+		if qs := st.QuickSettings; qsPage == QSVoice && qs != nil && qs.LangMenuOpen != nil {
+			open := false
+			if reactive {
+				open = qs.LangMenuOpen.Get()
+			} else {
+				open = qs.LangMenuOpen.Peek()
+			}
+			if open {
+				h += qsLangMenuH
+			}
+		}
 		// Until a self-check has run, the Access page has no report or practice pad to make room for.
 		if qs := st.QuickSettings; qsPage == QSAccess && qs != nil && !showExecPermRows && qs.accessPageIdle(reactive) {
 			h -= qsAccessIdleTrim

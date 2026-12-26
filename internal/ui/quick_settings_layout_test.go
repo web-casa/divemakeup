@@ -181,3 +181,48 @@ func TestQuickSettingsRootScrollsOnAShortScreen(t *testing.T) {
 		t.Fatalf("last line not reachable by scrolling: found=%v at %+v", ok, r)
 	}
 }
+
+// The interface language is picked from a list: every language is visible at once, choosing
+// one applies it, and the list stays inside the floating window.
+func TestQuickSettingsLanguageMenu(t *testing.T) {
+	mygoui.TakeTurn(t)
+	qi := NewQuickInputState(LangZH)
+	qi.Mode.Set(IslandModeSettings)
+	qi.QuickSettings.OnTestMicrophone = func() {}
+	var chosen []Language
+	qi.QuickSettings.OnLangChange = func(l Language) { chosen = append(chosen, l) }
+	qi.QuickSettings.goPage(QSVoice)
+	w, h := qi.DesiredSize()
+	tt := mygoui.NewTester(func() { RenderQuickInput(qi) }, float32(w), float32(h))
+	defer tt.Close()
+	tt.Frame()
+	if err := tt.Click(v070For(LangZH).QSLangLabel + ": " + nativeLanguageLabel(LangZH)); err != nil {
+		t.Fatalf("open the language list: %v", err)
+	}
+	// The window follows the desired size, which grows while the list is open.
+	grown, grownH := qi.DesiredSize()
+	if grownH <= h {
+		t.Fatalf("window did not grow for the list: %d -> %d", h, grownH)
+	}
+	tt.Resize(float32(grown), float32(grownH))
+	tt.Frame()
+	tt.Frame()
+	closedH := h
+	h = grownH
+	for _, code := range AllConcreteLanguages() {
+		r, ok := tt.Find(nativeLanguageLabel(code))
+		if !ok || r.Y < 0 || r.Y+r.H > float32(h) || r.X < 0 || r.X+r.W > float32(w) {
+			t.Errorf("%s not fully visible: found=%v at %+v in %dx%d", code, ok, r, w, h)
+		}
+	}
+	if err := tt.Click(nativeLanguageLabel(LangJA)); err != nil {
+		t.Fatalf("pick Japanese: %v", err)
+	}
+	tt.Frame()
+	if len(chosen) != 1 || chosen[0] != LangJA || qi.QuickSettings.Lang.Peek() != LangJA {
+		t.Fatalf("language not applied: callbacks=%v lang=%s", chosen, qi.QuickSettings.Lang.Peek())
+	}
+	if _, after := qi.DesiredSize(); after != closedH {
+		t.Fatalf("window did not shrink back: %d, want %d", after, closedH)
+	}
+}

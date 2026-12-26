@@ -18,6 +18,8 @@ const (
 	QuickSettingsDrawerWidth = 368
 	// qsShowInWrapH is the extra line French and Spanish need for the "Show in" chips.
 	qsShowInWrapH = 28
+	// qsLangMenuH is the extra height the Voice page needs while its language list is open.
+	qsLangMenuH = 110
 	// qsAccessIdleTrim shortens the Access page while it has no self-check results to show.
 	qsAccessIdleTrim = 128
 	// MaxCustomInstructionsRunes caps user-entered guidance instructions safely.
@@ -107,6 +109,7 @@ type QuickSettingsState struct {
 	OnAutoListenChange   func(enabled bool)
 	OnEarconsChange      func(enabled bool)
 	OnLangChange         func(lang Language)
+	LangMenuOpen         *ui.Signal[bool]
 
 	// Row 4: Safety
 	ExecMode               *ui.Signal[bool]
@@ -192,6 +195,7 @@ func NewQuickSettingsStateWithLang(langSig *ui.Signal[Language]) *QuickSettingsS
 		MicTestStatus:        ui.NewSignal(""),
 		MicTestTone:          ui.NewSignal(""),
 		AutoListen:           ui.NewSignal(false),
+		LangMenuOpen:         ui.NewSignal(false),
 		EarconsEnabled:       ui.NewSignal(true),
 		ExecMode:             ui.NewSignal(false),
 		ApprovalTier:         ui.NewSignal("relaxed_safe"),
@@ -318,6 +322,9 @@ func (st *QuickSettingsState) goPage(p QuickSettingsPage) {
 		st.ConfirmingFullAuto.Set(false)
 	}
 	st.fullAutoGesture.reset()
+	if st.LangMenuOpen != nil {
+		st.LangMenuOpen.Set(false)
+	}
 	st.Page.Set(p)
 	if st.OnPageChange != nil {
 		st.OnPageChange(p)
@@ -1039,6 +1046,67 @@ func renderQSSkills(state *QuickSettingsState, rad RadiusSpec) {
 	})
 }
 
+// renderQSLanguageMenu is a drop-down of the eight interface languages, each in its own name.
+// It styles the popup itself: the floating window's theme background is transparent, which a
+// stock select would give its list.
+func renderQSLanguageMenu(state *QuickSettingsState, lang Language, label string, rad RadiusSpec) {
+	if state.Lang == nil {
+		return
+	}
+	cur := nativeLanguageLabel(lang)
+	sel := ui.SelectBaseOpen(state.Lang, state.LangMenuOpen)
+	sel.Trigger.
+		Style(styleGhostPillBtn, s.Padding(s.Pad(5, 10)), s.Gap(6), s.Align(s.Center), s.Radius(rad.Button)).
+		Label(label + ": " + cur).
+		OnChange(func() {
+			if state.OnLangChange != nil {
+				state.OnLangChange(state.Lang.Peek())
+			}
+		}).
+		Children(func() {
+			ui.Text(cur).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
+			ui.Icon(qsChevronUpDown).Style(s.Width(13), s.Height(13), s.TextColor(tokInkMuted), s.NoShrink(true))
+		})
+	sel.Popup(func(panel ui.Element) {
+		panel.Style(qsMenuStyle)
+		for _, code := range AllConcreteLanguages() {
+			name := nativeLanguageLabel(code)
+			sel.Item(code).Label(name).Style(qsOptionStyle).Children(func() {
+				ui.Box().Style(s.Width(14), s.NoShrink(true)).Children(func() {
+					if code == lang {
+						ui.Icon(iconCheck).Style(s.Width(14), s.Height(14), s.TextColor(tokAccentInk))
+					}
+				})
+				ui.Text(name).Style(s.FontSize(13), s.TextColor(tokInkPrimary), s.NoWrap(true))
+			})
+		}
+	})
+}
+
+var (
+	qsMenuStyle = s.Of(
+		s.Padding(4),
+		s.Radius(10),
+		s.MinWidth(160),
+		s.Overflow(s.Scroll),
+		s.Background(tokSurface),
+		s.BorderWidth(1),
+		s.BorderColor(tokBorder),
+		s.Shadow(s.BoxShadow{Y: 6, Blur: 20, Color: s.RGBA(0, 0, 0, 0.18)}),
+	)
+	qsOptionStyle = s.Of(
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Gap(8),
+		s.MinHeight(30),
+		s.Padding(s.Pad(3, 8)),
+		s.Radius(6),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(tokSurfaceSubtle)),
+		s.Focused(s.Background(tokAccentSoft)),
+	)
+)
+
 func renderQSVoice(state *QuickSettingsState, rad RadiusSpec) {
 	lang := state.effectiveLang()
 	v := v070For(lang)
@@ -1061,18 +1129,7 @@ func renderQSVoice(state *QuickSettingsState, rad RadiusSpec) {
 			// Language switcher (cycles cleanly through all 8 supported concrete languages).
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 				ui.Text(langLbl).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
-				nextLang, _ := nextConcreteLanguage(lang)
-				curLbl := nativeLanguageLabel(lang)
-				ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(5, 12)), s.Radius(rad.Button)).Label(curLbl).OnClick(func() {
-					if state.Lang != nil {
-						state.Lang.Set(nextLang)
-					}
-					if state.OnLangChange != nil {
-						state.OnLangChange(nextLang)
-					}
-				}).Children(func() {
-					ui.Text(curLbl).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
-				})
+				renderQSLanguageMenu(state, lang, langLbl, rad)
 			})
 			// Mic status
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
