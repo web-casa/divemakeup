@@ -604,11 +604,11 @@ func TestV076_QuickSettingsDesiredHeightFor(t *testing.T) {
 	if got := QuickSettingsDesiredHeightFor(QSRoot, true, false, false); got != 448 {
 		t.Fatalf("MAS QSRoot height=%d, want 448", got)
 	}
-	if got := QuickSettingsDesiredHeightFor(QSRoot, false, true, false); got != 540 {
-		t.Fatalf("Direct QSRoot height=%d, want 540", got)
+	if got := QuickSettingsDesiredHeightFor(QSRoot, false, true, false); got != 560 {
+		t.Fatalf("Direct QSRoot height=%d, want 560", got)
 	}
-	if got := QuickSettingsDesiredHeightWithConfirm(QSRoot, false, true, false, true); got != 648 {
-		t.Fatalf("Direct QSRoot confirming full_auto height=%d, want 648", got)
+	if got := QuickSettingsDesiredHeightWithConfirm(QSRoot, false, true, false, true); got != 668 {
+		t.Fatalf("Direct QSRoot confirming full_auto height=%d, want 668", got)
 	}
 	if got := QuickSettingsDesiredHeightFor(QSAccess, false, false, false); got != 488 {
 		t.Fatalf("QSAccess without exec perm rows height=%d, want 488", got)

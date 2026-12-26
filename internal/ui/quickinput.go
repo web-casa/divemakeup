@@ -520,7 +520,7 @@ func (st *QuickInputState) desiredSize(reactive bool) (int, int) {
 			} else {
 				lang = st.Lang.Peek()
 			}
-			if NormalizeLanguage(string(lang)) == LangFR {
+			if l := NormalizeLanguage(string(lang)); l == LangFR || l == LangES {
 				h += qsShowInWrapH
 			}
 		}

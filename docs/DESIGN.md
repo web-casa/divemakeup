@@ -43,7 +43,7 @@ Clicking 小潜 collapses the island to a 44×44 drop. Drag dots show on hover.
 ## 4. Other surfaces
 
 1. **Task Panel (`quickinput.go`)**: command bar, live step list with an accent bar on the current step, recent tasks, compact footer.
-   - The gear opens Quick Settings (`quick_settings.go`) under the bar. Its first page is one quiet list: a line per setting with the current value on the right, no icons, and inset hairlines only between three groups (the AI, what it may do, how it lives on this computer) and before More. The safety selector is the only boxed control. The window height per page is declared in code, so a new row needs its height there; `quick_settings_layout_test.go` checks the first page in all eight languages.
+   - The gear opens Quick Settings (`quick_settings.go`) under the bar. Its first page is four cards on the glass panel (the AI, what it may do, how it lives on this computer, More). Each line has a glyph, a name and its value or control against the same right edge; hairlines inside a card start where the names start. Selectors have no border, and the chosen segment is the only raised or tinted part. The drawer has exactly one scroll container per page (`renderQSScroll`); never nest another. The window height per page is declared in code, so a new row needs its height there; `quick_settings_layout_test.go` checks the first page in all eight languages and every safety mode.
 2. **Control Center (`settings.go`)**: three sections, `AI 与语音`, `安全与权限`, `通用`.
    - The page and footer columns are at most 804 wide and centered; wider windows add margin, not line length.
    - Two still swells of island water close the sidebar, with the mode switch floating on them.

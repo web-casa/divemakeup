@@ -8,28 +8,36 @@ import (
 	"github.com/web-casa/divemakeup/internal/config"
 )
 
-// The drawer's window height is declared per page, so in every language the last row and the widest
-// control of the root page must sit inside the window it asks for.
+// The drawer's window height is declared per page, so in every language, and whichever safety
+// mode's description shows, the whole root page must sit inside the window it asks for.
 func TestQuickSettingsRootFitsItsWindowInEveryLanguage(t *testing.T) {
 	mygoui.TakeTurn(t)
 	for _, lang := range AllConcreteLanguages() {
-		qi := NewQuickInputState(lang)
-		qi.Mode.Set(IslandModeSettings)
-		w, h := qi.DesiredSize()
-		tt := mygoui.NewTester(func() { RenderQuickInput(qi) }, float32(w), float32(h))
-		tt.Frame()
-		_, _, both := showInLabelsForOS(lang, runtime.GOOS)
-		for _, want := range []string{v070For(lang).QSMore, both} {
-			r, ok := tt.Find(want)
-			if !ok {
-				t.Errorf("%s: %q not found", lang, want)
-				continue
+		for _, mode := range []struct {
+			exec bool
+			tier string
+		}{{true, "full_auto"}, {true, "relaxed_safe"}, {true, "standard"}, {false, "standard"}} {
+			qi := NewQuickInputState(lang)
+			qi.Mode.Set(IslandModeSettings)
+			qi.QuickSettings.ExecMode.Set(mode.exec)
+			qi.QuickSettings.ApprovalTier.Set(mode.tier)
+			w, h := qi.DesiredSize()
+			tt := mygoui.NewTester(func() { RenderQuickInput(qi) }, float32(w), float32(h))
+			tt.Frame()
+			_, _, both := showInLabelsForOS(lang, runtime.GOOS)
+			// The "More" line is the last one; its card ends a little below its text.
+			for want, margin := range map[string]float32{v070For(lang).QSMore: 18, both: 8} {
+				r, ok := tt.Find(want)
+				if !ok {
+					t.Errorf("%s/%s: %q not found", lang, mode.tier, want)
+					continue
+				}
+				if r.X < 0 || r.X+r.W > float32(w)-8 || r.Y+r.H > float32(h)-margin {
+					t.Errorf("%s/%s exec=%v: %q at %+v does not fit the %dx%d window", lang, mode.tier, mode.exec, want, r, w, h)
+				}
 			}
-			if r.X < 0 || r.X+r.W > float32(w)-8 || r.Y+r.H > float32(h)-8 {
-				t.Errorf("%s: %q at %+v does not fit the %dx%d window", lang, want, r, w, h)
-			}
+			tt.Close()
 		}
-		tt.Close()
 	}
 }
 
@@ -152,5 +160,24 @@ func TestQuickSettingsRecommendsDeepSeekForScreenTasks(t *testing.T) {
 	cfg.Provider.CustomBaseURL = "https://openrouter.ai/api/v1"
 	if buildQuickSettingsAIModelCards(LangEN, cfg, nil)[0].Active {
 		t.Fatal("another custom endpoint must not light up the DeepSeek card")
+	}
+}
+
+// A small work area makes the window shorter than the page asks for. The one scroll
+// container must then reach the last line.
+func TestQuickSettingsRootScrollsOnAShortScreen(t *testing.T) {
+	mygoui.TakeTurn(t)
+	qi := NewQuickInputState(LangZH)
+	qi.Mode.Set(IslandModeSettings)
+	qi.QuickSettings.ConfirmingFullAuto.Set(true)
+	tt := mygoui.NewTester(func() { RenderQuickInput(qi) }, 368, 420)
+	defer tt.Close()
+	tt.Frame()
+	more := v070For(LangZH).QSMore
+	tt.Scroll(mygoui.Point{X: 184, Y: 300}, 0, 2000)
+	tt.Frame()
+	r, ok := tt.Find(more)
+	if !ok || r.Y+r.H > 420 || r.Y < 0 {
+		t.Fatalf("last line not reachable by scrolling: found=%v at %+v", ok, r)
 	}
 }
