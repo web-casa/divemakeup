@@ -44,12 +44,15 @@ Clicking 小潜 collapses the island to a 44×44 drop. Drag dots show on hover.
 
 1. **Task Panel (`quickinput.go`)**: command bar, live step list with an accent bar on the current step, recent tasks, compact footer.
 2. **Control Center (`settings.go`)**: three sections, `AI 与语音`, `安全与权限`, `通用`.
-3. **Onboarding (`onboarding.go`)**: `1 授权` → `2 连接 AI` → `3 试一句`.
+3. **Onboarding (`onboarding.go`, `onboarding_sea.go`)**: `1 授权` → `2 连接 AI` → `3 试一句`, told as a dive.
+   - A painted water band tops the welcome, permission, practice and finish pages: the surface (sun, waves, 小潜 half in the water) on welcome, deeper water with light rays after that, the seabed at the end. It carries no text, is hidden from accessibility and stands still under Reduce Motion. The four-row permission page drops it.
+   - Choose AI: one recommended card, then three rows. Its pages show 小潜 beside the heading; the face follows the verification (thinking, worried, happy) and the status line says the same in words.
+   - The verification result sits directly under the key field.
 4. **Isolated Approval (`cmd/dive-approval`)**: keeps its own dark slate and amber identity, on purpose, so overlays can never spoof it.
 
 ## 5. Assets (`internal/ui/assets`)
 
-12 original 3D illustrations from the v0.9.0 design (to be redrawn with 小潜) (`onb-*`, `empty-*`, `sb-*`, Apache-2.0, full-RGBA PNG with real alpha transparency) plus crisp monochrome vector SVG navigation icons (`assets.go`). Decoded lazily and never load-bearing for any control or safety path.
+12 original 3D illustrations from the v0.9.0 design (being replaced by 小潜; onboarding no longer uses the `onb-*` set) (`onb-*`, `empty-*`, `sb-*`, Apache-2.0, full-RGBA PNG with real alpha transparency) plus crisp monochrome vector SVG navigation icons (`assets.go`). Decoded lazily and never load-bearing for any control or safety path.
 
 ## 6. Accessibility, Motion & Security Invariants
 

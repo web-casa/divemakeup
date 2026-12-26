@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"image"
 	"math"
 	"net/http"
 	"net/http/httptest"
@@ -65,7 +66,7 @@ func TestOnboardingV070_WindowOptionsAndPlatformDefaults(t *testing.T) {
 	}
 }
 
-func TestOnboardingV070_Step1WelcomeSandboxAndPreviewCycle(t *testing.T) {
+func TestOnboardingV070_Step1WelcomeSandboxAndHeading(t *testing.T) {
 	mygoui.TakeTurn(t)
 	langSig := mygoui.NewSignal(LangEN)
 	st := NewOnboardingUIState(langSig, control.OnboardingState{Step: control.OnboardingStepWelcome}, control.PermissionSnapshot{})
@@ -76,8 +77,8 @@ func TestOnboardingV070_Step1WelcomeSandboxAndPreviewCycle(t *testing.T) {
 	defer tt.Close()
 	tt.Frame()
 
-	if !tt.HasText("Export 2x transparent PNG") {
-		t.Fatalf("expected initial Welcome preview card, texts=%v", tt.Texts())
+	if !tt.HasText(welcomeHeadingFor(LangEN)) {
+		t.Fatalf("expected the welcome heading, texts=%v", tt.Texts())
 	}
 	if err := tt.Click("Try 3s Offline Sandbox"); err != nil {
 		t.Fatalf("click Try 3s Offline Sandbox: %v", err)
@@ -85,33 +86,9 @@ func TestOnboardingV070_Step1WelcomeSandboxAndPreviewCycle(t *testing.T) {
 	if sandboxClicks != 1 {
 		t.Fatalf("expected OnTrySandbox called once, got %d", sandboxClicks)
 	}
-
-	// Auto-cycle advances after 3.2s when ReduceMotion is false.
-	tt.Advance(3300 * time.Millisecond)
-	tt.Frame()
-	if !tt.HasText("Add noise suppression to OBS mic") {
-		t.Fatalf("expected Welcome preview card to cycle to item 2, texts=%v", tt.Texts())
-	}
-	tt.Advance(3300 * time.Millisecond)
-	tt.Frame()
-	if !tt.HasText("Where is this sheet over budget?") {
-		t.Fatalf("expected Welcome preview card to cycle to item 3, texts=%v", tt.Texts())
-	}
-
-	// Under ReduceMotion, card stays calmly on item 1.
-	st.ReduceMotion.Set(true)
-	tt.Frame()
-	if !tt.HasText("Export 2x transparent PNG") {
-		t.Fatalf("expected ReduceMotion to hold preview card on item 1, texts=%v", tt.Texts())
-	}
-	tt.Advance(4000 * time.Millisecond)
-	tt.Frame()
-	if !tt.HasText("Export 2x transparent PNG") {
-		t.Fatalf("expected ReduceMotion to prevent auto-cycling, texts=%v", tt.Texts())
-	}
 }
 
-func TestOnboardingV070_Step2ChooseAI_2Plus2AndDynamicCTA(t *testing.T) {
+func TestOnboardingV070_Step2ChooseAI_RecommendedFirstAndDynamicCTA(t *testing.T) {
 	mygoui.TakeTurn(t)
 	langSig := mygoui.NewSignal(LangZH)
 	st := NewOnboardingUIState(langSig, control.OnboardingState{Step: control.OnboardingStepProviderSetup}, control.PermissionSnapshot{})
@@ -124,24 +101,24 @@ func TestOnboardingV070_Step2ChooseAI_2Plus2AndDynamicCTA(t *testing.T) {
 
 	// ZH defaults to Multi-model AI platform (Bailian).
 	if !tt.HasText("选择你的 AI") || !tt.HasText("多模型 AI 平台") || !tt.HasText("继续配置多模型平台") {
-		t.Fatalf("expected ZH 2+2 Choose AI defaulting to multi_platform, texts=%v", tt.Texts())
+		t.Fatalf("expected ZH Choose AI defaulting to multi_platform, texts=%v", tt.Texts())
 	}
-	// Verify symmetric 2+2 geometry.
-	topL, ok1 := tt.Find("多模型 AI 平台")
-	topR, ok2 := tt.Find("连接已有订阅 CLI")
-	botL, ok3 := tt.Find("使用本地大模型")
-	botR, ok4 := tt.Find("使用 API 密钥")
-	if !ok1 || !ok2 || !ok3 || !ok4 {
-		t.Fatalf("missing 2+2 cards: ok=(%v,%v,%v,%v) texts=%v", ok1, ok2, ok3, ok4, tt.Texts())
+	// One recommended card on top, the three alternatives as full-width rows under it.
+	var cards []mygoui.Rect
+	for _, title := range []string{"多模型 AI 平台", "连接已有订阅 CLI", "使用本地大模型", "使用 API 密钥"} {
+		card, ok := tt.Find(title)
+		if !ok {
+			t.Fatalf("missing card %q, texts=%v", title, tt.Texts())
+		}
+		cards = append(cards, card)
 	}
-	if math.Abs(float64(topL.W-topR.W)) > 1.5 || math.Abs(float64(topL.H-topR.H)) > 1.5 {
-		t.Fatalf("top row cards not symmetric: left=%.1fx%.1f right=%.1fx%.1f", topL.W, topL.H, topR.W, topR.H)
-	}
-	if math.Abs(float64(botL.W-botR.W)) > 1.5 || math.Abs(float64(botL.H-botR.H)) > 1.5 {
-		t.Fatalf("bottom row cards not symmetric: left=%.1fx%.1f right=%.1fx%.1f", botL.W, botL.H, botR.W, botR.H)
-	}
-	if !(topL.Y < botL.Y && topR.Y < botR.Y && topL.H > botL.H) {
-		t.Fatalf("expected 2 tall top cards above 2 compact bottom cards: topL=%+v botL=%+v", topL, botL)
+	for i := 1; i < len(cards); i++ {
+		if math.Abs(float64(cards[i].W-cards[0].W)) > 1.5 || cards[i].Y < cards[i-1].Y+cards[i-1].H {
+			t.Fatalf("cards must stack at one width: %+v", cards)
+		}
+		if cards[0].H <= cards[i].H {
+			t.Fatalf("the recommended card must be the tallest: %+v", cards)
+		}
 	}
 
 	// Click each card and verify dynamic CTA label updates.
@@ -219,7 +196,7 @@ func TestOnboardingV070_Step2ChooseAI_2Plus2AndDynamicCTA(t *testing.T) {
 	langSig.Set(LangEN)
 	tt.Frame()
 	if !tt.HasText("Choose your AI") || !tt.HasText("Multi-model AI platform") || !tt.HasText("Continue with multi-model platform") {
-		t.Fatalf("expected EN 2+2 grid, texts=%v", tt.Texts())
+		t.Fatalf("expected EN Choose AI, texts=%v", tt.Texts())
 	}
 	if st.SelectedPlatform.Get() != config.PlatformOpenRouter || st.SelectedModel.Get() != "openrouter/free" {
 		t.Fatalf("expected auto-sync to OpenRouter/openrouter/free on EN switch, got %q/%q", st.SelectedPlatform.Get(), st.SelectedModel.Get())
@@ -1422,5 +1399,33 @@ func TestOnboardingV070_ReviewFixesRegressions(t *testing.T) {
 	// Directly verify shared loopback probe helper reaches the custom-port Ollama endpoint.
 	if reachable, authReq, models, _ := app.runOnboardingLocalLoopbackProbe(context.Background(), config.LocalRuntimeOllama, wantOllamaURL, nil); !reachable || authReq || len(models) != 1 || models[0] != "qwen3-vl:4b" {
 		t.Fatalf("runOnboardingLocalLoopbackProbe unexpected result: reachable=%v authReq=%v models=%v", reachable, authReq, models)
+	}
+}
+
+func welcomeHeadingFor(lang Language) string {
+	heading, _ := onboardingWelcomeCopy(lang)
+	return heading
+}
+
+func TestOnboardingSea_BandPerStepAndStillUnderReduceMotion(t *testing.T) {
+	if h := onboardingSeaFor(control.OnboardingStepPermissions, true).height; h != 0 {
+		t.Fatalf("the four-row permission page needs the whole window, band=%v", h)
+	}
+	if h := onboardingSeaFor(control.OnboardingStepProviderSetup, false).height; h != 0 {
+		t.Fatalf("Choose AI pages have no band, got %v", h)
+	}
+	state := NewOnboardingUIState(mygoui.NewSignal(LangEN), control.DefaultOnboardingState(), control.PermissionSnapshot{})
+	state.ReduceMotion.Set(true)
+	tt := newVisualTester(t, func() { RenderOnboarding(state) }, 680, 600)
+	defer tt.Close()
+	for _, step := range []control.OnboardingStep{
+		control.OnboardingStepWelcome, control.OnboardingStepPractice, control.OnboardingStepComplete,
+	} {
+		state.Step.Set(step)
+		first := rasterizeFrame(t, tt, 680, 600)
+		later := rasterizeFrame(t, tt, 680, 600)
+		if diff := pixelDiffRatio(first, later, image.Rectangle{}, 8); diff != 0 {
+			t.Fatalf("%s: the page moves under Reduce Motion (diff=%.5f)", step, diff)
+		}
 	}
 }

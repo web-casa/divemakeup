@@ -99,6 +99,15 @@ func TestExportDesignReviewShots(t *testing.T) {
 				onb.Step.Set(step.step)
 				save(step.name, ttOnb, 680, 600)
 			}
+			onb.Step.Set(control.OnboardingStepProviderSetup)
+			for _, sub := range []string{"apikey", "local", "cli"} {
+				onb.ChooseAISubview.Set(sub)
+				save("onb-3-"+sub, ttOnb, 680, 600)
+			}
+			onb.ChooseAISubview.Set("apikey")
+			onb.ProbeStatusError.Set(true)
+			onb.ProbeStatusText.Set("401 Unauthorized")
+			save("onb-3-apikey-error", ttOnb, 680, 600)
 
 			// LiveBar idle / listening / menu.
 			lb := NewLiveBarStateWithLang(langSig, 1)
