@@ -336,7 +336,7 @@ func renderSelfCheckCardWithActions(ctx *ui.Context, lang Language, reportSig *u
 	titleSize := float32(14)
 	labelSize := float32(13)
 	detailSize := float32(12)
-	radius, btnRadius := float32(16), float32(999)
+	radius, btnRadius := rad.Card, rad.Button
 	btnPad, btnSize := s.Pad(6, 14), float32(13)
 	if compact {
 		pad = s.Pad(8, 10)

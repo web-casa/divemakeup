@@ -2304,95 +2304,99 @@ func RenderSettings(state *SettingsState) {
 
 			ui.Column().Style(ccSidebarBase).Draw(paintShallows).Children(func() {
 				// Mode status & switch pill at sidebar base (Tutor <-> Controlled Execution).
-				ui.Dynamic(func() {
-					c := copyFor(state.Lang.Get())
-					v76 := v076For(state.Lang.Get())
-					v78 := v078For(state.Lang.Get())
-					execOn := !buildflags.DisableControlledExecution && state.ExecMode != nil && state.ExecMode.Get()
-					if execOn {
-						canDisable := state.OnRequestDisableExec != nil
-						isFullAuto := state.ExecApprovalTier != nil && state.ExecApprovalTier.Get() == config.ApprovalPolicyFullAuto
-						pillBg := tokStatusWarnBg
-						pillFg := tokStatusWarnFg
-						pillHoverBorder := tokStatusWarnFg
-						pillBorder := s.Transparent
-						pillText := v76.SidebarAuto
-						if isFullAuto {
-							spec := execModeBadgeVisual(state.Lang.Get(), true, string(config.ApprovalPolicyFullAuto))
-							pillBg = spec.bg
-							pillFg = spec.fg
-							pillBorder = spec.border
-							pillHoverBorder = spec.border
-							pillText = v78.ModeBadgeFullAuto
-						} else if state.ExecApprovalTier != nil {
-							if tier := state.ExecApprovalTier.Get(); tier != "" && tier != config.ApprovalPolicyRelaxedSafe {
-								pillText = v76.SidebarApproval
+				// The opaque base keeps the water from showing through the pill's translucent tint.
+				modeBase := ui.Column().Style(s.Width(s.Fill), s.Radius(999), s.Background(tokSidebar))
+				modeBase.Children(func() {
+					ui.Dynamic(func() {
+						c := copyFor(state.Lang.Get())
+						v76 := v076For(state.Lang.Get())
+						v78 := v078For(state.Lang.Get())
+						execOn := !buildflags.DisableControlledExecution && state.ExecMode != nil && state.ExecMode.Get()
+						if execOn {
+							canDisable := state.OnRequestDisableExec != nil
+							isFullAuto := state.ExecApprovalTier != nil && state.ExecApprovalTier.Get() == config.ApprovalPolicyFullAuto
+							pillBg := tokStatusWarnBg
+							pillFg := tokStatusWarnFg
+							pillHoverBorder := tokStatusWarnFg
+							pillBorder := s.Transparent
+							pillText := v76.SidebarAuto
+							if isFullAuto {
+								spec := execModeBadgeVisual(state.Lang.Get(), true, string(config.ApprovalPolicyFullAuto))
+								pillBg = spec.bg
+								pillFg = spec.fg
+								pillBorder = spec.border
+								pillHoverBorder = spec.border
+								pillText = v78.ModeBadgeFullAuto
+							} else if state.ExecApprovalTier != nil {
+								if tier := state.ExecApprovalTier.Get(); tier != "" && tier != config.ApprovalPolicyRelaxedSafe {
+									pillText = v76.SidebarApproval
+								}
 							}
+							pillStyle := s.Of(
+								s.Padding(s.Pad(8, 12)),
+								s.Gap(8),
+								s.Align(s.Center),
+								s.Radius(999),
+								s.Background(pillBg),
+								s.BorderWidth(1),
+								s.BorderColor(pillBorder),
+							)
+							if canDisable {
+								pillStyle = s.Of(
+									pillStyle,
+									s.Cursor(s.CursorPointer),
+									s.Hover(s.BorderColor(pillHoverBorder)),
+								)
+							}
+							row := ui.Row().Style(pillStyle).Label(c.ModeSwitchTooltipToTutor)
+							if canDisable {
+								row = row.OnClick(func() {
+									if state.OnRequestDisableExec != nil {
+										state.OnRequestDisableExec()
+									}
+								})
+							}
+							row.Children(func() {
+								ui.Icon(iconZap).Style(s.Width(15), s.Height(15), s.TextColor(pillFg))
+								ui.Text(pillText).Style(s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(pillFg))
+							})
+							return
 						}
+
+						canEnable := !buildflags.DisableControlledExecution && state.OnRequestEnableExec != nil
 						pillStyle := s.Of(
 							s.Padding(s.Pad(8, 12)),
 							s.Gap(8),
 							s.Align(s.Center),
 							s.Radius(999),
-							s.Background(pillBg),
+							s.Background(tokStatusOKBg),
 							s.BorderWidth(1),
-							s.BorderColor(pillBorder),
+							s.BorderColor(s.Transparent),
 						)
-						if canDisable {
+						if canEnable {
 							pillStyle = s.Of(
 								pillStyle,
 								s.Cursor(s.CursorPointer),
-								s.Hover(s.BorderColor(pillHoverBorder)),
+								s.Hover(s.BorderColor(tokStatusOKFg)),
 							)
 						}
-						row := ui.Row().Style(pillStyle).Label(c.ModeSwitchTooltipToTutor)
-						if canDisable {
+						row := ui.Row().Style(pillStyle).Label(func() string {
+							if canEnable {
+								return c.ModeSwitchTooltipToExec
+							}
+							return c.ModeTutor
+						}())
+						if canEnable {
 							row = row.OnClick(func() {
-								if state.OnRequestDisableExec != nil {
-									state.OnRequestDisableExec()
+								if state.OnRequestEnableExec != nil {
+									state.OnRequestEnableExec()
 								}
 							})
 						}
 						row.Children(func() {
-							ui.Icon(iconZap).Style(s.Width(15), s.Height(15), s.TextColor(pillFg))
-							ui.Text(pillText).Style(s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(pillFg))
+							ui.Icon(iconShield).Style(s.Width(15), s.Height(15), s.TextColor(tokStatusOKFg))
+							ui.Text(c.ModeTutor).Style(s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(tokStatusOKFg))
 						})
-						return
-					}
-
-					canEnable := !buildflags.DisableControlledExecution && state.OnRequestEnableExec != nil
-					pillStyle := s.Of(
-						s.Padding(s.Pad(8, 12)),
-						s.Gap(8),
-						s.Align(s.Center),
-						s.Radius(999),
-						s.Background(tokStatusOKBg),
-						s.BorderWidth(1),
-						s.BorderColor(s.Transparent),
-					)
-					if canEnable {
-						pillStyle = s.Of(
-							pillStyle,
-							s.Cursor(s.CursorPointer),
-							s.Hover(s.BorderColor(tokStatusOKFg)),
-						)
-					}
-					row := ui.Row().Style(pillStyle).Label(func() string {
-						if canEnable {
-							return c.ModeSwitchTooltipToExec
-						}
-						return c.ModeTutor
-					}())
-					if canEnable {
-						row = row.OnClick(func() {
-							if state.OnRequestEnableExec != nil {
-								state.OnRequestEnableExec()
-							}
-						})
-					}
-					row.Children(func() {
-						ui.Icon(iconShield).Style(s.Width(15), s.Height(15), s.TextColor(tokStatusOKFg))
-						ui.Text(c.ModeTutor).Style(s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(tokStatusOKFg))
 					})
 				})
 			})
@@ -3068,7 +3072,7 @@ func renderAboutTab(ctx *ui.Context, state *SettingsState, c Copy, reduceFn func
 	ui.Text(c.NavAbout).Style(stylePageTitle)
 
 	// Brand hero: 小潜 under the same water as first run, the name on the page below it.
-	renderOnboardingSea(onboardingSeaScene{depth: 1, height: 150, most: 150, mood: OrbDone, radius: 16, still: true}, nil)
+	renderOnboardingSea(onboardingSeaScene{depth: 1, height: 150, most: 150, mood: OrbDone, radius: ActiveRadiusSpec().Card, still: true}, nil)
 	ui.Column().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8), s.Padding(s.Pad(0, 24, 6, 24))).Children(func() {
 		ui.Text(c.AppTitle).Style(
 			s.FontSize(20),

@@ -513,6 +513,21 @@ func (st *QuickInputState) desiredSize(reactive bool) (int, int) {
 			}
 		}
 		h += islandSheetOuterGap + QuickSettingsDesiredHeightWithConfirm(qsPage, buildflags.DisableControlledExecution, showExecPermRows, qsHasPermNeeded, qsConfirmingFullAuto)
+		if qsPage == QSRoot && st.Lang != nil {
+			var lang Language
+			if reactive {
+				lang = st.Lang.Get()
+			} else {
+				lang = st.Lang.Peek()
+			}
+			if NormalizeLanguage(string(lang)) == LangFR {
+				h += qsShowInWrapH
+			}
+		}
+		// Until a self-check has run, the Access page has no report or practice pad to make room for.
+		if qs := st.QuickSettings; qsPage == QSAccess && qs != nil && !showExecPermRows && qs.accessPageIdle(reactive) {
+			h -= qsAccessIdleTrim
+		}
 	case IslandModeReply:
 		if w < islandSheetExpandedWidth {
 			w = islandSheetExpandedWidth

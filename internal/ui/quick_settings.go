@@ -16,6 +16,10 @@ import (
 const (
 	// QuickSettingsDrawerWidth matches the compact floating IslandSheet drawer width.
 	QuickSettingsDrawerWidth = 368
+	// qsShowInWrapH is the extra line French needs for the "Show in" chips.
+	qsShowInWrapH = 28
+	// qsAccessIdleTrim shortens the Access page while it has no self-check results to show.
+	qsAccessIdleTrim = 128
 	// MaxCustomInstructionsRunes caps user-entered guidance instructions safely.
 	MaxCustomInstructionsRunes = 2000
 	defaultQuickSettingsVer    = "v0.9.2"
@@ -345,6 +349,52 @@ func (st *QuickSettingsState) applyCustomInstructions() {
 	st.customInstrPending = false
 }
 
+// accessPageIdle reports that neither a self-check report nor the approval practice pad is open.
+func (st *QuickSettingsState) accessPageIdle(reactive bool) bool {
+	if st.SelfCheckReport != nil {
+		var report *SelfCheckReport
+		if reactive {
+			report = st.SelfCheckReport.Get()
+		} else {
+			report = st.SelfCheckReport.Peek()
+		}
+		if report != nil {
+			return false
+		}
+	}
+	extra := st.SelfCheckExtra
+	if extra == nil {
+		return true
+	}
+	if extra.PracticeOpen != nil {
+		var open bool
+		if reactive {
+			open = extra.PracticeOpen.Get()
+		} else {
+			open = extra.PracticeOpen.Peek()
+		}
+		if open {
+			return false
+		}
+	}
+	// Vision test, copy and practice results add status lines of their own.
+	for _, sig := range []*ui.Signal[string]{extra.VisionStatus, extra.CopyStatus, extra.PracticeStatus} {
+		if sig == nil {
+			continue
+		}
+		var text string
+		if reactive {
+			text = sig.Get()
+		} else {
+			text = sig.Peek()
+		}
+		if strings.TrimSpace(text) != "" {
+			return false
+		}
+	}
+	return true
+}
+
 // QuickSettingsDesiredHeightWithConfirm returns the tight non-clipping height for a Quick Settings
 // page given build/platform capabilities, permission banner visibility, and whether the inline
 // Full Auto confirmation banner is expanded.
@@ -379,9 +429,9 @@ func QuickSettingsDesiredHeightWithConfirm(page QuickSettingsPage, masReadOnly b
 		return 440
 	default:
 		if masReadOnly {
-			return 524 // 8 crisp rows matching ~/jietu/002.png + compact motion cycle control with >= 13px typography.
+			return 448 // one line per setting; safety is a single read-only line
 		}
-		h := 648 // Inline 4-mode Operation Safety selector + One window only toggle on QSRoot.
+		h := 540 // one line per setting, plus the 4-mode safety selector and One window only
 		if confirmingFullAuto {
 			h += 108
 		}
@@ -486,40 +536,50 @@ func RenderQuickSettingsWithContext(ctx *ui.Context, state *QuickSettingsState) 
 	})
 }
 
-func renderQSRow(title, subtitle string, subColor s.Color, trailingText string, rad RadiusSpec, onClick func()) {
-	ui.Row().Style(
+// Quick Settings root reads as one quiet list: a line per setting with its current value on the
+// right, and inset hairlines only between groups.
+var (
+	qsLineStyle = s.Of(
 		s.Width(s.Fill),
-		s.Padding(s.Pad(6, 12)),
-		s.Gap(8),
+		s.MinHeight(36),
+		s.Padding(s.Pad(2, 12)),
+		s.Gap(12),
 		s.Align(s.Center),
+	)
+	qsTitleStyle = s.Of(
+		s.FontSize(14),
+		s.FontWeight(s.Medium),
+		s.TextColor(tokInkPrimary),
+		s.NoWrap(true),
+		s.NoShrink(true),
+	)
+)
+
+func renderQSGroupRule() {
+	ui.Box().Style(s.Width(s.Fill), s.Padding(s.Pad(5, 12))).Children(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(tokBorder))
+	})
+}
+
+func renderQSRow(title, value string, valueColor s.Color, rad RadiusSpec, onClick func()) {
+	ui.Row().Style(
+		qsLineStyle,
 		s.Radius(rad.Input),
 		s.Background(s.Transparent),
 		s.Cursor(s.CursorPointer),
 		motionState,
 		s.Hover(s.Background(tokSurfaceHover)),
 	).Label(title).OnClick(onClick).Children(func() {
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-			ui.Text(title).Style(
-				s.FontSize(14),
-				s.FontWeight(s.Medium),
-				s.TextColor(tokInkPrimary),
-				s.NoWrap(true),
-			)
-			if strings.TrimSpace(subtitle) != "" {
-				ui.Text(subtitle).Style(
-					s.FontSize(CaptionFontSize),
-					s.TextColor(subColor),
-					s.MaxLines(1),
-				)
-			}
-		})
-		if trailingText != "" {
-			ui.Text(trailingText).Style(
-				s.FontSize(CaptionFontSize),
-				s.TextColor(tokInkMuted),
-				s.NoWrap(true),
-			)
-		}
+		ui.Text(title).Style(qsTitleStyle)
+		// The value takes the rest of the line; a long list of missing permissions wraps once.
+		ui.Text(value).Style(
+			s.Grow(1),
+			s.MinWidth(0),
+			s.FontSize(CaptionFontSize),
+			s.TextColor(valueColor),
+			s.TextAlign(s.End),
+			s.MaxLines(2),
+		)
 		ui.Icon(qsChevronRight).Style(s.Width(14), s.Height(14), s.TextColor(tokInkMuted), s.NoShrink(true))
 	})
 }
@@ -546,168 +606,147 @@ func renderQSSubHeader(state *QuickSettingsState, title string, rad RadiusSpec) 
 			ui.Text(title).Style(s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(tokInkPrimary))
 		})
 	})
-	renderGlacierDivider()
+	renderQSGroupRule()
 }
 
 func renderQSRoot(state *QuickSettingsState, rad RadiusSpec) {
 	lang := state.effectiveLang()
 	v := v070For(lang)
 
-	// Row 1: Your AI
-	aiTitle, aiSub, aiColor := v.QSYourAI, v.QSAINotSetUp, tokStatusWarnFg
+	// Group 1: the AI and what it can do.
+	aiValue, aiColor := v.QSAINotSetUp, tokStatusWarnFg
 	if state.AIConfigured != nil && state.AIConfigured.Get() {
-		aiColor = tokInkMuted
-		summary := ""
+		aiValue, aiColor = v.QSAIConnected, tokInkMuted
 		if state.AISummary != nil {
-			summary = strings.TrimSpace(state.AISummary.Get())
-		}
-		if summary != "" {
-			aiSub = summary
-		} else {
-			aiSub = v.QSAIConnected
+			if summary := strings.TrimSpace(state.AISummary.Get()); summary != "" {
+				aiValue = summary
+			}
 		}
 	}
-	renderQSRow(aiTitle, aiSub, aiColor, "", rad, func() { state.goPage(QSYourAI) })
-	renderGlacierDivider()
+	renderQSRow(v.QSYourAI, aiValue, aiColor, rad, func() { state.goPage(QSYourAI) })
 
-	// Row 2: Desktop Skills
-	skillsTitle := v.QSDesktopSkills
-	activeSkill := ""
-	if state.ActiveSkillName != nil {
-		activeSkill = strings.TrimSpace(state.ActiveSkillName.Get())
+	voiceValue := v.QSVoiceTextOnly
+	if state.VoiceEnabled != nil && state.VoiceEnabled.Get() {
+		voiceValue = v.QSVoiceEnabled
 	}
-	skillsSub := activeSkill
-	if skillsSub == "" {
+	renderQSRow(v.QSVoiceSound, voiceValue, tokInkMuted, rad, func() { state.goPage(QSVoice) })
+
+	skillsValue := ""
+	if state.ActiveSkillName != nil {
+		skillsValue = strings.TrimSpace(state.ActiveSkillName.Get())
+	}
+	if skillsValue == "" {
 		cnt := 0
 		if state.AvailableSkillCount != nil {
 			cnt = state.AvailableSkillCount.Get()
 		}
-		skillsSub = formatQSSkillsAvail(lang, cnt)
+		skillsValue = formatQSSkillsAvail(lang, cnt)
 	}
-	renderQSRow(skillsTitle, skillsSub, tokInkMuted, "", rad, func() { state.goPage(QSSkills) })
-	renderGlacierDivider()
+	renderQSRow(v.QSDesktopSkills, skillsValue, tokInkMuted, rad, func() { state.goPage(QSSkills) })
+	renderQSGroupRule()
 
-	// Row 3: Voice & Sound
-	voiceTitle, voiceSub := v.QSVoiceSound, v.QSVoiceTextOnly
-	if state.VoiceEnabled != nil && state.VoiceEnabled.Get() {
-		voiceSub = v.QSVoiceEnabled
-	}
-	renderQSRow(voiceTitle, voiceSub, tokInkMuted, "", rad, func() { state.goPage(QSVoice) })
-	renderGlacierDivider()
-
-	// Row 4: Safety (inline 4-mode selector on direct builds; compact read-only row on MAS builds)
+	// Group 2: what it may do on this computer (inline 4-mode selector on direct builds;
+	// one read-only line on MAS builds).
 	if buildflags.DisableControlledExecution {
-		safetyTitle, safetySub, safetyColor := v.QSSafety, v.QSSafetyRO, tokInkMuted
+		safetyValue := v.QSSafetyRO
 		if state.CloudConsentActive != nil && state.CloudConsentActive.Get() {
-			safetySub = v.QSSafetyROCloud
+			safetyValue = v.QSSafetyROCloud
 		}
-		renderQSRow(safetyTitle, safetySub, safetyColor, "", rad, func() { state.goPage(QSSafety) })
+		renderQSRow(v.QSSafety, safetyValue, tokInkMuted, rad, func() { state.goPage(QSSafety) })
 	} else {
 		renderSafetyModeSelector(state, rad, lang, true)
-		renderWindowLockToggleRow(state, lang, s.Pad(2, 12, 4, 12))
+		renderWindowLockToggleRow(state, lang, s.Pad(2, 12))
 	}
-	renderGlacierDivider()
+	renderQSGroupRule()
 
-	// Row 5: Access
-	accessTitle := v.QSAccess
-	accessSub, accessColor := v.QSAccessAllSet, tokStatusOKFg
+	// Group 3: how it lives on this computer.
+	accessValue, accessColor := v.QSAccessAllSet, tokStatusOKFg
 	if missing := state.missingAccessLabels(lang); len(missing) > 0 {
-		accessSub = firstRunLabel(lang, "access_missing") + strings.Join(missing, firstRunLabel(lang, "list_separator"))
+		accessValue = firstRunLabel(lang, "access_missing") + strings.Join(missing, firstRunLabel(lang, "list_separator"))
 		accessColor = tokStatusWarnFg
 	}
-	renderQSRow(accessTitle, accessSub, accessColor, "", rad, func() { state.goPage(QSAccess) })
-	renderGlacierDivider()
+	renderQSRow(v.QSAccess, accessValue, accessColor, rad, func() { state.goPage(QSAccess) })
+	renderQSRow(v.QSShortcut, state.effectiveShortcut(), tokInkMuted, rad, func() { state.goPage(QSShortcut) })
 
-	// Row 6: Shortcut
-	shortcutTitle := v.QSShortcut
-	renderQSRow(shortcutTitle, state.effectiveShortcut(), tokInkMuted, "", rad, func() { state.goPage(QSShortcut) })
-	renderGlacierDivider()
-
-	// Row 7: Inline "Show in" segmented control + "Open at login" toggle (instant-apply, zero Save).
-	showTitle := v.QSShowIn
-	loginTitle := v.QSOpenAtLogin
 	lblMenu, lblDock, lblBoth := showInLabelsForOS(lang, runtime.GOOS)
 	curShow := ShowInBoth
 	if state.ShowIn != nil {
 		curShow = state.ShowIn.Get()
 	}
-	ui.Column().Style(s.Width(s.Fill), s.Padding(s.Pad(5, 12)), s.Gap(6)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.Text(showTitle).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
-			ui.Spacer()
-			ui.Row().Style(
-				s.Padding(2),
-				s.Gap(2),
-				s.Radius(rad.Segment),
-				s.Background(tokSurfaceSubtle),
-				s.BorderWidth(1),
-				s.BorderColor(tokBorder),
-			).Children(func() {
-				seg := func(val QuickSettingsShowIn, lbl string) {
-					selected := curShow == val
-					bg := s.Transparent
-					fg := tokInkSecondary
-					fw := s.Medium
-					if selected {
-						bg = tokSurface
-						fg = tokInkPrimary
-						fw = s.Semibold
-					}
-					ui.Box().Style(
-						s.Padding(s.Pad(4, 9)),
-						s.Radius(max(rad.Segment-2, 4)),
-						s.Background(bg),
-						s.Cursor(s.CursorPointer),
-						motionState,
-					).Label(lbl).OnClick(func() {
-						if state.ShowIn != nil {
-							state.ShowIn.Set(val)
-						}
-						if state.OnShowInChange != nil {
-							state.OnShowInChange(val)
-						}
-					}).Children(func() {
-						ui.Text(lbl).Style(s.FontSize(CaptionFontSize), s.FontWeight(fw), s.TextColor(fg), s.NoWrap(true))
-					})
+	// Wraps under the title in the languages with the longest chip labels.
+	ui.Row().Style(qsLineStyle, s.Wrap(true), s.Gap(8)).Children(func() {
+		ui.Text(v.QSShowIn).Style(qsTitleStyle, s.Grow(1))
+		ui.Row().Style(
+			s.Padding(2),
+			s.Gap(2),
+			s.Radius(rad.Segment),
+			s.Background(tokSurfaceSubtle),
+		).Children(func() {
+			seg := func(val QuickSettingsShowIn, lbl string) {
+				bg, fg, fw := s.Transparent, tokInkSecondary, s.Medium
+				if curShow == val {
+					bg, fg, fw = tokSurface, tokInkPrimary, s.Semibold
 				}
-				seg(ShowInMenuBar, lblMenu)
-				seg(ShowInDock, lblDock)
-				seg(ShowInBoth, lblBoth)
-			})
-		})
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.Text(loginTitle).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
-			if state.OpenAtLogin != nil {
-				ui.Switch(state.OpenAtLogin, "").Label(loginTitle).OnChange(func() {
-					if state.OnOpenAtLoginChange != nil {
-						state.OnOpenAtLoginChange(state.OpenAtLogin.Get())
+				ui.Box().Style(
+					s.Padding(s.Pad(3, 7)),
+					s.Radius(max(rad.Segment-2, 4)),
+					s.Background(bg),
+					s.Cursor(s.CursorPointer),
+					motionState,
+				).Label(lbl).OnClick(func() {
+					if state.ShowIn != nil {
+						state.ShowIn.Set(val)
 					}
-				})
-			}
-		})
-		if state.ActionMotionMode != nil {
-			motionCopy := copyFor(lang)
-			curMode := state.ActionMotionMode.Get()
-			curModeLbl := actionMotionModeLabel(lang, curMode)
-			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-				ui.Text(motionCopy.SettingsActionMotion).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
-				ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(4, 10)), s.Radius(rad.Button)).Label(motionCopy.SettingsActionMotion + ": " + curModeLbl).OnClick(func() {
-					next := nextActionMotionMode(state.ActionMotionMode.Get())
-					state.ActionMotionMode.Set(next)
-					if state.OnSetActionMotionMode != nil {
-						state.OnSetActionMotionMode(next)
+					if state.OnShowInChange != nil {
+						state.OnShowInChange(val)
 					}
 				}).Children(func() {
-					ui.Text(curModeLbl).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
+					ui.Text(lbl).Style(s.FontSize(CaptionFontSize), s.FontWeight(fw), s.TextColor(fg), s.NoWrap(true))
 				})
+			}
+			seg(ShowInMenuBar, lblMenu)
+			seg(ShowInDock, lblDock)
+			seg(ShowInBoth, lblBoth)
+		})
+	})
+	ui.Row().Style(qsLineStyle).Children(func() {
+		ui.Text(v.QSOpenAtLogin).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
+		if state.OpenAtLogin != nil {
+			ui.Switch(state.OpenAtLogin, "").Label(v.QSOpenAtLogin).OnChange(func() {
+				if state.OnOpenAtLoginChange != nil {
+					state.OnOpenAtLoginChange(state.OpenAtLogin.Get())
+				}
 			})
 		}
 	})
-	renderGlacierDivider()
+	if state.ActionMotionMode != nil {
+		motionCopy := copyFor(lang)
+		curModeLbl := actionMotionModeLabel(lang, state.ActionMotionMode.Get())
+		ui.Row().Style(qsLineStyle).Children(func() {
+			ui.Text(motionCopy.SettingsActionMotion).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
+			// A value that cycles on click.
+			ui.Row().Style(
+				s.Padding(s.Pad(5, 10)),
+				s.Radius(rad.Button),
+				s.Background(tokSurfaceSubtle),
+				s.NoShrink(true),
+				s.Cursor(s.CursorPointer),
+				motionState,
+				s.Hover(s.Background(tokSurfaceHover)),
+			).Label(motionCopy.SettingsActionMotion + ": " + curModeLbl).OnClick(func() {
+				next := nextActionMotionMode(state.ActionMotionMode.Get())
+				state.ActionMotionMode.Set(next)
+				if state.OnSetActionMotionMode != nil {
+					state.OnSetActionMotionMode(next)
+				}
+			}).Children(func() {
+				ui.Text(curModeLbl).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
+			})
+		})
+	}
+	renderQSGroupRule()
 
-	// Row 8: More (version >)
-	moreTitle := v.QSMore
-	renderQSRow(moreTitle, "", tokInkMuted, state.effectiveVersion(), rad, func() { state.goPage(QSMore) })
+	renderQSRow(v.QSMore, state.effectiveVersion(), tokInkMuted, rad, func() { state.goPage(QSMore) })
 }
 
 func renderQSYourAI(state *QuickSettingsState, rad RadiusSpec) {
@@ -1188,12 +1227,13 @@ func renderSafetyModeSelector(state *QuickSettingsState, rad RadiusSpec, lang La
 
 	outerPad := s.Pad(0)
 	if showHeader {
-		outerPad = s.Pad(5, 12)
+		outerPad = s.Pad(0, 12, 4, 12)
 	}
 	ui.Column().Style(s.Width(s.Fill), s.Padding(outerPad), s.Gap(4)).Children(func() {
 		if showHeader {
 			ui.Row().Style(
 				s.Width(s.Fill),
+				s.MinHeight(30),
 				s.Gap(6),
 				s.Align(s.Center),
 				s.Radius(rad.Input),
@@ -1585,7 +1625,8 @@ func renderQSMore(state *QuickSettingsState, rad RadiusSpec) {
 				}).Children(func() {
 					ui.Text(fullBtn).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Semibold), s.TextColor(tokOnPrimary))
 				})
-				ui.Row().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
+				// Wraps to two full-width buttons where the labels are long.
+				ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Wrap(true)).Children(func() {
 					ui.Row().Style(styleGhostPillBtn, s.Grow(1), s.Radius(rad.Button)).Label(updBtn).OnClick(func() {
 						if state.OnCheckUpdates != nil {
 							state.OnCheckUpdates()
