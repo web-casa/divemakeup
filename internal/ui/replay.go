@@ -300,7 +300,9 @@ func RenderReplay(state *ReplayUIState) {
 				}
 				return copyFor(state.Lang.Get()).ReplayTitle
 			}).Style(stylePageTitle, s.Grow(1))
-			renderStatusPill(func() string { return state.StepCounter.Get() }, func() statusTone { return toneAccent })
+			ui.Show(state.hasSteps, func() {
+				renderStatusPill(func() string { return state.StepCounter.Get() }, func() statusTone { return toneAccent })
+			})
 		})
 
 		ui.Show(state.hasSteps, func() {
@@ -319,8 +321,9 @@ func RenderReplay(state *ReplayUIState) {
 				ui.Dynamic(func() {
 					if state.isEmpty() {
 						ui.Column().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center), motionPageEnter).Children(func() {
-							renderArt(artEmptyReplay, 156, 130)
+							renderStillOrb(96, OrbIdle)
 							ui.Text(copyFor(state.Lang.Get()).ReplayNoSteps).Style(s.FontSize(16), s.FontWeight(s.Semibold), s.TextColor(tokInkPrimary), s.TextAlign(s.Center))
+							ui.Text(replayI18nDict["empty_hint"].pick(state.Lang.Get())).Style(s.FontSize(13), s.TextColor(tokInkSecondary), s.TextAlign(s.Center))
 						})
 						return
 					}
@@ -463,6 +466,8 @@ var replayI18nDict = map[string]locale8{
 	"outcome_unverified":  {zh: "未验证", tw: "未驗證", en: "Unverified", ja: "未検証", de: "Ungeprüft", ko: "미검증", es: "Sin verificar", fr: "Non vérifié"},
 	"outcome_invalid":     {zh: "无效状态", tw: "無效狀態", en: "Invalid state", ja: "無効な状態", de: "Ungültiger Status", ko: "잘못된 상태", es: "Estado no válido", fr: "État invalide"},
 	"outcome_unknown":     {zh: "结果未知", tw: "結果未知", en: "Unknown outcome", ja: "結果不明", de: "Unbekanntes Ergebnis", ko: "결과 불명", es: "Resultado desconocido", fr: "Résultat inconnu"},
+
+	"empty_hint": {zh: "让 Dive Makeup 带你做一件事，每一步都会记在这里", tw: "讓 Dive Makeup 帶你做一件事，每一步都會記在這裡", en: "Ask Dive Makeup for help and each step is kept here", ja: "Dive Makeup に手伝いを頼むと、各ステップがここに残ります", de: "Bitte Dive Makeup um Hilfe, dann erscheint hier jeder Schritt", ko: "Dive Makeup에게 도움을 요청하면 단계마다 여기에 남습니다", es: "Pide ayuda a Dive Makeup y cada paso quedará aquí", fr: "Demandez de l'aide à Dive Makeup : chaque étape s'affiche ici"},
 
 	// Durable task lifecycle statuses for Replay window header
 	"task_queued":    {zh: "排队中", tw: "排隊中", en: "Queued", ja: "待機中", de: "Wartend", ko: "대기 중", es: "En cola", fr: "En file"},

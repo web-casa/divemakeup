@@ -16,6 +16,12 @@ import (
 const (
 	// QuickSettingsDrawerWidth matches the compact floating IslandSheet drawer width.
 	QuickSettingsDrawerWidth = 368
+	// qsShowInWrapH is the extra line French and Spanish need for the "Show in" chips.
+	qsShowInWrapH = 28
+	// qsLangMenuH is the extra height the Voice page needs while its language list is open.
+	qsLangMenuH = 110
+	// qsAccessIdleTrim shortens the Access page while it has no self-check results to show.
+	qsAccessIdleTrim = 128
 	// MaxCustomInstructionsRunes caps user-entered guidance instructions safely.
 	MaxCustomInstructionsRunes = 2000
 	defaultQuickSettingsVer    = "v0.9.2"
@@ -103,6 +109,7 @@ type QuickSettingsState struct {
 	OnAutoListenChange   func(enabled bool)
 	OnEarconsChange      func(enabled bool)
 	OnLangChange         func(lang Language)
+	LangMenuOpen         *ui.Signal[bool]
 
 	// Row 4: Safety
 	ExecMode               *ui.Signal[bool]
@@ -188,6 +195,7 @@ func NewQuickSettingsStateWithLang(langSig *ui.Signal[Language]) *QuickSettingsS
 		MicTestStatus:        ui.NewSignal(""),
 		MicTestTone:          ui.NewSignal(""),
 		AutoListen:           ui.NewSignal(false),
+		LangMenuOpen:         ui.NewSignal(false),
 		EarconsEnabled:       ui.NewSignal(true),
 		ExecMode:             ui.NewSignal(false),
 		ApprovalTier:         ui.NewSignal("relaxed_safe"),
@@ -265,12 +273,20 @@ func defaultQuickSettingsAIModelCards(lang Language) []QuickSettingsAIModelCard 
 		Provider: "OpenAI",
 		Subtitle: v.QSCardOpenAISub,
 	}
+	// Place the locale's live voice+screen companion first as Recommended (matching Onboarding
+	// and the Floating Island mic flow), with DeepSeek · Flash (api.deepseek.com) right below.
+	deepseekCard := QuickSettingsAIModelCard{
+		ID:       "deepseek_flash",
+		Title:    "DeepSeek · Flash",
+		Provider: "DeepSeek",
+		Subtitle: v.QSCardDeepSeekSub,
+	}
 	if defaultMultiPlatform(lang) == config.PlatformBailian {
 		bailianCard.Recommended = true
-		return []QuickSettingsAIModelCard{bailianCard, geminiCard, openaiCard}
+		return []QuickSettingsAIModelCard{bailianCard, deepseekCard, geminiCard, openaiCard}
 	}
 	geminiCard.Recommended = true
-	return []QuickSettingsAIModelCard{geminiCard, bailianCard, openaiCard}
+	return []QuickSettingsAIModelCard{geminiCard, deepseekCard, bailianCard, openaiCard}
 }
 
 func (st *QuickSettingsState) effectiveLang() Language {
@@ -306,6 +322,9 @@ func (st *QuickSettingsState) goPage(p QuickSettingsPage) {
 		st.ConfirmingFullAuto.Set(false)
 	}
 	st.fullAutoGesture.reset()
+	if st.LangMenuOpen != nil {
+		st.LangMenuOpen.Set(false)
+	}
 	st.Page.Set(p)
 	if st.OnPageChange != nil {
 		st.OnPageChange(p)
@@ -345,13 +364,59 @@ func (st *QuickSettingsState) applyCustomInstructions() {
 	st.customInstrPending = false
 }
 
+// accessPageIdle reports that neither a self-check report nor the approval practice pad is open.
+func (st *QuickSettingsState) accessPageIdle(reactive bool) bool {
+	if st.SelfCheckReport != nil {
+		var report *SelfCheckReport
+		if reactive {
+			report = st.SelfCheckReport.Get()
+		} else {
+			report = st.SelfCheckReport.Peek()
+		}
+		if report != nil {
+			return false
+		}
+	}
+	extra := st.SelfCheckExtra
+	if extra == nil {
+		return true
+	}
+	if extra.PracticeOpen != nil {
+		var open bool
+		if reactive {
+			open = extra.PracticeOpen.Get()
+		} else {
+			open = extra.PracticeOpen.Peek()
+		}
+		if open {
+			return false
+		}
+	}
+	// Vision test, copy and practice results add status lines of their own.
+	for _, sig := range []*ui.Signal[string]{extra.VisionStatus, extra.CopyStatus, extra.PracticeStatus} {
+		if sig == nil {
+			continue
+		}
+		var text string
+		if reactive {
+			text = sig.Get()
+		} else {
+			text = sig.Peek()
+		}
+		if strings.TrimSpace(text) != "" {
+			return false
+		}
+	}
+	return true
+}
+
 // QuickSettingsDesiredHeightWithConfirm returns the tight non-clipping height for a Quick Settings
 // page given build/platform capabilities, permission banner visibility, and whether the inline
 // Full Auto confirmation banner is expanded.
 func QuickSettingsDesiredHeightWithConfirm(page QuickSettingsPage, masReadOnly bool, showExecPermRows bool, hasPermNeeded bool, confirmingFullAuto bool) int {
 	switch page {
 	case QSYourAI:
-		return 418
+		return 540
 	case QSSkills:
 		return 370
 	case QSVoice:
@@ -376,12 +441,12 @@ func QuickSettingsDesiredHeightWithConfirm(page QuickSettingsPage, masReadOnly b
 	case QSShortcut:
 		return 230
 	case QSMore:
-		return 440
+		return 560
 	default:
 		if masReadOnly {
-			return 524 // 8 crisp rows matching ~/jietu/002.png + compact motion cycle control with >= 13px typography.
+			return 476 // one line per setting; safety is a single read-only line (CJK Linux metrics headroom)
 		}
-		h := 648 // Inline 4-mode Operation Safety selector + One window only toggle on QSRoot.
+		h := 596 // the four cards, with headroom for wrapped safety/permission rows on Linux CJK fonts
 		if confirmingFullAuto {
 			h += 108
 		}
@@ -430,9 +495,12 @@ func actionMotionModeLabel(lang Language, mode config.ActionMotionMode) string {
 }
 
 var (
-	qsGearIconSVG  = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>`))
-	qsChevronRight = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>`))
-	qsChevronLeft  = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 6 9 12 15 18"/></svg>`))
+	qsGearIconSVG   = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>`))
+	qsChevronRight  = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>`))
+	qsChevronUpDown = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 9 12 5 16 9"/><polyline points="8 15 12 19 16 15"/></svg>`))
+	qsGlyphKeyboard = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></svg>`))
+	qsGlyphCursor   = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l14 6.5-6 2-2.5 6L5 4Z"/></svg>`))
+	qsChevronLeft   = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 6 9 12 15 18"/></svg>`))
 )
 
 // RenderQuickSettings renders the inline 8-row instant-apply Quick Settings drawer
@@ -451,76 +519,136 @@ func RenderQuickSettingsWithContext(ctx *ui.Context, state *QuickSettingsState) 
 		ctx = ui.Current()
 	}
 	rad := ActiveRadiusSpec()
-	ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
-		ui.Column().Style(
-			s.Width(s.Fill),
-			s.Padding(s.Pad(4, 6, 8, 6)),
-			s.Gap(2),
-			s.Radius(rad.Card),
-		).Children(func() {
-			ui.Dynamic(func() {
-				page := QSRoot
-				if state.Page != nil {
-					page = state.Page.Get()
-				}
-				switch page {
-				case QSYourAI:
-					renderQSYourAI(state, rad)
-				case QSSkills:
-					renderQSSkills(state, rad)
-				case QSVoice:
-					renderQSVoice(state, rad)
-				case QSSafety:
-					renderQSSafety(state, rad)
-				case QSAccess:
-					renderQSAccess(ctx, state, rad)
-				case QSShortcut:
-					renderQSShortcut(state, rad)
-				case QSMore:
-					renderQSMore(state, rad)
-				default:
-					renderQSRoot(state, rad)
-				}
-			})
+	ui.Column().Style(
+		s.Width(s.Fill),
+		s.Grow(1),
+		s.MinHeight(0),
+		s.Padding(s.Pad(2, 2, 4, 2)),
+		s.Radius(rad.Card),
+	).Children(func() {
+		ui.Dynamic(func() {
+			page := QSRoot
+			if state.Page != nil {
+				page = state.Page.Get()
+			}
+			switch page {
+			case QSYourAI:
+				renderQSYourAI(state, rad)
+			case QSSkills:
+				renderQSSkills(state, rad)
+			case QSVoice:
+				renderQSVoice(state, rad)
+			case QSSafety:
+				renderQSSafety(state, rad)
+			case QSAccess:
+				renderQSAccess(ctx, state, rad)
+			case QSShortcut:
+				renderQSShortcut(state, rad)
+			case QSMore:
+				renderQSMore(state, rad)
+			default:
+				renderQSRoot(state, rad)
+			}
 		})
 	})
 }
 
-func renderQSRow(title, subtitle string, subColor s.Color, trailingText string, rad RadiusSpec, onClick func()) {
-	ui.Row().Style(
+// Quick Settings root is a short stack of cards, one per topic. Each line has a glyph, its
+// name, and its current value or control against the same right edge.
+var (
+	qsCardStyle = s.Of(
 		s.Width(s.Fill),
-		s.Padding(s.Pad(6, 12)),
-		s.Gap(8),
+		s.Padding(s.Pad(3, 3)),
+		s.Radius(12),
+		s.Background(tokSurface),
+		s.BorderWidth(1),
+		s.BorderColor(tokBorderDivider),
+	)
+	qsLineStyle = s.Of(
+		s.Width(s.Fill),
+		s.MinHeight(36),
+		s.Padding(s.Pad(3, 9)),
+		s.Gap(12),
 		s.Align(s.Center),
+	)
+	qsTitleStyle = s.Of(
+		s.FontSize(14),
+		s.FontWeight(s.Medium),
+		s.TextColor(tokInkPrimary),
+		s.NoWrap(true),
+		s.NoShrink(true),
+	)
+)
+
+func renderQSCard(children func()) {
+	ui.Column().Style(qsCardStyle).Children(children)
+}
+
+// renderQSInset separates two lines of one card, starting where their names start.
+func renderQSInset() {
+	ui.Box().Style(s.Width(s.Fill), s.PaddingLeft(35), s.PaddingRight(9)).Children(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(tokBorderDivider))
+	})
+}
+
+func renderQSGlyph(glyph *ui.SVG) {
+	ui.Icon(glyph).Style(s.Width(16), s.Height(16), s.TextColor(tokAccentInk), s.NoShrink(true))
+}
+
+func renderQSChevron() {
+	ui.Icon(qsChevronRight).Style(s.Width(13), s.Height(13), s.TextColor(tokInkMuted), s.NoShrink(true))
+}
+
+func renderQSGroupRule() {
+	ui.Box().Style(s.Width(s.Fill), s.Padding(s.Pad(5, 12))).Children(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(tokBorder))
+	})
+}
+
+// renderQSRow is a line that opens a page.
+func renderQSRow(glyph *ui.SVG, title, value string, valueColor s.Color, rad RadiusSpec, onClick func()) {
+	ui.Row().Style(
+		qsLineStyle,
 		s.Radius(rad.Input),
 		s.Background(s.Transparent),
 		s.Cursor(s.CursorPointer),
 		motionState,
-		s.Hover(s.Background(tokSurfaceHover)),
+		s.Hover(s.Background(tokSurfaceSubtle)),
 	).Label(title).OnClick(onClick).Children(func() {
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-			ui.Text(title).Style(
-				s.FontSize(14),
-				s.FontWeight(s.Medium),
-				s.TextColor(tokInkPrimary),
-				s.NoWrap(true),
-			)
-			if strings.TrimSpace(subtitle) != "" {
-				ui.Text(subtitle).Style(
-					s.FontSize(CaptionFontSize),
-					s.TextColor(subColor),
-					s.MaxLines(1),
-				)
+		renderQSGlyph(glyph)
+		ui.Text(title).Style(qsTitleStyle)
+		// The value takes the rest of the line; a long list of missing permissions wraps once.
+		ui.Text(value).Style(
+			s.Grow(1),
+			s.MinWidth(0),
+			s.FontSize(CaptionFontSize),
+			s.TextColor(valueColor),
+			s.TextAlign(s.End),
+			s.MaxLines(2),
+		)
+		renderQSChevron()
+	})
+}
+
+// renderQSShortcutRow shows the hotkey as keycaps, as the shortcut page does.
+func renderQSShortcutRow(title, shortcut string, rad RadiusSpec, onClick func()) {
+	ui.Row().Style(
+		qsLineStyle,
+		s.Radius(rad.Input),
+		s.Cursor(s.CursorPointer),
+		motionState,
+		s.Hover(s.Background(tokSurfaceSubtle)),
+	).Label(title).OnClick(onClick).Children(func() {
+		renderQSGlyph(qsGlyphKeyboard)
+		ui.Text(title).Style(qsTitleStyle)
+		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(4), s.Justify(s.End)).Children(func() {
+			for _, key := range strings.Fields(shortcut) {
+				ui.Box().Style(styleKeycap, s.Padding(s.Pad(1, 6))).Children(func() {
+					ui.Text(key).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(tokInkSecondary), s.NoWrap(true))
+				})
 			}
 		})
-		if trailingText != "" {
-			ui.Text(trailingText).Style(
-				s.FontSize(CaptionFontSize),
-				s.TextColor(tokInkMuted),
-				s.NoWrap(true),
-			)
-		}
-		ui.Icon(qsChevronRight).Style(s.Width(14), s.Height(14), s.TextColor(tokInkMuted), s.NoShrink(true))
+		renderQSChevron()
 	})
 }
 
@@ -528,9 +656,10 @@ func renderQSSubHeader(state *QuickSettingsState, title string, rad RadiusSpec) 
 	backLbl := v070For(state.effectiveLang()).QSBack
 	ui.Row().Style(
 		s.Width(s.Fill),
-		s.Padding(s.Pad(4, 6, 8, 4)),
+		s.Padding(s.Pad(4, 6, 4, 4)),
 		s.Gap(6),
 		s.Align(s.Center),
+		s.NoShrink(true),
 	).Children(func() {
 		ui.Row().Style(
 			s.Padding(s.Pad(5, 8)),
@@ -546,115 +675,116 @@ func renderQSSubHeader(state *QuickSettingsState, title string, rad RadiusSpec) 
 			ui.Text(title).Style(s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(tokInkPrimary))
 		})
 	})
-	renderGlacierDivider()
+	renderQSGroupRule()
+}
+
+// renderQSScroll is the drawer's only scroll container, so a page never shows two scroll bars.
+func renderQSScroll(children func()) {
+	ui.ScrollView().
+		ScrollbarStyle(ui.ScrollbarStyle{ThumbWidth: 4, TrackWidth: 8}).
+		Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).
+		Children(children)
 }
 
 func renderQSRoot(state *QuickSettingsState, rad RadiusSpec) {
+	renderQSScroll(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(s.Pad(2, 4)), s.Gap(8)).Children(func() {
+			renderQSCards(state, rad)
+		})
+	})
+}
+
+func renderQSCards(state *QuickSettingsState, rad RadiusSpec) {
 	lang := state.effectiveLang()
 	v := v070For(lang)
 
-	// Row 1: Your AI
-	aiTitle, aiSub, aiColor := v.QSYourAI, v.QSAINotSetUp, tokStatusWarnFg
-	if state.AIConfigured != nil && state.AIConfigured.Get() {
-		aiColor = tokInkMuted
-		summary := ""
-		if state.AISummary != nil {
-			summary = strings.TrimSpace(state.AISummary.Get())
+	// Card 1: the AI and what it can do.
+	renderQSCard(func() {
+		aiValue, aiColor := v.QSAINotSetUp, tokStatusWarnFg
+		if state.AIConfigured != nil && state.AIConfigured.Get() {
+			aiValue, aiColor = v.QSAIConnected, tokInkMuted
+			if state.AISummary != nil {
+				if summary := strings.TrimSpace(state.AISummary.Get()); summary != "" {
+					aiValue = summary
+				}
+			}
 		}
-		if summary != "" {
-			aiSub = summary
-		} else {
-			aiSub = v.QSAIConnected
-		}
-	}
-	renderQSRow(aiTitle, aiSub, aiColor, "", rad, func() { state.goPage(QSYourAI) })
-	renderGlacierDivider()
+		renderQSRow(iconSparkles, v.QSYourAI, aiValue, aiColor, rad, func() { state.goPage(QSYourAI) })
+		renderQSInset()
 
-	// Row 2: Desktop Skills
-	skillsTitle := v.QSDesktopSkills
-	activeSkill := ""
-	if state.ActiveSkillName != nil {
-		activeSkill = strings.TrimSpace(state.ActiveSkillName.Get())
-	}
-	skillsSub := activeSkill
-	if skillsSub == "" {
-		cnt := 0
-		if state.AvailableSkillCount != nil {
-			cnt = state.AvailableSkillCount.Get()
+		voiceValue := v.QSVoiceTextOnly
+		if state.VoiceEnabled != nil && state.VoiceEnabled.Get() {
+			voiceValue = v.QSVoiceEnabled
 		}
-		skillsSub = formatQSSkillsAvail(lang, cnt)
-	}
-	renderQSRow(skillsTitle, skillsSub, tokInkMuted, "", rad, func() { state.goPage(QSSkills) })
-	renderGlacierDivider()
+		renderQSRow(iconMic, v.QSVoiceSound, voiceValue, tokInkMuted, rad, func() { state.goPage(QSVoice) })
+		renderQSInset()
 
-	// Row 3: Voice & Sound
-	voiceTitle, voiceSub := v.QSVoiceSound, v.QSVoiceTextOnly
-	if state.VoiceEnabled != nil && state.VoiceEnabled.Get() {
-		voiceSub = v.QSVoiceEnabled
-	}
-	renderQSRow(voiceTitle, voiceSub, tokInkMuted, "", rad, func() { state.goPage(QSVoice) })
-	renderGlacierDivider()
-
-	// Row 4: Safety (inline 4-mode selector on direct builds; compact read-only row on MAS builds)
-	if buildflags.DisableControlledExecution {
-		safetyTitle, safetySub, safetyColor := v.QSSafety, v.QSSafetyRO, tokInkMuted
-		if state.CloudConsentActive != nil && state.CloudConsentActive.Get() {
-			safetySub = v.QSSafetyROCloud
+		skillsValue := ""
+		if state.ActiveSkillName != nil {
+			skillsValue = strings.TrimSpace(state.ActiveSkillName.Get())
 		}
-		renderQSRow(safetyTitle, safetySub, safetyColor, "", rad, func() { state.goPage(QSSafety) })
-	} else {
+		if skillsValue == "" {
+			cnt := 0
+			if state.AvailableSkillCount != nil {
+				cnt = state.AvailableSkillCount.Get()
+			}
+			skillsValue = formatQSSkillsAvail(lang, cnt)
+		}
+		renderQSRow(iconLayers, v.QSDesktopSkills, skillsValue, tokInkMuted, rad, func() { state.goPage(QSSkills) })
+	})
+
+	// Card 2: what it may do on this computer (inline 4-mode selector on direct builds;
+	// one read-only line on MAS builds).
+	renderQSCard(func() {
+		if buildflags.DisableControlledExecution {
+			safetyValue := v.QSSafetyRO
+			if state.CloudConsentActive != nil && state.CloudConsentActive.Get() {
+				safetyValue = v.QSSafetyROCloud
+			}
+			renderQSRow(iconShield, v.QSSafety, safetyValue, tokInkMuted, rad, func() { state.goPage(QSSafety) })
+			return
+		}
 		renderSafetyModeSelector(state, rad, lang, true)
-		renderWindowLockToggleRow(state, lang, s.Pad(2, 12, 4, 12))
-	}
-	renderGlacierDivider()
+		if state.WindowLockEnabled != nil {
+			renderQSInset()
+			renderWindowLockToggleRow(state, lang, s.Pad(3, 9), iconLock)
+		}
+	})
 
-	// Row 5: Access
-	accessTitle := v.QSAccess
-	accessSub, accessColor := v.QSAccessAllSet, tokStatusOKFg
-	if missing := state.missingAccessLabels(lang); len(missing) > 0 {
-		accessSub = firstRunLabel(lang, "access_missing") + strings.Join(missing, firstRunLabel(lang, "list_separator"))
-		accessColor = tokStatusWarnFg
-	}
-	renderQSRow(accessTitle, accessSub, accessColor, "", rad, func() { state.goPage(QSAccess) })
-	renderGlacierDivider()
+	// Card 3: how it lives on this computer.
+	renderQSCard(func() {
+		accessValue, accessColor := v.QSAccessAllSet, tokStatusOKFg
+		if missing := state.missingAccessLabels(lang); len(missing) > 0 {
+			accessValue = firstRunLabel(lang, "access_missing") + strings.Join(missing, firstRunLabel(lang, "list_separator"))
+			accessColor = tokStatusWarnFg
+		}
+		renderQSRow(iconEye, v.QSAccess, accessValue, accessColor, rad, func() { state.goPage(QSAccess) })
+		renderQSInset()
+		renderQSShortcutRow(v.QSShortcut, state.effectiveShortcut(), rad, func() { state.goPage(QSShortcut) })
+		renderQSInset()
 
-	// Row 6: Shortcut
-	shortcutTitle := v.QSShortcut
-	renderQSRow(shortcutTitle, state.effectiveShortcut(), tokInkMuted, "", rad, func() { state.goPage(QSShortcut) })
-	renderGlacierDivider()
-
-	// Row 7: Inline "Show in" segmented control + "Open at login" toggle (instant-apply, zero Save).
-	showTitle := v.QSShowIn
-	loginTitle := v.QSOpenAtLogin
-	lblMenu, lblDock, lblBoth := showInLabelsForOS(lang, runtime.GOOS)
-	curShow := ShowInBoth
-	if state.ShowIn != nil {
-		curShow = state.ShowIn.Get()
-	}
-	ui.Column().Style(s.Width(s.Fill), s.Padding(s.Pad(5, 12)), s.Gap(6)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.Text(showTitle).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
-			ui.Spacer()
+		lblMenu, lblDock, lblBoth := showInLabelsForOS(lang, runtime.GOOS)
+		curShow := ShowInBoth
+		if state.ShowIn != nil {
+			curShow = state.ShowIn.Get()
+		}
+		// Wraps under the title in the languages with the longest chip labels.
+		ui.Row().Style(qsLineStyle, s.Wrap(true), s.Gap(8), s.Justify(s.End)).Children(func() {
+			renderQSGlyph(iconMonitor)
+			ui.Text(v.QSShowIn).Style(qsTitleStyle, s.Grow(1))
 			ui.Row().Style(
 				s.Padding(2),
 				s.Gap(2),
 				s.Radius(rad.Segment),
 				s.Background(tokSurfaceSubtle),
-				s.BorderWidth(1),
-				s.BorderColor(tokBorder),
 			).Children(func() {
 				seg := func(val QuickSettingsShowIn, lbl string) {
-					selected := curShow == val
-					bg := s.Transparent
-					fg := tokInkSecondary
-					fw := s.Medium
-					if selected {
-						bg = tokSurface
-						fg = tokInkPrimary
-						fw = s.Semibold
+					bg, fg, fw := s.Transparent, tokInkSecondary, s.Medium
+					if curShow == val {
+						bg, fg, fw = tokSurface, tokInkPrimary, s.Semibold
 					}
 					ui.Box().Style(
-						s.Padding(s.Pad(4, 9)),
+						s.Padding(s.Pad(3, 7)),
 						s.Radius(max(rad.Segment-2, 4)),
 						s.Background(bg),
 						s.Cursor(s.CursorPointer),
@@ -675,10 +805,12 @@ func renderQSRoot(state *QuickSettingsState, rad RadiusSpec) {
 				seg(ShowInBoth, lblBoth)
 			})
 		})
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.Text(loginTitle).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
+		renderQSInset()
+		ui.Row().Style(qsLineStyle).Children(func() {
+			renderQSGlyph(iconPower)
+			ui.Text(v.QSOpenAtLogin).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
 			if state.OpenAtLogin != nil {
-				ui.Switch(state.OpenAtLogin, "").Label(loginTitle).OnChange(func() {
+				ui.Switch(state.OpenAtLogin, "").Label(v.QSOpenAtLogin).OnChange(func() {
 					if state.OnOpenAtLoginChange != nil {
 						state.OnOpenAtLoginChange(state.OpenAtLogin.Get())
 					}
@@ -686,30 +818,35 @@ func renderQSRoot(state *QuickSettingsState, rad RadiusSpec) {
 			}
 		})
 		if state.ActionMotionMode != nil {
+			renderQSInset()
 			motionCopy := copyFor(lang)
-			curMode := state.ActionMotionMode.Get()
-			curModeLbl := actionMotionModeLabel(lang, curMode)
-			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+			curModeLbl := actionMotionModeLabel(lang, state.ActionMotionMode.Get())
+			// A value that cycles on click; the up-down mark says it changes in place.
+			ui.Row().Style(
+				qsLineStyle,
+				s.Radius(rad.Input),
+				s.Cursor(s.CursorPointer),
+				motionState,
+				s.Hover(s.Background(tokSurfaceSubtle)),
+			).Label(motionCopy.SettingsActionMotion + ": " + curModeLbl).OnClick(func() {
+				next := nextActionMotionMode(state.ActionMotionMode.Get())
+				state.ActionMotionMode.Set(next)
+				if state.OnSetActionMotionMode != nil {
+					state.OnSetActionMotionMode(next)
+				}
+			}).Children(func() {
+				renderQSGlyph(qsGlyphCursor)
 				ui.Text(motionCopy.SettingsActionMotion).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
-				ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(4, 10)), s.Radius(rad.Button)).Label(motionCopy.SettingsActionMotion + ": " + curModeLbl).OnClick(func() {
-					next := nextActionMotionMode(state.ActionMotionMode.Get())
-					state.ActionMotionMode.Set(next)
-					if state.OnSetActionMotionMode != nil {
-						state.OnSetActionMotionMode(next)
-					}
-				}).Children(func() {
-					ui.Text(curModeLbl).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
-				})
+				ui.Text(curModeLbl).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkMuted), s.NoWrap(true))
+				ui.Icon(qsChevronUpDown).Style(s.Width(13), s.Height(13), s.TextColor(tokInkMuted), s.NoShrink(true))
 			})
 		}
 	})
-	renderGlacierDivider()
 
-	// Row 8: More (version >)
-	moreTitle := v.QSMore
-	renderQSRow(moreTitle, "", tokInkMuted, state.effectiveVersion(), rad, func() { state.goPage(QSMore) })
+	renderQSCard(func() {
+		renderQSRow(iconMore, v.QSMore, state.effectiveVersion(), tokInkMuted, rad, func() { state.goPage(QSMore) })
+	})
 }
-
 func renderQSYourAI(state *QuickSettingsState, rad RadiusSpec) {
 	lang := state.effectiveLang()
 	v := v070For(lang)
@@ -719,7 +856,7 @@ func renderQSYourAI(state *QuickSettingsState, rad RadiusSpec) {
 	recLabel := v.QSAISuggested
 	renderQSSubHeader(state, title, rad)
 
-	ui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(358)).Children(func() {
+	renderQSScroll(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(s.Pad(8, 6)), s.Gap(8)).Children(func() {
 			// Speed / routing preset row.
 			presetLbl := v.QSResponseStyle
@@ -736,9 +873,11 @@ func renderQSYourAI(state *QuickSettingsState, rad RadiusSpec) {
 						active := curPreset == id
 						bg := s.Transparent
 						fg := tokInkSecondary
+						weight := s.Medium
 						if active {
-							bg = tokSurface
-							fg = tokInkPrimary
+							bg = tokAccentSoft
+							fg = tokAccentInk
+							weight = s.Semibold
 						}
 						ui.Box().Style(s.Padding(s.Pad(3, 8)), s.Radius(max(rad.Segment-2, 4)), s.Background(bg), s.Cursor(s.CursorPointer)).Label(lbl).OnClick(func() {
 							if state.RoutingPreset != nil {
@@ -748,13 +887,24 @@ func renderQSYourAI(state *QuickSettingsState, rad RadiusSpec) {
 								state.OnRoutingPresetChange(id)
 							}
 						}).Children(func() {
-							ui.Text(lbl).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Medium), s.TextColor(fg), s.NoWrap(true))
+							ui.Text(lbl).Style(s.FontSize(CaptionFontSize), s.FontWeight(weight), s.TextColor(fg), s.NoWrap(true))
 						})
 					}
 					chip("fast", pFast)
 					chip("balanced", pBal)
 					chip("smart", pSmart)
 				})
+			})
+			// What the selected style changes.
+			hint := v.QSStyleBalancedHint
+			switch curPreset {
+			case "fast":
+				hint = v.QSStyleFastHint
+			case "smart":
+				hint = v.QSStyleThoroughHint
+			}
+			ui.Box().Style(s.Width(s.Fill), s.Padding(s.Pad(0, 4))).Children(func() {
+				ui.Text(hint).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkMuted))
 			})
 
 			// Plain-language model cards.
@@ -831,7 +981,7 @@ func renderQSSkills(state *QuickSettingsState, rad RadiusSpec) {
 	title, recBtn, mgrBtn, emptyTxt, commBadge := v.QSDesktopSkills, v.QSSkillsRecordBtn, v.QSSkillsManagerBtn, v.QSSkillsEmpty, v.QSSkillsCommunity
 	renderQSSubHeader(state, title, rad)
 
-	ui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(310)).Children(func() {
+	renderQSScroll(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(s.Pad(8, 6)), s.Gap(8)).Children(func() {
 			var items []QuickSettingsSkillItem
 			if state.Skills != nil {
@@ -896,6 +1046,68 @@ func renderQSSkills(state *QuickSettingsState, rad RadiusSpec) {
 	})
 }
 
+// renderQSLanguageMenu is a drop-down of the eight interface languages, each in its own name.
+// It styles the popup itself: the floating window's theme background is transparent, which a
+// stock select would give its list.
+func renderQSLanguageMenu(state *QuickSettingsState, lang Language, label string, rad RadiusSpec) {
+	if state.Lang == nil {
+		return
+	}
+	cur := nativeLanguageLabel(lang)
+	sel := ui.SelectBaseOpen(state.Lang, state.LangMenuOpen)
+	sel.Trigger.
+		Style(styleGhostPillBtn, s.Padding(s.Pad(5, 10)), s.Gap(6), s.Align(s.Center), s.Radius(rad.Button)).
+		Label(label + ": " + cur).
+		OnChange(func() {
+			if state.OnLangChange != nil {
+				state.OnLangChange(state.Lang.Peek())
+			}
+		}).
+		Children(func() {
+			ui.Text(cur).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
+			ui.Icon(qsChevronUpDown).Style(s.Width(13), s.Height(13), s.TextColor(tokInkMuted), s.NoShrink(true))
+		})
+	sel.Popup(func(panel ui.Element) {
+		panel.Style(qsMenuStyle)
+		for _, code := range AllConcreteLanguages() {
+			name := nativeLanguageLabel(code)
+			sel.Item(code).Label(name).Style(qsOptionStyle).Children(func() {
+				ui.Box().Style(s.Width(14), s.NoShrink(true)).Children(func() {
+					if code == lang {
+						ui.Icon(iconCheck).Style(s.Width(14), s.Height(14), s.TextColor(tokAccentInk))
+					}
+				})
+				ui.Text(name).Style(s.FontSize(13), s.TextColor(tokInkPrimary), s.NoWrap(true))
+			})
+		}
+	})
+}
+
+var (
+	qsMenuStyle = s.Of(
+		s.Padding(4),
+		s.Radius(10),
+		s.MinWidth(144),
+		s.MaxWidth(156),
+		s.Overflow(s.Scroll),
+		s.Background(tokSurface),
+		s.BorderWidth(1),
+		s.BorderColor(tokBorder),
+		s.Shadow(s.BoxShadow{Y: 6, Blur: 20, Color: s.RGBA(0, 0, 0, 0.18)}),
+	)
+	qsOptionStyle = s.Of(
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Gap(8),
+		s.MinHeight(30),
+		s.Padding(s.Pad(3, 8)),
+		s.Radius(6),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(tokSurfaceSubtle)),
+		s.Focused(s.Background(tokAccentSoft)),
+	)
+)
+
 func renderQSVoice(state *QuickSettingsState, rad RadiusSpec) {
 	lang := state.effectiveLang()
 	v := v070For(lang)
@@ -912,111 +1124,102 @@ func renderQSVoice(state *QuickSettingsState, rad RadiusSpec) {
 		micStatus = v.QSMicReady
 	}
 	renderQSSubHeader(state, title, rad)
+	renderQSScroll(func() {
 
-	ui.Column().Style(s.Width(s.Fill), s.Padding(s.Pad(10, 12)), s.Gap(12)).Children(func() {
-		// Language switcher (cycles cleanly through all 8 supported concrete languages).
-		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-			ui.Text(langLbl).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
-			nextLang, _ := nextConcreteLanguage(lang)
-			curLbl := nativeLanguageLabel(lang)
-			ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(5, 12)), s.Radius(rad.Button)).Label(curLbl).OnClick(func() {
-				if state.Lang != nil {
-					state.Lang.Set(nextLang)
-				}
-				if state.OnLangChange != nil {
-					state.OnLangChange(nextLang)
-				}
-			}).Children(func() {
-				ui.Text(curLbl).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
+		ui.Column().Style(qsCardStyle, s.Padding(s.Pad(12, 12)), s.Gap(12)).Children(func() {
+			// Language switcher (cycles cleanly through all 8 supported concrete languages).
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+				ui.Text(langLbl).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
+				renderQSLanguageMenu(state, lang, langLbl, rad)
 			})
-		})
-		// Mic status
-		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-			ui.Text(micLbl).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
-			ui.Text(micStatus).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Semibold), s.TextColor(micColor))
-		})
-		// Voice enabled toggle
-		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-			ui.Text(voiceLbl).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
-			if state.VoiceEnabled != nil {
-				ui.Switch(state.VoiceEnabled, "").Label(voiceLbl).OnChange(func() {
-					if state.OnVoiceEnabledChange != nil {
-						state.OnVoiceEnabledChange(state.VoiceEnabled.Get())
-					}
-				})
-			}
-		})
-		// Auto-listen toggle
-		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-			ui.Text(autoLbl).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
-			if state.AutoListen != nil {
-				ui.Switch(state.AutoListen, "").Label(autoLbl).OnChange(func() {
-					if state.OnAutoListenChange != nil {
-						state.OnAutoListenChange(state.AutoListen.Get())
-					}
-				})
-			}
-		})
-		// Earcons sound cues toggle
-		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-			ui.Text(earconLbl).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
-			if state.EarconsEnabled != nil {
-				ui.Switch(state.EarconsEnabled, "").Label(earconLbl).OnChange(func() {
-					if state.OnEarconsChange != nil {
-						state.OnEarconsChange(state.EarconsEnabled.Get())
-					}
-				})
-			}
-		})
-		// Compact 6s local microphone silence self-test (P0-1)
-		if state.OnTestMicrophone != nil {
-			ui.Column().Style(s.Width(s.Fill), s.Gap(5)).Children(func() {
-				testingMic := state.MicTestRunning != nil && state.MicTestRunning.Get()
-				testLbl := v0715Label(lang, "mic_test_btn")
-				if testingMic {
-					testLbl = v0715Label(lang, "mic_testing_btn")
-				}
-				level := float32(0)
-				if state.MicTestLevel != nil {
-					level = state.MicTestLevel.Get()
-				}
-				pct := int(min(100, max(0, int(level*400.0))))
-				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
-					ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(3, 10)), s.Radius(rad.Button), s.NoShrink(true)).Label(testLbl).Disabled(testingMic).OnClick(func() {
-						if !testingMic && state.OnTestMicrophone != nil {
-							state.OnTestMicrophone()
+			// Mic status
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+				ui.Text(micLbl).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
+				ui.Text(micStatus).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Semibold), s.TextColor(micColor))
+			})
+			// Voice enabled toggle
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+				ui.Text(voiceLbl).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
+				if state.VoiceEnabled != nil {
+					ui.Switch(state.VoiceEnabled, "").Label(voiceLbl).OnChange(func() {
+						if state.OnVoiceEnabledChange != nil {
+							state.OnVoiceEnabledChange(state.VoiceEnabled.Get())
 						}
-					}).Children(func() {
-						ui.Text(testLbl).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
 					})
-					ui.Box().Style(s.Grow(1), s.Height(6), s.Radius(3), s.Background(tokBorder), s.Overflow(s.Clip)).Children(func() {
-						barCol := tokAccent
-						if pct >= 12 {
-							barCol = tokStatusOKFg
-						} else if pct < 4 {
-							barCol = tokStatusWarnFg
+				}
+			})
+			// Auto-listen toggle
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+				ui.Text(autoLbl).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
+				if state.AutoListen != nil {
+					ui.Switch(state.AutoListen, "").Label(autoLbl).OnChange(func() {
+						if state.OnAutoListenChange != nil {
+							state.OnAutoListenChange(state.AutoListen.Get())
 						}
-						ui.Box().Style(s.Width(s.Percent(float32(pct))), s.Height(s.Fill), s.Radius(3), s.Background(barCol))
 					})
-				})
-				if state.MicTestStatus != nil {
-					if stTxt := strings.TrimSpace(state.MicTestStatus.Get()); stTxt != "" {
-						col := tokInkSecondary
-						if state.MicTestTone != nil {
-							switch state.MicTestTone.Get() {
-							case "ok":
-								col = tokStatusOKFg
-							case "warn":
-								col = tokStatusWarnFg
-							case "err":
-								col = tokStatusDangerFg
+				}
+			})
+			// Earcons sound cues toggle
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+				ui.Text(earconLbl).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.Grow(1))
+				if state.EarconsEnabled != nil {
+					ui.Switch(state.EarconsEnabled, "").Label(earconLbl).OnChange(func() {
+						if state.OnEarconsChange != nil {
+							state.OnEarconsChange(state.EarconsEnabled.Get())
+						}
+					})
+				}
+			})
+			// Compact 6s local microphone silence self-test (P0-1)
+			if state.OnTestMicrophone != nil {
+				ui.Column().Style(s.Width(s.Fill), s.Gap(5)).Children(func() {
+					testingMic := state.MicTestRunning != nil && state.MicTestRunning.Get()
+					testLbl := v0715Label(lang, "mic_test_btn")
+					if testingMic {
+						testLbl = v0715Label(lang, "mic_testing_btn")
+					}
+					level := float32(0)
+					if state.MicTestLevel != nil {
+						level = state.MicTestLevel.Get()
+					}
+					pct := int(min(100, max(0, int(level*400.0))))
+					ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
+						ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(3, 10)), s.Radius(rad.Button), s.NoShrink(true)).Label(testLbl).Disabled(testingMic).OnClick(func() {
+							if !testingMic && state.OnTestMicrophone != nil {
+								state.OnTestMicrophone()
 							}
+						}).Children(func() {
+							ui.Text(testLbl).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
+						})
+						ui.Box().Style(s.Grow(1), s.Height(6), s.Radius(3), s.Background(tokBorder), s.Overflow(s.Clip)).Children(func() {
+							barCol := tokAccent
+							if pct >= 12 {
+								barCol = tokStatusOKFg
+							} else if pct < 4 {
+								barCol = tokStatusWarnFg
+							}
+							ui.Box().Style(s.Width(s.Percent(float32(pct))), s.Height(s.Fill), s.Radius(3), s.Background(barCol))
+						})
+					})
+					if state.MicTestStatus != nil {
+						if stTxt := strings.TrimSpace(state.MicTestStatus.Get()); stTxt != "" {
+							col := tokInkSecondary
+							if state.MicTestTone != nil {
+								switch state.MicTestTone.Get() {
+								case "ok":
+									col = tokStatusOKFg
+								case "warn":
+									col = tokStatusWarnFg
+								case "err":
+									col = tokStatusDangerFg
+								}
+							}
+							ui.Text(stTxt).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(col))
 						}
-						ui.Text(stTxt).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(col))
 					}
-				}
-			})
-		}
+				})
+			}
+		})
 	})
 }
 
@@ -1188,28 +1391,25 @@ func renderSafetyModeSelector(state *QuickSettingsState, rad RadiusSpec, lang La
 
 	outerPad := s.Pad(0)
 	if showHeader {
-		outerPad = s.Pad(5, 12)
+		outerPad = s.Pad(0, 6, 5, 6)
 	}
 	ui.Column().Style(s.Width(s.Fill), s.Padding(outerPad), s.Gap(4)).Children(func() {
 		if showHeader {
 			ui.Row().Style(
 				s.Width(s.Fill),
-				s.Gap(6),
+				s.MinHeight(34),
+				s.Padding(s.Pad(0, 3)),
+				s.Gap(10),
 				s.Align(s.Center),
 				s.Radius(rad.Input),
 				s.Cursor(s.CursorPointer),
-				s.Hover(s.Background(tokSurfaceHover)),
+				s.Hover(s.Background(tokSurfaceSubtle)),
 			).Label(v.QSSafety).OnClick(func() {
 				state.goPage(QSSafety)
 			}).Children(func() {
-				ui.Text(v.QSSafety).Style(
-					s.FontSize(14),
-					s.FontWeight(s.Medium),
-					s.TextColor(tokInkPrimary),
-					s.NoWrap(true),
-				)
-				ui.Spacer()
-				ui.Icon(qsChevronRight).Style(s.Width(14), s.Height(14), s.TextColor(tokInkMuted), s.NoShrink(true))
+				renderQSGlyph(iconShield)
+				ui.Text(v.QSSafety).Style(qsTitleStyle, s.Grow(1))
+				renderQSChevron()
 			})
 		}
 
@@ -1219,8 +1419,6 @@ func renderSafetyModeSelector(state *QuickSettingsState, rad RadiusSpec, lang La
 			s.Gap(2),
 			s.Radius(rad.Segment),
 			s.Background(tokSurfaceSubtle),
-			s.BorderWidth(1),
-			s.BorderColor(tokBorder),
 		).Children(func() {
 			seg := func(label string, active bool, spec execModeBadgeVisualSpec, onTap func()) {
 				bg := s.Transparent
@@ -1277,11 +1475,14 @@ func renderSafetyModeSelector(state *QuickSettingsState, rad RadiusSpec, lang La
 			})
 		})
 
-		ui.Text(activeSummary).Style(
-			s.FontSize(12),
-			s.TextColor(tokInkMuted),
-			s.MaxLines(2),
-		)
+		// Two lines are always kept, so choosing another mode does not move the rows below.
+		ui.Box().Style(s.Width(s.Fill), s.MinHeight(33)).Children(func() {
+			ui.Text(activeSummary).Style(
+				s.FontSize(12),
+				s.TextColor(tokInkMuted),
+				s.MaxLines(2),
+			)
+		})
 
 		if confirming {
 			renderFullAutoConfirmBanner(lang, rad, &state.fullAutoGesture, func() {
@@ -1300,14 +1501,17 @@ func renderSafetyModeSelector(state *QuickSettingsState, rad RadiusSpec, lang La
 	})
 }
 
-func renderWindowLockToggleRow(state *QuickSettingsState, lang Language, pad s.Edges) {
+func renderWindowLockToggleRow(state *QuickSettingsState, lang Language, pad s.Edges, glyph *ui.SVG) {
 	if state == nil || state.WindowLockEnabled == nil || buildflags.DisableControlledExecution {
 		return
 	}
 	lbl := v0710Label(lang, "win_lock_toggle")
-	ui.Row().Style(s.Width(s.Fill), s.Padding(pad), s.Gap(8), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.MinHeight(36), s.Padding(pad), s.Gap(10), s.Align(s.Center)).Children(func() {
+		if glyph != nil {
+			renderQSGlyph(glyph)
+		}
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1)).Children(func() {
-			ui.Text(lbl).Style(s.FontSize(13.5), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
+			ui.Text(lbl).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
 			if state.WindowLockEnabled.Get() && state.LockedAppLabel != nil {
 				if appName := strings.TrimSpace(state.LockedAppLabel.Get()); appName != "" {
 					ui.Text(appName).Style(s.FontSize(11.5), s.TextColor(tokAccentInk), s.MaxLines(1))
@@ -1338,83 +1542,85 @@ func renderQSSafety(state *QuickSettingsState, rad RadiusSpec) {
 	budgetDef := v.QSSafetyBudgetDef
 	consentOff := v.QSSafetyConsentOff
 	renderQSSubHeader(state, title, rad)
+	renderQSScroll(func() {
 
-	ui.Column().Style(s.Width(s.Fill), s.Padding(s.Pad(10, 12)), s.Gap(10)).Children(func() {
-		if buildflags.DisableControlledExecution {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(s.Pad(10, 12)), s.Gap(10)).Children(func() {
+			if buildflags.DisableControlledExecution {
+				ui.Column().Style(
+					s.Width(s.Fill),
+					s.Padding(s.Pad(8, 10)),
+					s.Radius(rad.Input),
+					s.Background(tokSurfaceSubtle),
+					s.BorderWidth(1),
+					s.BorderColor(tokBorder),
+				).Children(func() {
+					ui.Text(v76.ExecMASReadOnlyNote).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkSecondary))
+				})
+			} else {
+				renderSafetyModeSelector(state, rad, lang, false)
+				renderWindowLockToggleRow(state, lang, s.Pad(2, 0), nil)
+
+				if state.ExecPermNeeded != nil {
+					if target := normalizeExecPermTarget(state.ExecPermNeeded.Get()); target != "" {
+						ui.Column().Style(
+							s.Width(s.Fill),
+							s.Padding(s.Pad(8, 10)),
+							s.Gap(6),
+							s.Radius(rad.Input),
+							s.Background(tokStatusWarnBg),
+							s.BorderWidth(1),
+							s.BorderColor(s.LightDark(s.Hex("#FDE68A"), s.RGBA(245, 158, 11, 0.38))),
+						).Children(func() {
+							ui.Text(execPermNeededDesc(lang, target)).Style(s.FontSize(CaptionFontSize), s.TextColor(tokStatusWarnFg))
+							ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
+								renderExecPermButtons(lang, target, rad, true, state.OnOpenExecPermSettings, state.OnRetryEnableExec)
+							})
+						})
+					}
+				}
+			}
+
 			ui.Column().Style(
 				s.Width(s.Fill),
-				s.Padding(s.Pad(8, 10)),
+				s.Padding(s.Pad(10, 12)),
+				s.Gap(4),
 				s.Radius(rad.Input),
-				s.Background(tokSurfaceSubtle),
-				s.BorderWidth(1),
-				s.BorderColor(tokBorder),
+				s.Background(floorVisual.bg),
 			).Children(func() {
-				ui.Text(v76.ExecMASReadOnlyNote).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkSecondary))
+				ui.Text(floorTitle).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(floorVisual.fg))
+				ui.Text(floorBody).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkSecondary))
 			})
-		} else {
-			renderSafetyModeSelector(state, rad, lang, false)
-			renderWindowLockToggleRow(state, lang, s.Pad(2, 0))
 
-			if state.ExecPermNeeded != nil {
-				if target := normalizeExecPermTarget(state.ExecPermNeeded.Get()); target != "" {
-					ui.Column().Style(
-						s.Width(s.Fill),
-						s.Padding(s.Pad(8, 10)),
-						s.Gap(6),
-						s.Radius(rad.Input),
-						s.Background(tokStatusWarnBg),
-						s.BorderWidth(1),
-						s.BorderColor(s.LightDark(s.Hex("#FDE68A"), s.RGBA(245, 158, 11, 0.38))),
-					).Children(func() {
-						ui.Text(execPermNeededDesc(lang, target)).Style(s.FontSize(CaptionFontSize), s.TextColor(tokStatusWarnFg))
-						ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
-							renderExecPermButtons(lang, target, rad, true, state.OnOpenExecPermSettings, state.OnRetryEnableExec)
-						})
-					})
+			budgetTxt := budgetDef
+			if state.SessionBudgetSummary != nil {
+				if custom := strings.TrimSpace(state.SessionBudgetSummary.Get()); custom != "" {
+					budgetTxt = custom
 				}
 			}
-		}
-
-		ui.Column().Style(
-			s.Width(s.Fill),
-			s.Padding(s.Pad(10, 12)),
-			s.Gap(4),
-			s.Radius(rad.Input),
-			s.Background(floorVisual.bg),
-		).Children(func() {
-			ui.Text(floorTitle).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(floorVisual.fg))
-			ui.Text(floorBody).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkSecondary))
-		})
-
-		budgetTxt := budgetDef
-		if state.SessionBudgetSummary != nil {
-			if custom := strings.TrimSpace(state.SessionBudgetSummary.Get()); custom != "" {
-				budgetTxt = custom
-			}
-		}
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.Text(budgetTitle).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary))
-			ui.Spacer()
-			ui.Text(budgetTxt).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkMuted))
-		})
-
-		consentActive := state.CloudConsentActive != nil && state.CloudConsentActive.Get()
-		if consentActive {
-			if state.CloudConsentSummary != nil {
-				if sum := strings.TrimSpace(state.CloudConsentSummary.Get()); sum != "" {
-					ui.Text(sum).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkSecondary))
-				}
-			}
-			ui.Row().Style(styleDangerPillBtn, s.Width(s.Fill), s.Radius(rad.Button)).Label(revokeBtn).OnClick(func() {
-				if state.OnRevokeAIConsent != nil {
-					state.OnRevokeAIConsent()
-				}
-			}).Children(func() {
-				ui.Text(revokeBtn).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Semibold), s.TextColor(tokStatusDangerFg))
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+				ui.Text(budgetTitle).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary))
+				ui.Spacer()
+				ui.Text(budgetTxt).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkMuted))
 			})
-		} else {
-			ui.Text(consentOff).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkMuted))
-		}
+
+			consentActive := state.CloudConsentActive != nil && state.CloudConsentActive.Get()
+			if consentActive {
+				if state.CloudConsentSummary != nil {
+					if sum := strings.TrimSpace(state.CloudConsentSummary.Get()); sum != "" {
+						ui.Text(sum).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkSecondary))
+					}
+				}
+				ui.Row().Style(styleDangerPillBtn, s.Width(s.Fill), s.Radius(rad.Button)).Label(revokeBtn).OnClick(func() {
+					if state.OnRevokeAIConsent != nil {
+						state.OnRevokeAIConsent()
+					}
+				}).Children(func() {
+					ui.Text(revokeBtn).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Semibold), s.TextColor(tokStatusDangerFg))
+				})
+			} else {
+				ui.Text(consentOff).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkMuted))
+			}
+		})
 	})
 }
 
@@ -1433,98 +1639,100 @@ func renderQSAccess(ctx *ui.Context, state *QuickSettingsState, rad RadiusSpec) 
 	voiceOff := state.VoiceEnabled != nil && !state.VoiceEnabled.Get()
 
 	renderQSSubHeader(state, title, rad)
+	renderQSScroll(func() {
 
-	permRow := func(label string, ok bool, notRequired bool, target string) {
-		statusTxt, col := offTxt, tokStatusWarnFg
-		if ok {
-			statusTxt, col = onTxt, tokStatusOKFg
-		} else if notRequired {
-			statusTxt, col = notReqTxt, tokInkMuted
-		}
-		ui.Row().Style(
-			s.Width(s.Fill),
-			s.Padding(s.Pad(10, 12)),
-			s.Gap(8),
-			s.Align(s.Center),
-			s.Radius(rad.Input),
-			s.Background(tokSurface),
-			s.BorderWidth(1),
-			s.BorderColor(tokBorder),
-		).Children(func() {
-			ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
-				ui.Text(label).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary))
-				ui.Text(statusTxt).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Semibold), s.TextColor(col))
-			})
-			ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(5, 10)), s.Radius(rad.Button)).Label(openBtn + " " + label).OnClick(func() {
-				if state.OnOpenOSSettings != nil {
-					state.OnOpenOSSettings(target)
-				}
-			}).Children(func() {
-				ui.Text(openBtn).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
-			})
-		})
-	}
-
-	ui.Column().Style(s.Width(s.Fill), s.Padding(s.Pad(8, 10)), s.Gap(6)).Children(func() {
-		permRow(screenLbl, screenOK, false, "screen")
-		permRow(micLbl, micOK, voiceOff, "mic")
-		if !buildflags.DisableControlledExecution && state.ShowExecPermRows {
-			v76 := v076For(lang)
-			execOn := state.ExecMode != nil && state.ExecMode.Get()
-			needed := ""
-			if state.ExecPermNeeded != nil {
-				needed = normalizeExecPermTarget(state.ExecPermNeeded.Get())
+		permRow := func(label string, ok bool, notRequired bool, target string) {
+			statusTxt, col := offTxt, tokStatusWarnFg
+			if ok {
+				statusTxt, col = onTxt, tokStatusOKFg
+			} else if notRequired {
+				statusTxt, col = notReqTxt, tokInkMuted
 			}
-			execPermRow := func(label, target string) {
-				statusTxt, statusCol := v76.AccessExecPermSub, tokInkMuted
-				switch {
-				case execOn:
-					statusTxt, statusCol = onTxt, tokStatusOKFg
-				case needed == target || needed == "both":
-					statusTxt, statusCol = offTxt, tokStatusWarnFg
+			ui.Row().Style(
+				s.Width(s.Fill),
+				s.Padding(s.Pad(10, 12)),
+				s.Gap(8),
+				s.Align(s.Center),
+				s.Radius(rad.Input),
+				s.Background(tokSurface),
+				s.BorderWidth(1),
+				s.BorderColor(tokBorder),
+			).Children(func() {
+				ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
+					ui.Text(label).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary))
+					ui.Text(statusTxt).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Semibold), s.TextColor(col))
+				})
+				ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(5, 10)), s.Radius(rad.Button)).Label(openBtn + " " + label).OnClick(func() {
+					if state.OnOpenOSSettings != nil {
+						state.OnOpenOSSettings(target)
+					}
+				}).Children(func() {
+					ui.Text(openBtn).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
+				})
+			})
+		}
+
+		ui.Column().Style(s.Width(s.Fill), s.Padding(s.Pad(8, 10)), s.Gap(6)).Children(func() {
+			permRow(screenLbl, screenOK, false, "screen")
+			permRow(micLbl, micOK, voiceOff, "mic")
+			if !buildflags.DisableControlledExecution && state.ShowExecPermRows {
+				v76 := v076For(lang)
+				execOn := state.ExecMode != nil && state.ExecMode.Get()
+				needed := ""
+				if state.ExecPermNeeded != nil {
+					needed = normalizeExecPermTarget(state.ExecPermNeeded.Get())
 				}
-				ui.Row().Style(
-					s.Width(s.Fill),
-					s.Padding(s.Pad(6, 10)),
-					s.Gap(8),
-					s.Align(s.Center),
-					s.Radius(rad.Input),
-					s.Background(tokSurface),
-					s.BorderWidth(1),
-					s.BorderColor(tokBorder),
-				).Children(func() {
-					ui.Column().Style(s.Grow(1), s.Gap(1)).Children(func() {
-						ui.Text(label).Style(s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary))
-						ui.Text(statusTxt).Style(s.FontSize(11.5), s.TextColor(statusCol))
+				execPermRow := func(label, target string) {
+					statusTxt, statusCol := v76.AccessExecPermSub, tokInkMuted
+					switch {
+					case execOn:
+						statusTxt, statusCol = onTxt, tokStatusOKFg
+					case needed == target || needed == "both":
+						statusTxt, statusCol = offTxt, tokStatusWarnFg
+					}
+					ui.Row().Style(
+						s.Width(s.Fill),
+						s.Padding(s.Pad(6, 10)),
+						s.Gap(8),
+						s.Align(s.Center),
+						s.Radius(rad.Input),
+						s.Background(tokSurface),
+						s.BorderWidth(1),
+						s.BorderColor(tokBorder),
+					).Children(func() {
+						ui.Column().Style(s.Grow(1), s.Gap(1)).Children(func() {
+							ui.Text(label).Style(s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary))
+							ui.Text(statusTxt).Style(s.FontSize(11.5), s.TextColor(statusCol))
+						})
+						ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(4, 9)), s.Radius(rad.Button)).Label(openBtn + " " + label).OnClick(func() {
+							if state.OnOpenExecPermSettings != nil {
+								state.OnOpenExecPermSettings(target)
+							}
+						}).Children(func() {
+							ui.Text(openBtn).Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
+						})
 					})
-					ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(4, 9)), s.Radius(rad.Button)).Label(openBtn + " " + label).OnClick(func() {
-						if state.OnOpenExecPermSettings != nil {
-							state.OnOpenExecPermSettings(target)
-						}
-					}).Children(func() {
-						ui.Text(openBtn).Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
-					})
+				}
+				execPermRow(v76.AccessAccessibilityLabel, "accessibility")
+				execPermRow(v76.AccessInputMonLabel, "input_monitoring")
+			}
+			renderSelfCheckCardWithActions(ctx, lang, state.SelfCheckReport, state.SelfCheckRunning, rad, true, state.OnRunSelfCheck, state.SelfCheckExtra)
+			if runtime.GOOS == "darwin" || state.OnRevealAppInFinder != nil {
+				ui.Row().Style(styleGhostPillBtn, s.Width(s.Fill), s.Radius(rad.Button)).Label(finderBtn).OnClick(func() {
+					if state.OnRevealAppInFinder != nil {
+						state.OnRevealAppInFinder()
+					}
+				}).Children(func() {
+					ui.Text(finderBtn).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary))
 				})
 			}
-			execPermRow(v76.AccessAccessibilityLabel, "accessibility")
-			execPermRow(v76.AccessInputMonLabel, "input_monitoring")
-		}
-		renderSelfCheckCardWithActions(ctx, lang, state.SelfCheckReport, state.SelfCheckRunning, rad, true, state.OnRunSelfCheck, state.SelfCheckExtra)
-		if runtime.GOOS == "darwin" || state.OnRevealAppInFinder != nil {
-			ui.Row().Style(styleGhostPillBtn, s.Width(s.Fill), s.Radius(rad.Button)).Label(finderBtn).OnClick(func() {
-				if state.OnRevealAppInFinder != nil {
-					state.OnRevealAppInFinder()
+			ui.Row().Style(stylePrimaryPillBtn, s.Width(s.Fill), s.Radius(rad.Button)).Label(refreshBtn).OnClick(func() {
+				if state.OnRefreshPermissions != nil {
+					state.OnRefreshPermissions()
 				}
 			}).Children(func() {
-				ui.Text(finderBtn).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary))
+				ui.Text(refreshBtn).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Semibold), s.TextColor(tokOnPrimary))
 			})
-		}
-		ui.Row().Style(stylePrimaryPillBtn, s.Width(s.Fill), s.Radius(rad.Button)).Label(refreshBtn).OnClick(func() {
-			if state.OnRefreshPermissions != nil {
-				state.OnRefreshPermissions()
-			}
-		}).Children(func() {
-			ui.Text(refreshBtn).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Semibold), s.TextColor(tokOnPrimary))
 		})
 	})
 }
@@ -1536,28 +1744,30 @@ func renderQSShortcut(state *QuickSettingsState, rad RadiusSpec) {
 	hint := v.QSShortcutHint
 	editBtn := v.QSShortcutEditBtn
 	renderQSSubHeader(state, title, rad)
+	renderQSScroll(func() {
 
-	shortcut := state.effectiveShortcut()
-	keys := strings.Fields(shortcut)
-	if len(keys) == 0 {
-		keys = []string{shortcut}
-	}
+		shortcut := state.effectiveShortcut()
+		keys := strings.Fields(shortcut)
+		if len(keys) == 0 {
+			keys = []string{shortcut}
+		}
 
-	ui.Column().Style(s.Width(s.Fill), s.Padding(s.Pad(14, 12)), s.Gap(12), s.Align(s.Center)).Children(func() {
-		ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-			for _, k := range keys {
-				ui.Box().Style(styleKeycap, s.Padding(s.Pad(7, 14))).Children(func() {
-					ui.Text(k).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(tokInkPrimary))
-				})
-			}
-		})
-		ui.Text(hint).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkMuted))
-		ui.Row().Style(stylePrimaryPillBtn, s.Width(s.Fill), s.Radius(rad.Button)).Label(editBtn).OnClick(func() {
-			if state.OnOpenShortcutEditor != nil {
-				state.OnOpenShortcutEditor()
-			}
-		}).Children(func() {
-			ui.Text(editBtn).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Semibold), s.TextColor(tokOnPrimary))
+		ui.Column().Style(s.Width(s.Fill), s.Padding(s.Pad(14, 12)), s.Gap(12), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				for _, k := range keys {
+					ui.Box().Style(styleKeycap, s.Padding(s.Pad(7, 14))).Children(func() {
+						ui.Text(k).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(tokInkPrimary))
+					})
+				}
+			})
+			ui.Text(hint).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkMuted))
+			ui.Row().Style(stylePrimaryPillBtn, s.Width(s.Fill), s.Radius(rad.Button)).Label(editBtn).OnClick(func() {
+				if state.OnOpenShortcutEditor != nil {
+					state.OnOpenShortcutEditor()
+				}
+			}).Children(func() {
+				ui.Text(editBtn).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Semibold), s.TextColor(tokOnPrimary))
+			})
 		})
 	})
 }
@@ -1574,7 +1784,7 @@ func renderQSMore(state *QuickSettingsState, rad RadiusSpec) {
 	onbBtn := v.QSMoreRerunOnb
 	renderQSSubHeader(state, title, rad)
 
-	ui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(380)).Children(func() {
+	renderQSScroll(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(s.Pad(10, 16, 10, 8)), s.Gap(12)).Children(func() {
 			// Primary actions placed at top so Control Center / Updates / Onboarding are immediately reachable.
 			ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
@@ -1585,7 +1795,8 @@ func renderQSMore(state *QuickSettingsState, rad RadiusSpec) {
 				}).Children(func() {
 					ui.Text(fullBtn).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Semibold), s.TextColor(tokOnPrimary))
 				})
-				ui.Row().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
+				// Wraps to two full-width buttons where the labels are long.
+				ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Wrap(true)).Children(func() {
 					ui.Row().Style(styleGhostPillBtn, s.Grow(1), s.Radius(rad.Button)).Label(updBtn).OnClick(func() {
 						if state.OnCheckUpdates != nil {
 							state.OnCheckUpdates()

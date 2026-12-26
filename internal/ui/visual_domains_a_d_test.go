@@ -47,7 +47,7 @@ func TestVisualDomainA_Onboarding(t *testing.T) {
 	// TC-A01: Welcome ZH
 	t0 := time.Now()
 	imgZH := rasterizeFrame(t, tt, 680, 600)
-	if !tt.HasText(copyFor(LangZH).OnbWelcomeHeading) {
+	if !tt.HasText(welcomeHeadingFor(LangZH)) {
 		t.Fatal("TC-A01: missing ZH welcome heading")
 	}
 	sA01 := saveVisualPNG(t, "A01_onboarding_welcome_zh.png", imgZH, "Onboarding Step 1 Welcome (ZH)", true)
@@ -64,7 +64,7 @@ func TestVisualDomainA_Onboarding(t *testing.T) {
 	lang.Set(LangEN)
 	imgEN := rasterizeFrame(t, tt, 680, 600)
 	diff := pixelDiffRatio(imgZH, imgEN, image.Rectangle{}, 8)
-	if diff <= 0.001 || !tt.HasText(copyFor(LangEN).OnbWelcomeHeading) {
+	if diff <= 0.001 || !tt.HasText(welcomeHeadingFor(LangEN)) {
 		t.Fatalf("TC-A02: EN switch did not update view (diff=%.5f)", diff)
 	}
 	sA02 := saveVisualPNG(t, "A02_onboarding_welcome_en.png", imgEN, "Onboarding Step 1 Welcome (EN)", true)

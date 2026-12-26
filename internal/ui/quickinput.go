@@ -513,6 +513,33 @@ func (st *QuickInputState) desiredSize(reactive bool) (int, int) {
 			}
 		}
 		h += islandSheetOuterGap + QuickSettingsDesiredHeightWithConfirm(qsPage, buildflags.DisableControlledExecution, showExecPermRows, qsHasPermNeeded, qsConfirmingFullAuto)
+		if qsPage == QSRoot && st.Lang != nil {
+			var lang Language
+			if reactive {
+				lang = st.Lang.Get()
+			} else {
+				lang = st.Lang.Peek()
+			}
+			if l := NormalizeLanguage(string(lang)); l == LangFR || l == LangES {
+				h += qsShowInWrapH
+			}
+		}
+		// The Voice page grows while its language list is open, so the list fits below its button.
+		if qs := st.QuickSettings; qsPage == QSVoice && qs != nil && qs.LangMenuOpen != nil {
+			open := false
+			if reactive {
+				open = qs.LangMenuOpen.Get()
+			} else {
+				open = qs.LangMenuOpen.Peek()
+			}
+			if open {
+				h += qsLangMenuH
+			}
+		}
+		// Until a self-check has run, the Access page has no report or practice pad to make room for.
+		if qs := st.QuickSettings; qsPage == QSAccess && qs != nil && !showExecPermRows && qs.accessPageIdle(reactive) {
+			h -= qsAccessIdleTrim
+		}
 	case IslandModeReply:
 		if w < islandSheetExpandedWidth {
 			w = islandSheetExpandedWidth
@@ -579,7 +606,7 @@ func (st *QuickInputState) desiredSize(reactive bool) (int, int) {
 		}
 	}
 	if hasErr {
-		h += islandSheetOuterGap + 34
+		h += islandSheetOuterGap + 46 // room for a message that wraps to two lines
 	}
 	if showNoAICard {
 		h += islandSheetOuterGap + islandSheetNoAICardH
@@ -671,9 +698,9 @@ var (
 	quickInputErrPill = s.Of(
 		s.Padding(s.Pad(5, 12)),
 		s.Radius(10),
-		s.Background(tokStatusDangerBg),
+		s.Background(tokSurface), // opaque: the window behind it is transparent
 		s.BorderWidth(1),
-		s.BorderColor(s.LightDark(s.Hex("#FECACA"), s.RGBA(248, 113, 113, 0.35))),
+		s.BorderColor(s.LightDark(s.Hex("#FECACA"), s.RGBA(248, 113, 113, 0.55))),
 		s.FontSize(CaptionFontSize),
 		s.FontWeight(s.Medium),
 		s.TextColor(tokStatusDangerFg),
@@ -1286,7 +1313,10 @@ func RenderQuickInput(state *QuickInputState) {
 			}
 			if msg := strings.TrimSpace(state.ErrorText.Get()); msg != "" {
 				ui.Row().Style(s.Width(s.Fill), s.Padding(s.Pad(0, 4))).Children(func() {
-					ui.Text(msg).Style(quickInputErrPill)
+					ui.Row().Style(quickInputErrPill, s.Gap(7), s.Align(s.Center), s.MinWidth(0)).Children(func() {
+						ui.Icon(iconInfo).Style(s.Width(13), s.Height(13), s.NoShrink(true), s.TextColor(tokStatusDangerFg))
+						ui.Text(msg).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Medium), s.TextColor(tokStatusDangerFg), s.MaxLines(2), s.MinWidth(0))
+					})
 				})
 			}
 		})
@@ -1392,7 +1422,7 @@ func RenderQuickInput(state *QuickInputState) {
 									s.Radius(999),
 									s.Background(tokAccentSoft),
 									s.BorderWidth(1),
-									s.BorderColor(s.LightDark(s.Hex("#B8CEFF"), s.RGBA(96, 165, 250, 0.35))),
+									s.BorderColor(s.LightDark(s.Hex("#A9D8DE"), s.RGBA(164, 235, 239, 0.35))),
 								).Children(func() {
 									ui.Text(fmt.Sprintf(v090Label(lang, "island_step_fmt"), stepNum)).Style(
 										s.FontSize(11.5),
@@ -1432,7 +1462,7 @@ func RenderQuickInput(state *QuickInputState) {
 							})
 						}
 
-						// Active step highlighted with Nordic Ceramic sculpted left Klein Cobalt bar.
+						// Active step highlighted with an accent bar on its left.
 						if execActive || curStep != "" {
 							activeLabel := curStep
 							if activeLabel == "" {
@@ -1446,7 +1476,7 @@ func RenderQuickInput(state *QuickInputState) {
 								s.Radius(12),
 								s.Background(tokAccentSoft),
 								s.BorderWidth(1),
-								s.BorderColor(s.LightDark(s.Hex("#B8CEFF"), s.RGBA(96, 165, 250, 0.38))),
+								s.BorderColor(s.LightDark(s.Hex("#A9D8DE"), s.RGBA(164, 235, 239, 0.38))),
 								s.Shadow(shadowCeramicRim),
 							).Children(func() {
 								ui.Box().Style(

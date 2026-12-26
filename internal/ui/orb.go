@@ -7,7 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// OrbState selects the semantic mood of Dive Makeup's flat mascot ("Dive").
+// OrbState selects the mood of 小潜 (Xiaoqian), the diver mascot.
 type OrbState int
 
 const (
@@ -22,43 +22,155 @@ const (
 	OrbDone
 )
 
-// mascotPalette is the flat two-tone body gradient plus face ink for each OrbState. Status is always
-// paired with the LiveBar's text label, never conveyed by color alone.
-type mascotPalette struct {
-	top, bottom, ink, halo s.Color
+// The mascot is drawn on a 118-unit square, so one drawing serves the bar, the mini-orb and the pill.
+const (
+	xiaoqianUnits     = 118
+	xiaoqianMinStroke = float32(1.2) // DIP: keeps the face readable at small sizes
+)
+
+var (
+	xiaoqianBody      = s.Hex("#4A94FF")
+	xiaoqianBelly     = s.Hex("#2F75E6")
+	xiaoqianRestBody  = s.Hex("#7C9FC9")
+	xiaoqianRestBelly = s.Hex("#5F83AE")
+	xiaoqianGear      = s.Hex("#FF8A1F") // mask frame, straps and snorkel
+	xiaoqianLens      = s.Hex("#EAFAFF")
+	xiaoqianInk       = s.Hex("#10264D")
+)
+
+// xiaoqianArt keeps the mascot's paths so the always-visible animation allocates none per frame.
+type xiaoqianArt struct {
+	line ui.Path
 }
 
-func mascotColors(st OrbState) mascotPalette {
+// xiaoqianLively reports whether the mood moves on its own. Idle, paused, stopped and finished moods rest at 0fps.
+func xiaoqianLively(st OrbState) bool {
+	switch st {
+	case OrbListening, OrbExec, OrbThinking, OrbSpeaking:
+		return true
+	}
+	return false
+}
+
+// paint draws the mascot in the size×size square at (x, y). sec drives blinking and speech; pass
+// animate=false for a still pose. Mood is always paired with a text label, never told by the face alone.
+func (a *xiaoqianArt) paint(p *ui.Painter, x, y, size float32, st OrbState, sec float64, animate bool) {
+	k := size / xiaoqianUnits
+	px := func(v float32) float32 { return x + v*k }
+	py := func(v float32) float32 { return y + v*k }
+	stroke := func(v float32) float32 { return max(v*k, xiaoqianMinStroke) }
+	rect := func(l, t, w, h float32) ui.Rect { return ui.Rect{X: px(l), Y: py(t), W: w * k, H: h * k} }
+	curve := func(width float32, c s.Color, x0, y0, cx, cy, x1, y1 float32) {
+		path := a.line.Reset().MoveTo(px(x0), py(y0)).QuadTo(px(cx), py(cy), px(x1), py(y1))
+		p.StrokePath(path, stroke(width), c)
+	}
+	line := func(width float32, c s.Color, x0, y0, x1, y1 float32) {
+		p.StrokePath(a.line.Reset().MoveTo(px(x0), py(y0)).LineTo(px(x1), py(y1)), stroke(width), c)
+	}
+	dot := func(cx, cy, rx, ry float32, c s.Color) {
+		rx, ry = max(rx*k, xiaoqianMinStroke*0.7), max(ry*k, xiaoqianMinStroke*0.5)
+		p.Fill(ui.Rect{X: px(cx) - rx, Y: py(cy) - ry, W: rx * 2, H: ry * 2}, c, min(rx, ry))
+	}
+
+	resting := st == OrbPaused || st == OrbStopped
+	body, belly := xiaoqianBody, xiaoqianBelly
+	if resting {
+		body, belly = xiaoqianRestBody, xiaoqianRestBelly
+	}
+
+	// Snorkel, body, belly shade, mask straps, mask.
+	p.StrokePath(a.line.Reset().MoveTo(px(98), py(60)).LineTo(px(98), py(18)).QuadTo(px(98), py(10), px(90), py(10)), stroke(9), xiaoqianGear)
+	p.FillPath(a.line.Reset().Circle(px(56), py(62), 48*k), body)
+	p.FillPath(a.line.Reset().MoveTo(px(18), py(88)).
+		CubeTo(px(27), py(102), px(41), py(110), px(56), py(110)).
+		CubeTo(px(72), py(110), px(87), py(102), px(96), py(89)).
+		QuadTo(px(58), py(105), px(18), py(88)).Close(), belly)
+	line(8, xiaoqianGear, 10, 50, 20, 50)
+	line(8, xiaoqianGear, 92, 50, 102, 50)
+	mask := rect(19, 29, 74, 42)
+	p.Fill(mask, xiaoqianGear, 20*k)
+	frame := max(6*k, 1.6)
+	p.Fill(ui.Rect{X: mask.X + frame, Y: mask.Y + frame, W: mask.W - 2*frame, H: mask.H - 2*frame}, xiaoqianLens, 14*k)
+
+	// Eyes. Open eyes blink for 140ms about every four seconds.
+	open := float32(1)
+	if animate && math.Mod(sec, 3.8) < 0.14 {
+		open = 0.18
+	}
+	eyes := func(lx, rx, cy, r float32) {
+		dot(lx, cy, r, r*open, xiaoqianInk)
+		dot(rx, cy, r, r*open, xiaoqianInk)
+	}
+	switch st {
+	case OrbListening, OrbSpeaking:
+		eyes(44, 68, 51, 4.6)
+	case OrbExec:
+		eyes(48, 72, 53, 4.6) // looking at the work
+	case OrbThinking:
+		eyes(48, 72, 46, 4.6) // looking up
+	case OrbSafetyStop:
+		eyes(44, 68, 52, 4.6)
+		line(4, xiaoqianInk, 62, 41, 72, 38)
+		line(4, xiaoqianInk, 50, 41, 40, 38)
+	case OrbPaused, OrbStopped:
+		line(4, xiaoqianInk, 38, 53, 50, 53)
+		line(4, xiaoqianInk, 62, 53, 74, 53)
+	case OrbDone:
+		curve(4.6, xiaoqianInk, 38, 55, 44, 44, 50, 55)
+		curve(4.6, xiaoqianInk, 62, 55, 68, 44, 74, 55)
+	default:
+		curve(4.2, xiaoqianInk, 38, 50, 44, 58, 50, 50)
+		curve(4.2, xiaoqianInk, 62, 50, 68, 58, 74, 50)
+	}
+
+	// Mouth.
 	switch st {
 	case OrbListening:
-		return mascotPalette{s.Hex("#5EEAD4"), s.Hex("#0EA5A4"), s.Hex("#06343A"), s.RGBA(20, 184, 166, 0.22)}
-	case OrbThinking:
-		return mascotPalette{s.Hex("#60A5FA"), s.Hex("#2563EB"), s.Hex("#0B1B4D"), s.RGBA(59, 130, 246, 0.22)}
+		dot(56, 83, 5, 6, xiaoqianInk)
 	case OrbSpeaking:
-		return mascotPalette{s.Hex("#38BDF8"), s.Hex("#0284C7"), s.Hex("#082F49"), s.RGBA(2, 132, 199, 0.24)}
-	case OrbDone:
-		return mascotPalette{s.Hex("#34D399"), s.Hex("#047857"), s.Hex("#FFFFFF"), s.RGBA(16, 185, 129, 0.22)}
+		gape := float32(5)
+		if animate {
+			gape = 2.5 + 5*float32(math.Abs(math.Sin(sec*9)))
+		}
+		dot(56, 82, 8, gape, xiaoqianInk)
 	case OrbExec:
-		return mascotPalette{s.Hex("#FCD34D"), s.Hex("#F59E0B"), s.Hex("#4A2A04"), s.RGBA(245, 158, 11, 0.20)}
+		line(4, xiaoqianInk, 50, 82, 62, 82)
+	case OrbThinking:
+		lit := 1
+		if animate {
+			lit = int(sec*3.5) % 3
+		}
+		for i := range 3 {
+			c := s.RGBA(255, 255, 255, 0.55)
+			r := float32(3.6)
+			if i == lit {
+				c, r = s.Hex("#FFFFFF"), 5
+			}
+			dot(44+float32(i)*12, 83, r, r, c)
+		}
 	case OrbSafetyStop:
-		return mascotPalette{s.Hex("#FCA5A5"), s.Hex("#EF4444"), s.Hex("#4C0B0B"), s.RGBA(239, 68, 68, 0.20)}
+		dot(56, 84, 6, 4.5, xiaoqianInk)
 	case OrbPaused, OrbStopped:
-		return mascotPalette{s.Hex("#CBD5E1"), s.Hex("#94A3B8"), s.Hex("#1E293B"), s.RGBA(100, 116, 139, 0.14)}
+		line(4, xiaoqianInk, 51, 83, 61, 83)
+	case OrbDone:
+		p.FillPath(a.line.Reset().MoveTo(px(43), py(77)).QuadTo(px(56), py(98), px(69), py(77)).Close(), xiaoqianInk)
 	default:
-		return mascotPalette{s.Hex("#38BDF8"), s.Hex("#2563EB"), s.Hex("#0B1B4D"), s.RGBA(37, 99, 235, 0.16)}
+		curve(4, xiaoqianInk, 49, 80, 56, 87, 63, 80)
 	}
 }
 
-// RenderGlacierOrb draws Dive Makeup's flat Fluent-style mascot: a two-tone gradient disc with a simple
-// face whose expression follows the session state (happy arcs when idle, open attentive eyes while
-// listening/thinking/speaking/acting, a crisp checkmark when done, sleepy lines when paused/stopped,
-// alert dots on a safety stop). It bobs and blinks gently, listening/speaking add a soft pulsing halo,
-// and every motion freezes under OS or user Reduce Motion.
-// There is no 3D shading, specular highlight, or glass: the character matches the onboarding art.
+// xiaoqianBob returns the vertical drift in [-1, 1]: a slow float, livelier while voice is active.
+func xiaoqianBob(st OrbState, sec float64) float32 {
+	if st == OrbListening || st == OrbSpeaking {
+		return float32(math.Sin(sec * 3.2))
+	}
+	return float32(math.Sin(sec * 1.45))
+}
+
+// RenderGlacierOrb draws 小潜 on its own, without water, in a size×size box. The floating island paints
+// the mascot between two waves instead (AttachDiveWater). Every motion freezes under OS or user Reduce Motion.
 func RenderGlacierOrb(size float32, stateFn func() OrbState, reduceMotionFn func() bool) ui.Element {
-	// Reused per mascot instance so the always-visible animation allocates no paths per frame.
-	var eyePaths [2]ui.Path
-	var mouthPath ui.Path
+	art := &xiaoqianArt{}
 	el := ui.Box().Style(s.Width(size), s.Height(size), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
 		if p == nil || r.Empty() {
 			return
@@ -71,159 +183,16 @@ func RenderGlacierOrb(size float32, stateFn func() OrbState, reduceMotionFn func
 		if reduceMotionFn != nil && reduceMotionFn() {
 			reduce = true
 		}
-		pal := mascotColors(st)
-
+		animate := !reduce && xiaoqianLively(st)
 		var sec float64
-		animating := !reduce && (st == OrbIdle || st == OrbListening || st == OrbExec || st == OrbThinking || st == OrbSpeaking)
-		if animating {
-			sec = float64(p.Now().UnixNano()) / 1e9
-			if st == OrbListening || st == OrbSpeaking {
-				p.AnimationFrame()
-			} else {
-				p.AnimationFrameRate(30) // slow idle bob / thinking pulse needs no display-rate repaint
-			}
-		}
-
-		cx := r.X + r.W*0.5
-		cy := r.Y + r.H*0.5
-		radius := r.W * 0.40
-
-		// Gentle bob (idle/exec/thinking) or lively bounce (listening/speaking).
-		if animating {
-			amp := float64(r.W) * 0.025
-			freq := 1.6
-			if st == OrbListening || st == OrbSpeaking {
-				amp = float64(r.W) * 0.035
-				freq = 3.2
-			}
-			cy += float32(math.Sin(sec*freq) * amp)
-		}
-
-		// Soft flat halo: static for safety/thinking, breathing while listening or speaking.
-		haloR := r.W * 0.5
-		if (st == OrbListening || st == OrbSpeaking) && animating {
-			haloR = r.W * float32(0.44+0.06*(0.5+0.5*math.Sin(sec*4.2)))
-		}
-		if st == OrbListening || st == OrbSpeaking || st == OrbSafetyStop {
-			p.Fill(ui.Rect{X: cx - haloR, Y: r.Y + r.H*0.5 - haloR, W: haloR * 2, H: haloR * 2}, pal.halo, haloR)
-		}
-		if st == OrbSpeaking {
-			ringR := radius * 1.14
-			if animating {
-				ringR = radius * float32(1.10+0.08*(0.5+0.5*math.Sin(sec*5.6)))
-			}
-			ringRect := ui.Rect{X: cx - ringR, Y: r.Y + r.H*0.5 - ringR, W: ringR * 2, H: ringR * 2}
-			ringW := radius * 0.10
-			if ringW < 1.2 {
-				ringW = 1.2
-			}
-			p.Border(ringRect, s.RGBA(56, 189, 248, 0.55), ringW, ringR)
-		}
-
-		body := ui.Rect{X: cx - radius, Y: cy - radius, W: radius * 2, H: radius * 2}
-		p.FillGradient(body, ui.LinearGradient{From: pal.top, To: pal.bottom, Angle: 155, Oklab: true}, radius)
-
-		// Done state renders a crisp, unmistakable white checkmark badge instead of a face.
-		if st == OrbDone {
-			checkStroke := radius * 0.22
-			if checkStroke < 2.0 {
-				checkStroke = 2.0
-			}
-			path := mouthPath.Reset().
-				MoveTo(cx-radius*0.36, cy+radius*0.02).
-				LineTo(cx-radius*0.08, cy+radius*0.30).
-				LineTo(cx+radius*0.38, cy-radius*0.26)
-			p.StrokePath(path, checkStroke, pal.ink)
+		draw := func() { art.paint(p, r.X, r.Y, r.W, st, sec, animate) }
+		if !animate {
+			draw()
 			return
 		}
-
-		// Face geometry (relative to body).
-		eyeDX := radius * 0.36
-		eyeY := cy - radius*0.04
-		eyeW := radius * 0.26
-		stroke := radius * 0.14
-		if stroke < 1.4 {
-			stroke = 1.4
-		}
-
-		// Blink every ~3.8s for ~140ms when eyes are open.
-		blink := float32(1)
-		if animating && (st == OrbListening || st == OrbExec || st == OrbThinking || st == OrbSpeaking) {
-			if math.Mod(sec, 3.8) < 0.14 {
-				blink = 0.15
-			}
-		}
-
-		for i, side := range [2]float32{-1, 1} {
-			ex := cx + side*eyeDX
-			switch st {
-			case OrbIdle:
-				// Happy closed arcs (∩).
-				path := eyePaths[i].Reset().MoveTo(ex-eyeW*0.5, eyeY+eyeW*0.22).
-					QuadTo(ex, eyeY-eyeW*0.62, ex+eyeW*0.5, eyeY+eyeW*0.22)
-				p.StrokePath(path, stroke, pal.ink)
-			case OrbPaused, OrbStopped:
-				// Sleepy flat lines.
-				p.Line(ex-eyeW*0.46, eyeY+eyeW*0.1, ex+eyeW*0.46, eyeY+eyeW*0.1, stroke, pal.ink)
-			default:
-				// Open attentive eyes (listening / thinking / speaking / exec / safety).
-				eh := eyeW * 0.78 * blink
-				if eh < stroke {
-					eh = stroke
-				}
-				ew := eyeW * 0.62
-				if st == OrbSafetyStop {
-					ew *= 0.82
-					eh = eyeW * 0.62
-				}
-				p.Fill(ui.Rect{X: ex - ew*0.5, Y: eyeY - eh*0.5, W: ew, H: eh}, pal.ink, ew*0.5)
-			}
-		}
-
-		// Expressive mouth / indicator for active conversational states.
-		switch st {
-		case OrbListening:
-			mw := radius * 0.30
-			my := cy + radius*0.34
-			path := mouthPath.Reset().MoveTo(cx-mw*0.5, my).QuadTo(cx, my+mw*0.55, cx+mw*0.5, my)
-			p.StrokePath(path, stroke*0.85, pal.ink)
-		case OrbThinking:
-			// Subtle 3-dot processing indicator (static crisp step under Reduce Motion).
-			dotR := radius * 0.10
-			if dotR < 1.2 {
-				dotR = 1.2
-			}
-			dotY := cy + radius*0.36
-			dotDX := radius * 0.28
-			activeDot := 1
-			if animating {
-				activeDot = int(math.Floor(sec*3.5)) % 3
-			}
-			for i := 0; i < 3; i++ {
-				dx := cx + float32(i-1)*dotDX
-				rCur := dotR
-				alpha := float32(0.55)
-				if i == activeDot {
-					rCur = dotR * 1.32
-					alpha = 0.98
-				}
-				p.Fill(ui.Rect{X: dx - rCur, Y: dotY - rCur, W: rCur * 2, H: rCur * 2}, s.RGBA(255, 255, 255, alpha), rCur)
-			}
-		case OrbSpeaking:
-			// Expressive speaking mouth arc with gentle cadence when motion is enabled.
-			mw := radius * 0.36
-			my := cy + radius*0.32
-			depth := mw * 0.58
-			if animating {
-				depth = mw * float32(0.32+0.46*math.Abs(math.Sin(sec*9.0)))
-			}
-			path := mouthPath.Reset().MoveTo(cx-mw*0.5, my).QuadTo(cx, my+depth, cx+mw*0.5, my)
-			p.StrokePath(path, stroke*0.90, pal.ink)
-		case OrbSafetyStop:
-			mw := radius * 0.18
-			my := cy + radius*0.38
-			p.Line(cx-mw*0.5, my, cx+mw*0.5, my, stroke*0.85, pal.ink)
-		}
+		sec = math.Mod(float64(p.Now().UnixNano())/1e9, 3600)
+		p.AnimationFrameRate(30)
+		p.Transform(ui.Translation(0, r.W*0.025*xiaoqianBob(st, sec)), draw)
 	})
 
 	if stateFn != nil {
@@ -237,6 +206,18 @@ func RenderGlacierOrb(size float32, stateFn func() OrbState, reduceMotionFn func
 		})
 	}
 	return el
+}
+
+// renderStillOrb draws 小潜 with one fixed face, for places where the face never changes while shown.
+// It is decoration: screen readers skip it.
+func renderStillOrb(size float32, st OrbState) {
+	art := &xiaoqianArt{}
+	ui.Box().AccessHidden(true).Style(s.Width(size), s.Height(size), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
+		if p == nil || r.Empty() {
+			return
+		}
+		art.paint(p, r.X, r.Y, r.W, st, 0, false)
+	})
 }
 
 // RenderVoiceWave draws 5 compact rounded bars pulsing smoothly while Listening is active.
@@ -312,7 +293,7 @@ func RenderVoiceWaveWithRMS(activeFn func() bool, rmsFn func() float32, reduceMo
 				W: barW,
 				H: h,
 			}
-			p.Fill(bar, s.Hex("#0EA5A4"), barW*0.5)
+			p.Fill(bar, tokAccent, barW*0.5)
 		}
 	})
 	if activeFn != nil {

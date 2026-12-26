@@ -1847,7 +1847,7 @@ func renderTinyBadge(text, tone string) {
 	case "accent":
 		bg = tokAccentSoft
 		fg = tokAccent
-		bd = s.LightDark(s.Hex("#BFDBFE"), s.RGBA(59, 130, 246, 0.35))
+		bd = s.LightDark(s.Hex("#A9D8DE"), s.RGBA(164, 235, 239, 0.35))
 	case "warn":
 		bg = tokStatusWarnBg
 		fg = tokStatusWarnFg

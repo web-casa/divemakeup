@@ -21,19 +21,6 @@ var assetFS embed.FS
 
 // Asset names (file stem inside internal/ui/assets).
 const (
-	artOnbWelcome     = "onb-welcome"
-	artOnbPermissions = "onb-permissions"
-	artOnbProvider    = "onb-provider"
-	artOnbPractice    = "onb-practice"
-	artOnbComplete    = "onb-complete"
-	artEmptyReplay    = "empty-replay"
-	artEmptyKey       = "empty-key"
-	artEmptyScreen    = "empty-screen"
-	artEmptyTasks     = "empty-tasks"
-	artSandboxFlyer   = "sb-flyer"
-	artSandboxConsole = "sb-console"
-	artSandboxForm    = "sb-form"
-
 	icoNavGeneral  = "nav-general"
 	icoNavModels   = "nav-models"
 	icoNavScreen   = "nav-screen"
@@ -73,15 +60,6 @@ func assetBitmap(name string) *ui.Bitmap {
 	}
 	assetCache[name] = bm
 	return bm
-}
-
-// renderArt places an embedded illustration at the given display size (DIPs), contained.
-func renderArt(name string, w, h float32) {
-	bm := assetBitmap(name)
-	if bm == nil {
-		return
-	}
-	ui.Image(bm).Fit(ui.Contain).Style(s.Width(w), s.Height(h), s.NoShrink(true))
 }
 
 // Terminal Wayfinding monochrome vector icons replacing legacy glossy 3D nav bitmaps.
@@ -138,28 +116,23 @@ func renderNavIconTinted(name string, size float32, fg s.Color) {
 	ui.Image(bm).Fit(ui.Contain).Style(s.Width(size), s.Height(size), s.NoShrink(true))
 }
 
-// sandboxArtFor maps a practice sandbox ID to its illustration.
-func sandboxArtFor(id string) string {
-	switch id {
-	case tutor.SandboxGuideFinderID:
-		return artSandboxConsole
-	case tutor.SandboxMockFormID:
-		return artSandboxForm
-	default:
-		return artSandboxFlyer
-	}
-}
-
-// renderSandboxThumb draws a sandbox illustration inside a neutral Wayfinding tile.
+// renderSandboxThumb draws a sandbox's icon inside a neutral Wayfinding tile.
 func renderSandboxThumb(id string) {
 	ui.Box().Style(
 		s.Width(68), s.Height(48), s.NoShrink(true), s.Radius(10),
 		s.Align(s.Center), s.Justify(s.Center),
-		s.Background(tokSurfaceSubtle),
+		s.Background(tokAccentSoft),
 		s.BorderWidth(1),
 		s.BorderColor(tokBorder),
 	).Children(func() {
-		renderArt(sandboxArtFor(id), 60, 40)
+		icon := iconSparkles
+		switch id {
+		case tutor.SandboxGuideFinderID:
+			icon = svgWayfindingScreen
+		case tutor.SandboxMockFormID:
+			icon = svgWayfindingPrivacy
+		}
+		ui.Icon(icon).Style(s.Width(22), s.Height(22), s.TextColor(tokAccentInk))
 	})
 }
 

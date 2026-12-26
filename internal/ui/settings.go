@@ -1809,8 +1809,7 @@ var (
 		s.Background(tokSidebar),
 		s.BorderWidth(0, 1, 0, 0),
 		s.BorderColor(tokBorder),
-		s.Padding(s.Pad(20, 10, 16, 10)),
-		s.Gap(2),
+		s.Padding(s.Pad(20, 0, 0, 0)),
 	)
 	ccNavItemBase = s.Of(
 		s.Width(s.Fill),
@@ -1821,24 +1820,36 @@ var (
 		s.Cursor(s.CursorPointer),
 		motionState,
 	)
+	// ccColumnMax keeps the page readable in wide windows: the column is centered beyond this.
+	ccColumnMax     = 804
+	ccSidebarHead   = s.Of(s.Width(s.Fill), s.Padding(s.Pad(0, 10)), s.Gap(2))
+	ccSidebarBase   = s.Of(s.Width(s.Fill), s.Padding(s.Pad(36, 10, 16, 10)))
 	ccContentScroll = s.Of(
 		s.Width(s.Fill),
 		s.Grow(1),
 		s.Background(tokCanvas),
 	)
 	ccContentInner = s.Of(
-		s.Width(s.Fill),
+		s.Grow(1),
+		s.MinWidth(0),
+		s.MaxWidth(ccColumnMax),
 		s.Padding(s.Pad(12, 22, 14, 22)),
 		s.Gap(10),
 	)
 	ccFooter = s.Of(
 		s.Width(s.Fill),
+		s.Justify(s.Center),
+		s.Background(tokCanvas),
+		s.BorderWidth(1, 0, 0, 0),
+		s.BorderColor(tokBorderDivider),
+	)
+	ccFooterInner = s.Of(
+		s.Grow(1),
+		s.MinWidth(0),
+		s.MaxWidth(ccColumnMax),
 		s.Padding(s.Pad(12, 22)),
 		s.Gap(10),
 		s.Align(s.Center),
-		s.Background(tokSurface),
-		s.BorderWidth(1, 0, 0, 0),
-		s.BorderColor(tokBorder),
 	)
 	ccSegmentTrack = s.Of(
 		s.Padding(3),
@@ -2213,172 +2224,180 @@ func RenderSettings(state *SettingsState) {
 	ui.Row().Style(ccShell).Children(func() {
 		// 1. Left Glacier Ceramic Navigation Sidebar (216px).
 		ui.Column().Style(ccSidebar).Children(func() {
-			// Brand Header
-			ui.Row().Style(s.Width(s.Fill), s.Padding(s.Pad(2, 10, 22, 10)), s.Gap(11), s.Align(s.Center)).Children(func() {
-				ui.Image(iconBrandLogo).Style(s.Width(34), s.Height(34), s.NoShrink(true))
-				ui.Text(func() string { return copyFor(state.Lang.Get()).AppTitle }).Style(
-					s.FontSize(16),
-					s.FontWeight(s.Semibold),
-					s.TextColor(tokInkPrimary),
-					s.LetterSpacing(-0.3),
-				)
-			})
+			ui.Column().Style(ccSidebarHead).Children(func() {
+				// Brand Header
+				ui.Row().Style(s.Width(s.Fill), s.Padding(s.Pad(2, 10, 22, 10)), s.Gap(11), s.Align(s.Center)).Children(func() {
+					renderStillOrb(34, OrbIdle)
+					ui.Text(func() string { return copyFor(state.Lang.Get()).AppTitle }).Style(
+						s.FontSize(16),
+						s.FontWeight(s.Semibold),
+						s.TextColor(tokInkPrimary),
+						s.LetterSpacing(-0.3),
+					)
+				})
 
-			// 3 Consolidated Terminal Wayfinding Navigation Pills
-			ui.Dynamic(func() {
-				lang := state.Lang.Get()
-				active := TabModels
-				if state.ActiveTab != nil {
-					active = state.ActiveTab.Get()
-				}
-				activeGroup := canonicalSettingsGroup(active)
-				navItems := []struct {
-					Tab   SettingsTab
-					Icon  string
-					Label string
-				}{
-					{TabModels, icoNavModels, v090Label(lang, "cc_tab_ai_voice")},
-					{TabScreenPerms, icoNavPrivacy, v090Label(lang, "cc_tab_safety_perms")},
-					{TabGeneral, icoNavGeneral, v090Label(lang, "cc_tab_general")},
-				}
-				for _, item := range navItems {
-					it := item
-					isActive := it.Tab == activeGroup
-					rowStyle := ccNavItemBase
-					txtCol := tokInkSecondary
-					txtWt := s.Medium
-					tileBg := tokSurfaceSubtle
-					tileFg := tokInkPrimary
-					if isActive {
-						rowStyle = s.Of(
-							ccNavItemBase,
-							s.Background(tokSurface),
-							s.BorderWidth(1),
-							s.BorderColor(tokBorder),
-							s.Shadow(shadowCard, shadowCeramicRim),
-						)
-						txtCol = tokInkPrimary
-						txtWt = s.Semibold
-						tileBg = tokSignal
-						tileFg = tokSignalInk
-					} else {
-						rowStyle = s.Of(ccNavItemBase, s.Background(s.Transparent), s.Hover(s.Background(tokSurfaceHover)))
+				// 3 Consolidated Terminal Wayfinding Navigation Pills
+				ui.Dynamic(func() {
+					lang := state.Lang.Get()
+					active := TabModels
+					if state.ActiveTab != nil {
+						active = state.ActiveTab.Get()
 					}
-					ui.Row().Style(rowStyle).Label(it.Label).OnClick(func() {
-						state.SetTab(it.Tab)
-					}).Children(func() {
-						ui.Box().Style(
-							s.Width(26), s.Height(26), s.Radius(7), s.NoShrink(true),
-							s.Align(s.Center), s.Justify(s.Center),
-							s.Background(tileBg),
-						).Children(func() {
-							renderNavIconTinted(it.Icon, 15, tileFg)
+					activeGroup := canonicalSettingsGroup(active)
+					navItems := []struct {
+						Tab   SettingsTab
+						Icon  string
+						Label string
+					}{
+						{TabModels, icoNavModels, v090Label(lang, "cc_tab_ai_voice")},
+						{TabScreenPerms, icoNavPrivacy, v090Label(lang, "cc_tab_safety_perms")},
+						{TabGeneral, icoNavGeneral, v090Label(lang, "cc_tab_general")},
+					}
+					for _, item := range navItems {
+						it := item
+						isActive := it.Tab == activeGroup
+						rowStyle := ccNavItemBase
+						txtCol := tokInkSecondary
+						txtWt := s.Medium
+						tileBg := tokSurfaceSubtle
+						tileFg := tokInkPrimary
+						if isActive {
+							rowStyle = s.Of(
+								ccNavItemBase,
+								s.Background(tokSurface),
+								s.BorderWidth(1),
+								s.BorderColor(tokBorder),
+								s.Shadow(shadowCard, shadowCeramicRim),
+							)
+							txtCol = tokInkPrimary
+							txtWt = s.Semibold
+							tileBg = tokSignal
+							tileFg = tokSignalInk
+						} else {
+							rowStyle = s.Of(ccNavItemBase, s.Background(s.Transparent), s.Hover(s.Background(tokSurfaceHover)))
+						}
+						ui.Row().Style(rowStyle).Label(it.Label).OnClick(func() {
+							state.SetTab(it.Tab)
+						}).Children(func() {
+							ui.Box().Style(
+								s.Width(26), s.Height(26), s.Radius(7), s.NoShrink(true),
+								s.Align(s.Center), s.Justify(s.Center),
+								s.Background(tileBg),
+							).Children(func() {
+								renderNavIconTinted(it.Icon, 15, tileFg)
+							})
+							ui.Text(it.Label).Style(
+								s.FontSize(13.5),
+								s.FontWeight(txtWt),
+								s.TextColor(txtCol),
+								s.Grow(1),
+								s.MinWidth(0),
+								s.SingleLine(true),
+								s.Ellipsis("…"),
+							)
 						})
-						ui.Text(it.Label).Style(
-							s.FontSize(13.5),
-							s.FontWeight(txtWt),
-							s.TextColor(txtCol),
-							s.Grow(1),
-							s.MinWidth(0),
-							s.SingleLine(true),
-							s.Ellipsis("…"),
-						)
-					})
-				}
+					}
+				})
 			})
 
 			ui.Spacer()
 
-			// Mode status & switch pill at sidebar base (Tutor <-> Controlled Execution).
-			ui.Dynamic(func() {
-				c := copyFor(state.Lang.Get())
-				v76 := v076For(state.Lang.Get())
-				v78 := v078For(state.Lang.Get())
-				execOn := !buildflags.DisableControlledExecution && state.ExecMode != nil && state.ExecMode.Get()
-				if execOn {
-					canDisable := state.OnRequestDisableExec != nil
-					isFullAuto := state.ExecApprovalTier != nil && state.ExecApprovalTier.Get() == config.ApprovalPolicyFullAuto
-					pillBg := tokStatusWarnBg
-					pillFg := tokStatusWarnFg
-					pillHoverBorder := tokStatusWarnFg
-					pillBorder := s.Transparent
-					pillText := v76.SidebarAuto
-					if isFullAuto {
-						spec := execModeBadgeVisual(state.Lang.Get(), true, string(config.ApprovalPolicyFullAuto))
-						pillBg = spec.bg
-						pillFg = spec.fg
-						pillBorder = spec.border
-						pillHoverBorder = spec.border
-						pillText = v78.ModeBadgeFullAuto
-					} else if state.ExecApprovalTier != nil {
-						if tier := state.ExecApprovalTier.Get(); tier != "" && tier != config.ApprovalPolicyRelaxedSafe {
-							pillText = v76.SidebarApproval
-						}
-					}
-					pillStyle := s.Of(
-						s.Padding(s.Pad(8, 12)),
-						s.Gap(8),
-						s.Align(s.Center),
-						s.Radius(999),
-						s.Background(pillBg),
-						s.BorderWidth(1),
-						s.BorderColor(pillBorder),
-					)
-					if canDisable {
-						pillStyle = s.Of(
-							pillStyle,
-							s.Cursor(s.CursorPointer),
-							s.Hover(s.BorderColor(pillHoverBorder)),
-						)
-					}
-					row := ui.Row().Style(pillStyle).Label(c.ModeSwitchTooltipToTutor)
-					if canDisable {
-						row = row.OnClick(func() {
-							if state.OnRequestDisableExec != nil {
-								state.OnRequestDisableExec()
+			ui.Column().Style(ccSidebarBase).Draw(paintShallows).Children(func() {
+				// Mode status & switch pill at sidebar base (Tutor <-> Controlled Execution).
+				// The opaque base keeps the water from showing through the pill's translucent tint.
+				modeBase := ui.Column().Style(s.Width(s.Fill), s.Radius(999), s.Background(tokSidebar))
+				modeBase.Children(func() {
+					ui.Dynamic(func() {
+						c := copyFor(state.Lang.Get())
+						v76 := v076For(state.Lang.Get())
+						v78 := v078For(state.Lang.Get())
+						execOn := !buildflags.DisableControlledExecution && state.ExecMode != nil && state.ExecMode.Get()
+						if execOn {
+							canDisable := state.OnRequestDisableExec != nil
+							isFullAuto := state.ExecApprovalTier != nil && state.ExecApprovalTier.Get() == config.ApprovalPolicyFullAuto
+							pillBg := tokStatusWarnBg
+							pillFg := tokStatusWarnFg
+							pillHoverBorder := tokStatusWarnFg
+							pillBorder := s.Transparent
+							pillText := v76.SidebarAuto
+							if isFullAuto {
+								spec := execModeBadgeVisual(state.Lang.Get(), true, string(config.ApprovalPolicyFullAuto))
+								pillBg = spec.bg
+								pillFg = spec.fg
+								pillBorder = spec.border
+								pillHoverBorder = spec.border
+								pillText = v78.ModeBadgeFullAuto
+							} else if state.ExecApprovalTier != nil {
+								if tier := state.ExecApprovalTier.Get(); tier != "" && tier != config.ApprovalPolicyRelaxedSafe {
+									pillText = v76.SidebarApproval
+								}
 							}
-						})
-					}
-					row.Children(func() {
-						ui.Icon(iconZap).Style(s.Width(15), s.Height(15), s.TextColor(pillFg))
-						ui.Text(pillText).Style(s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(pillFg))
-					})
-					return
-				}
-
-				canEnable := !buildflags.DisableControlledExecution && state.OnRequestEnableExec != nil
-				pillStyle := s.Of(
-					s.Padding(s.Pad(8, 12)),
-					s.Gap(8),
-					s.Align(s.Center),
-					s.Radius(999),
-					s.Background(tokStatusOKBg),
-					s.BorderWidth(1),
-					s.BorderColor(s.Transparent),
-				)
-				if canEnable {
-					pillStyle = s.Of(
-						pillStyle,
-						s.Cursor(s.CursorPointer),
-						s.Hover(s.BorderColor(tokStatusOKFg)),
-					)
-				}
-				row := ui.Row().Style(pillStyle).Label(func() string {
-					if canEnable {
-						return c.ModeSwitchTooltipToExec
-					}
-					return c.ModeTutor
-				}())
-				if canEnable {
-					row = row.OnClick(func() {
-						if state.OnRequestEnableExec != nil {
-							state.OnRequestEnableExec()
+							pillStyle := s.Of(
+								s.Padding(s.Pad(8, 12)),
+								s.Gap(8),
+								s.Align(s.Center),
+								s.Radius(999),
+								s.Background(pillBg),
+								s.BorderWidth(1),
+								s.BorderColor(pillBorder),
+							)
+							if canDisable {
+								pillStyle = s.Of(
+									pillStyle,
+									s.Cursor(s.CursorPointer),
+									s.Hover(s.BorderColor(pillHoverBorder)),
+								)
+							}
+							row := ui.Row().Style(pillStyle).Label(c.ModeSwitchTooltipToTutor)
+							if canDisable {
+								row = row.OnClick(func() {
+									if state.OnRequestDisableExec != nil {
+										state.OnRequestDisableExec()
+									}
+								})
+							}
+							row.Children(func() {
+								ui.Icon(iconZap).Style(s.Width(15), s.Height(15), s.TextColor(pillFg))
+								ui.Text(pillText).Style(s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(pillFg))
+							})
+							return
 						}
+
+						canEnable := !buildflags.DisableControlledExecution && state.OnRequestEnableExec != nil
+						pillStyle := s.Of(
+							s.Padding(s.Pad(8, 12)),
+							s.Gap(8),
+							s.Align(s.Center),
+							s.Radius(999),
+							s.Background(tokStatusOKBg),
+							s.BorderWidth(1),
+							s.BorderColor(s.Transparent),
+						)
+						if canEnable {
+							pillStyle = s.Of(
+								pillStyle,
+								s.Cursor(s.CursorPointer),
+								s.Hover(s.BorderColor(tokStatusOKFg)),
+							)
+						}
+						row := ui.Row().Style(pillStyle).Label(func() string {
+							if canEnable {
+								return c.ModeSwitchTooltipToExec
+							}
+							return c.ModeTutor
+						}())
+						if canEnable {
+							row = row.OnClick(func() {
+								if state.OnRequestEnableExec != nil {
+									state.OnRequestEnableExec()
+								}
+							})
+						}
+						row.Children(func() {
+							ui.Icon(iconShield).Style(s.Width(15), s.Height(15), s.TextColor(tokStatusOKFg))
+							ui.Text(c.ModeTutor).Style(s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(tokStatusOKFg))
+						})
 					})
-				}
-				row.Children(func() {
-					ui.Icon(iconShield).Style(s.Width(15), s.Height(15), s.TextColor(tokStatusOKFg))
-					ui.Text(c.ModeTutor).Style(s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(tokStatusOKFg))
 				})
 			})
 		})
@@ -2386,43 +2405,45 @@ func RenderSettings(state *SettingsState) {
 		// 2. Right Workspace Column (Scrollable Content + Sticky Footer).
 		ui.Column().Style(s.Grow(1), s.Height(s.Fill), s.Background(tokCanvas)).Children(func() {
 			ui.ScrollView().Style(ccContentScroll).Children(func() {
-				ui.Column().Style(ccContentInner).Children(func() {
-					activeTabFn := func() SettingsTab {
-						if state.ActiveTab != nil {
-							return state.ActiveTab.Get()
+				ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center)).Children(func() {
+					ui.Column().Style(ccContentInner).Children(func() {
+						activeTabFn := func() SettingsTab {
+							if state.ActiveTab != nil {
+								return state.ActiveTab.Get()
+							}
+							return TabModels
 						}
-						return TabModels
-					}
-					// The page entrance is keyed to the active tab only; edits inside a tab re-render the
-					// nested Dynamic without replaying the fade-and-rise.
-					ui.DynamicOn(activeTabFn, func(SettingsTab) {
-						ui.Column().Style(s.Width(s.Fill), s.Gap(18), motionPageEnter).Children(func() {
-							ui.Dynamic(func() {
-								lang := state.Lang.Get()
-								c := copyFor(lang)
-								tab := activeTabFn()
-								switch tab {
-								case TabGeneral:
-									renderGeneralTab(ctx, state, c)
-									renderGlacierDivider()
-									renderPracticeReplayTab(state, lang, c)
-									renderGlacierDivider()
-									renderAboutTab(ctx, state, c, reduceFn, openURL)
-								case TabModels:
-									renderAIVoiceConsolidatedTab(ctx, state, lang, c, openURL)
-								case TabScreenPerms:
-									renderScreenPermsTab(ctx, state, lang, c)
-									renderGlacierDivider()
-									renderPrivacyBudgetTab(ctx, state, c, openURL)
-								case TabVoice:
-									renderVoiceTab(state, c)
-								case TabPrivacyBudget:
-									renderPrivacyBudgetTab(ctx, state, c, openURL)
-								case TabPracticeReplay:
-									renderPracticeReplayTab(state, lang, c)
-								case TabAbout:
-									renderAboutTab(ctx, state, c, reduceFn, openURL)
-								}
+						// The page entrance is keyed to the active tab only; edits inside a tab re-render the
+						// nested Dynamic without replaying the fade-and-rise.
+						ui.DynamicOn(activeTabFn, func(SettingsTab) {
+							ui.Column().Style(s.Width(s.Fill), s.Gap(18), motionPageEnter).Children(func() {
+								ui.Dynamic(func() {
+									lang := state.Lang.Get()
+									c := copyFor(lang)
+									tab := activeTabFn()
+									switch tab {
+									case TabGeneral:
+										renderGeneralTab(ctx, state, c)
+										renderGlacierDivider()
+										renderPracticeReplayTab(state, lang, c)
+										renderGlacierDivider()
+										renderAboutTab(ctx, state, c, reduceFn, openURL)
+									case TabModels:
+										renderAIVoiceConsolidatedTab(ctx, state, lang, c, openURL)
+									case TabScreenPerms:
+										renderScreenPermsTab(ctx, state, lang, c)
+										renderGlacierDivider()
+										renderPrivacyBudgetTab(ctx, state, c, openURL)
+									case TabVoice:
+										renderVoiceTab(state, c)
+									case TabPrivacyBudget:
+										renderPrivacyBudgetTab(ctx, state, c, openURL)
+									case TabPracticeReplay:
+										renderPracticeReplayTab(state, lang, c)
+									case TabAbout:
+										renderAboutTab(ctx, state, c, reduceFn, openURL)
+									}
+								})
 							})
 						})
 					})
@@ -2431,214 +2452,216 @@ func RenderSettings(state *SettingsState) {
 
 			// Sticky Bottom Action Bar (Feedback + Unsaved Key Draft Reminder + Close + Primary Save Changes)
 			ui.Row().Style(ccFooter).Children(func() {
-				ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Align(s.Center)).Children(func() {
-					ui.Dynamic(func() {
-						msg := strings.TrimSpace(state.FeedbackText.Get())
-						if msg != "" {
-							col := tokStatusOKFg
-							if state.FeedbackError != nil && state.FeedbackError.Get() {
-								col = tokStatusDangerFg
+				ui.Row().Style(ccFooterInner).Children(func() {
+					ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Align(s.Center)).Children(func() {
+						ui.Dynamic(func() {
+							msg := strings.TrimSpace(state.FeedbackText.Get())
+							if msg != "" {
+								col := tokStatusOKFg
+								if state.FeedbackError != nil && state.FeedbackError.Get() {
+									col = tokStatusDangerFg
+								}
+								ui.Text(msg).Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(col), s.MaxLines(2), s.Grow(1), s.MinWidth(0))
+								return
 							}
-							ui.Text(msg).Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(col), s.MaxLines(2), s.Grow(1), s.MinWidth(0))
+							if state.HasUnsavedKeyDrafts() {
+								ui.Text(unsavedKeyDraftHint(state.Lang.Get())).Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(tokStatusWarnFg), s.MaxLines(2), s.Grow(1), s.MinWidth(0))
+							}
+						})
+					})
+					ui.Row().Style(styleGhostPillBtn, s.NoShrink(true)).Label(func() string {
+						return copyFor(state.Lang.Get()).SettingsCloseBtn
+					}).OnClick(func() {
+						state.ClearDraft()
+						if state.OnClose != nil {
+							state.OnClose()
+						}
+					}).Children(func() {
+						ui.Text(func() string { return copyFor(state.Lang.Get()).SettingsCloseBtn }).Style(
+							s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true),
+						)
+					})
+
+					ui.Row().Style(stylePrimaryPillBtn, s.NoShrink(true)).Label(func() string {
+						return copyFor(state.Lang.Get()).SettingsSaveBtn
+					}).Disabled(func() bool {
+						return state.Saving != nil && state.Saving.Get()
+					}).OnClick(func() {
+						// Transactional single-CTA Save Changes (Codex P0-2 / P1-1 / P2-2):
+						// 1) Pure config validation.
+						// 2) Pre-validate and stage ALL key drafts (zero partial writes on prefix mismatch).
+						// 3) Reconcile stale host-bound secrets (abort without advancing host on deletion failure).
+						// 4) Persist config, then commit staged keys (zeroing every temporary []byte buffer).
+						cfg, err := state.BuildConfig()
+						if err != nil {
+							// Preserve typed API key drafts on unrelated config validation errors so users never lose keys!
+							state.setFeedback(localizedSettingsError(state.Lang.Get(), err), true)
 							return
 						}
-						if state.HasUnsavedKeyDrafts() {
-							ui.Text(unsavedKeyDraftHint(state.Lang.Get())).Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(tokStatusWarnFg), s.MaxLines(2), s.Grow(1), s.MinWidth(0))
+						preSaveShare := state.currentShareConfig()
+						preSaveShare.AuthorizedDisplayIDs = slices.Clone(preSaveShare.AuthorizedDisplayIDs)
+						staged, stageMsg, stageErr := state.stageAllPendingKeyDrafts(cfg)
+						if stageErr != nil {
+							zeroStagedKeys(staged)
+							state.setFeedback(stageMsg, true)
+							return
 						}
-					})
-				})
-				ui.Row().Style(styleGhostPillBtn, s.NoShrink(true)).Label(func() string {
-					return copyFor(state.Lang.Get()).SettingsCloseBtn
-				}).OnClick(func() {
-					state.ClearDraft()
-					if state.OnClose != nil {
-						state.OnClose()
-					}
-				}).Children(func() {
-					ui.Text(func() string { return copyFor(state.Lang.Get()).SettingsCloseBtn }).Style(
-						s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true),
-					)
-				})
-
-				ui.Row().Style(stylePrimaryPillBtn, s.NoShrink(true)).Label(func() string {
-					return copyFor(state.Lang.Get()).SettingsSaveBtn
-				}).Disabled(func() bool {
-					return state.Saving != nil && state.Saving.Get()
-				}).OnClick(func() {
-					// Transactional single-CTA Save Changes (Codex P0-2 / P1-1 / P2-2):
-					// 1) Pure config validation.
-					// 2) Pre-validate and stage ALL key drafts (zero partial writes on prefix mismatch).
-					// 3) Reconcile stale host-bound secrets (abort without advancing host on deletion failure).
-					// 4) Persist config, then commit staged keys (zeroing every temporary []byte buffer).
-					cfg, err := state.BuildConfig()
-					if err != nil {
-						// Preserve typed API key drafts on unrelated config validation errors so users never lose keys!
-						state.setFeedback(localizedSettingsError(state.Lang.Get(), err), true)
-						return
-					}
-					preSaveShare := state.currentShareConfig()
-					preSaveShare.AuthorizedDisplayIDs = slices.Clone(preSaveShare.AuthorizedDisplayIDs)
-					staged, stageMsg, stageErr := state.stageAllPendingKeyDrafts(cfg)
-					if stageErr != nil {
-						zeroStagedKeys(staged)
-						state.setFeedback(stageMsg, true)
-						return
-					}
-					staleHosts := state.changedHostOrigins(cfg)
-					if state.OnSaveConfig != nil {
-						if state.Saving != nil {
-							state.Saving.Set(true)
+						staleHosts := state.changedHostOrigins(cfg)
+						if state.OnSaveConfig != nil {
+							if state.Saving != nil {
+								state.Saving.Set(true)
+							}
+							mySaveGen := state.saveGen.Add(1)
+							mySyncGen := state.syncGen.Load()
+							go func(nextCfg config.Config, stale map[config.SecretKey]string, keys []stagedKeyEntry, advMsg string, sGen, yGen uint64) {
+								defer zeroStagedKeys(keys)
+								clearedHosts := make(map[config.SecretKey]string, len(stale))
+								var saveErr error
+								if state.OnClearKey != nil {
+									for _, sk := range hostBoundSecretSlotOrder {
+										newOrigin, ok := stale[sk]
+										if !ok {
+											continue
+										}
+										if err := state.OnClearKey(sk); err != nil {
+											saveErr = err
+											break
+										}
+										clearedHosts[sk] = newOrigin
+									}
+								} else {
+									for sk, newOrigin := range stale {
+										clearedHosts[sk] = newOrigin
+									}
+								}
+								cfgCommitted := false
+								if saveErr == nil {
+									saveErr = state.OnSaveConfig(nextCfg)
+									cfgCommitted = saveErr == nil
+								}
+								savedKeys := make([]savedKeyCommit, 0, len(keys))
+								if saveErr == nil && state.OnSaveKey != nil {
+									for _, entry := range keys {
+										if err := state.OnSaveKey(entry.Key, entry.Raw); err != nil {
+											saveErr = err
+											break
+										}
+										savedKeys = append(savedKeys, savedKeyCommit{Key: entry.Key, Digest: entry.Digest})
+									}
+								}
+								ctx.Post(func() {
+									genMatch := state.saveGen.Load() == sGen && state.syncGen.Load() == yGen
+									if state.V030 != nil && state.V030.lastHostBySlot != nil {
+										for sk, orig := range clearedHosts {
+											state.V030.lastHostBySlot[sk] = orig
+										}
+									}
+									if len(clearedHosts) > 0 || len(savedKeys) > 0 {
+										state.credRev.Add(1)
+										state.decCredRev.Add(1)
+										state.planCredRev.Add(1)
+										state.invalidateAllProbes()
+									}
+									for _, saved := range savedKeys {
+										if genMatch {
+											// Clear UI draft ONLY after that slot actually persisted AND still matches staged digest (Pi S2 P1-1 / Codex P1-6).
+											state.clearDraftForSlotIfDigestMatches(saved.Key, saved.Digest)
+										}
+										if state.KeyVault != nil {
+											if sig := state.KeyVault.Configured[saved.Key]; sig != nil {
+												sig.Set(true)
+											}
+										}
+										if saved.Key == state.ActiveSecretKey() && state.KeyConfigured != nil {
+											state.KeyConfigured.Set(true)
+										}
+									}
+									state.refreshAllKeyStatuses()
+									if state.saveGen.Load() == sGen && state.Saving != nil {
+										state.Saving.Set(false)
+									}
+									if !genMatch {
+										return
+									}
+									if cfgCommitted {
+										state.baseCfg = nextCfg.Clone()
+										if sameShareConfig(state.currentShareConfig(), preSaveShare) && !sameShareConfig(preSaveShare, nextCfg.Share) {
+											reconciledShare := nextCfg.Share
+											reconciledShare.AuthorizedDisplayIDs = slices.Clone(nextCfg.Share.AuthorizedDisplayIDs)
+											state.ShareConfig.Set(&reconciledShare)
+										}
+									}
+									if saveErr != nil {
+										if state.V041 != nil && isHotkeyRelatedError(saveErr) {
+											state.V041.MarkShortcutConflict(saveErr.Error(), state.Lang.Get())
+										}
+										state.setFeedback(localizedSettingsError(state.Lang.Get(), saveErr), true)
+										return
+									}
+									c := copyFor(state.Lang.Get())
+									if nextCfg.Provider.Active != config.ProviderMock && len(nextCfg.Share.AuthorizedDisplayIDs) == 0 && nextCfg.Share.DefaultShareMode != domain.ShareFollowActive {
+										state.setFeedback(c.SettingsNoDisplayWarn, false)
+									} else if advMsg != "" {
+										state.setFeedback(c.SettingsSavedOK+" — "+advMsg, false)
+									} else {
+										state.setFeedback(c.SettingsSavedOK, false)
+									}
+								})
+							}(cfg, staleHosts, staged, stageMsg, mySaveGen, mySyncGen)
+							return
 						}
-						mySaveGen := state.saveGen.Add(1)
-						mySyncGen := state.syncGen.Load()
-						go func(nextCfg config.Config, stale map[config.SecretKey]string, keys []stagedKeyEntry, advMsg string, sGen, yGen uint64) {
-							defer zeroStagedKeys(keys)
-							clearedHosts := make(map[config.SecretKey]string, len(stale))
-							var saveErr error
-							if state.OnClearKey != nil {
-								for _, sk := range hostBoundSecretSlotOrder {
-									newOrigin, ok := stale[sk]
-									if !ok {
-										continue
-									}
-									if err := state.OnClearKey(sk); err != nil {
-										saveErr = err
-										break
-									}
-									clearedHosts[sk] = newOrigin
-								}
-							} else {
-								for sk, newOrigin := range stale {
-									clearedHosts[sk] = newOrigin
-								}
-							}
-							cfgCommitted := false
-							if saveErr == nil {
-								saveErr = state.OnSaveConfig(nextCfg)
-								cfgCommitted = saveErr == nil
-							}
-							savedKeys := make([]savedKeyCommit, 0, len(keys))
-							if saveErr == nil && state.OnSaveKey != nil {
-								for _, entry := range keys {
-									if err := state.OnSaveKey(entry.Key, entry.Raw); err != nil {
-										saveErr = err
-										break
-									}
-									savedKeys = append(savedKeys, savedKeyCommit{Key: entry.Key, Digest: entry.Digest})
-								}
-							}
-							ctx.Post(func() {
-								genMatch := state.saveGen.Load() == sGen && state.syncGen.Load() == yGen
-								if state.V030 != nil && state.V030.lastHostBySlot != nil {
-									for sk, orig := range clearedHosts {
-										state.V030.lastHostBySlot[sk] = orig
-									}
-								}
-								if len(clearedHosts) > 0 || len(savedKeys) > 0 {
+						// Synchronous save path (used when OnSaveConfig is nil in lightweight tests).
+						defer zeroStagedKeys(staged)
+						if err := state.ReconcileHostBoundSecrets(cfg); err != nil {
+							state.refreshAllKeyStatuses()
+							state.setFeedback(localizedSettingsError(state.Lang.Get(), err), true)
+							return
+						}
+						for _, entry := range staged {
+							if state.OnSaveKey != nil {
+								if err := state.OnSaveKey(entry.Key, entry.Raw); err != nil {
 									state.credRev.Add(1)
 									state.decCredRev.Add(1)
 									state.planCredRev.Add(1)
 									state.invalidateAllProbes()
-								}
-								for _, saved := range savedKeys {
-									if genMatch {
-										// Clear UI draft ONLY after that slot actually persisted AND still matches staged digest (Pi S2 P1-1 / Codex P1-6).
-										state.clearDraftForSlotIfDigestMatches(saved.Key, saved.Digest)
-									}
-									if state.KeyVault != nil {
-										if sig := state.KeyVault.Configured[saved.Key]; sig != nil {
-											sig.Set(true)
-										}
-									}
-									if saved.Key == state.ActiveSecretKey() && state.KeyConfigured != nil {
-										state.KeyConfigured.Set(true)
-									}
-								}
-								state.refreshAllKeyStatuses()
-								if state.saveGen.Load() == sGen && state.Saving != nil {
-									state.Saving.Set(false)
-								}
-								if !genMatch {
+									state.refreshAllKeyStatuses()
+									state.setFeedback(localizedSettingsError(state.Lang.Get(), err), true)
 									return
 								}
-								if cfgCommitted {
-									state.baseCfg = nextCfg.Clone()
-									if sameShareConfig(state.currentShareConfig(), preSaveShare) && !sameShareConfig(preSaveShare, nextCfg.Share) {
-										reconciledShare := nextCfg.Share
-										reconciledShare.AuthorizedDisplayIDs = slices.Clone(nextCfg.Share.AuthorizedDisplayIDs)
-										state.ShareConfig.Set(&reconciledShare)
-									}
+							}
+							state.clearDraftForSlot(entry.Key)
+							if state.KeyVault != nil {
+								if sig := state.KeyVault.Configured[entry.Key]; sig != nil {
+									sig.Set(true)
 								}
-								if saveErr != nil {
-									if state.V041 != nil && isHotkeyRelatedError(saveErr) {
-										state.V041.MarkShortcutConflict(saveErr.Error(), state.Lang.Get())
-									}
-									state.setFeedback(localizedSettingsError(state.Lang.Get(), saveErr), true)
-									return
-								}
-								c := copyFor(state.Lang.Get())
-								if nextCfg.Provider.Active != config.ProviderMock && len(nextCfg.Share.AuthorizedDisplayIDs) == 0 && nextCfg.Share.DefaultShareMode != domain.ShareFollowActive {
-									state.setFeedback(c.SettingsNoDisplayWarn, false)
-								} else if advMsg != "" {
-									state.setFeedback(c.SettingsSavedOK+" — "+advMsg, false)
-								} else {
-									state.setFeedback(c.SettingsSavedOK, false)
-								}
-							})
-						}(cfg, staleHosts, staged, stageMsg, mySaveGen, mySyncGen)
-						return
-					}
-					// Synchronous save path (used when OnSaveConfig is nil in lightweight tests).
-					defer zeroStagedKeys(staged)
-					if err := state.ReconcileHostBoundSecrets(cfg); err != nil {
+							}
+							if entry.Key == state.ActiveSecretKey() && state.KeyConfigured != nil {
+								state.KeyConfigured.Set(true)
+							}
+						}
+						if len(staged) > 0 {
+							state.credRev.Add(1)
+							state.decCredRev.Add(1)
+							state.planCredRev.Add(1)
+							state.invalidateAllProbes()
+						}
 						state.refreshAllKeyStatuses()
-						state.setFeedback(localizedSettingsError(state.Lang.Get(), err), true)
-						return
-					}
-					for _, entry := range staged {
-						if state.OnSaveKey != nil {
-							if err := state.OnSaveKey(entry.Key, entry.Raw); err != nil {
-								state.credRev.Add(1)
-								state.decCredRev.Add(1)
-								state.planCredRev.Add(1)
-								state.invalidateAllProbes()
-								state.refreshAllKeyStatuses()
-								state.setFeedback(localizedSettingsError(state.Lang.Get(), err), true)
-								return
-							}
+						state.baseCfg = cfg.Clone()
+						if sameShareConfig(state.currentShareConfig(), preSaveShare) && !sameShareConfig(preSaveShare, cfg.Share) {
+							reconciledShare := cfg.Share
+							reconciledShare.AuthorizedDisplayIDs = slices.Clone(cfg.Share.AuthorizedDisplayIDs)
+							state.ShareConfig.Set(&reconciledShare)
 						}
-						state.clearDraftForSlot(entry.Key)
-						if state.KeyVault != nil {
-							if sig := state.KeyVault.Configured[entry.Key]; sig != nil {
-								sig.Set(true)
-							}
+						if stageMsg != "" {
+							state.setFeedback(copyFor(state.Lang.Get()).SettingsSavedOK+" — "+stageMsg, false)
+						} else {
+							state.setFeedback(copyFor(state.Lang.Get()).SettingsSavedOK, false)
 						}
-						if entry.Key == state.ActiveSecretKey() && state.KeyConfigured != nil {
-							state.KeyConfigured.Set(true)
-						}
-					}
-					if len(staged) > 0 {
-						state.credRev.Add(1)
-						state.decCredRev.Add(1)
-						state.planCredRev.Add(1)
-						state.invalidateAllProbes()
-					}
-					state.refreshAllKeyStatuses()
-					state.baseCfg = cfg.Clone()
-					if sameShareConfig(state.currentShareConfig(), preSaveShare) && !sameShareConfig(preSaveShare, cfg.Share) {
-						reconciledShare := cfg.Share
-						reconciledShare.AuthorizedDisplayIDs = slices.Clone(cfg.Share.AuthorizedDisplayIDs)
-						state.ShareConfig.Set(&reconciledShare)
-					}
-					if stageMsg != "" {
-						state.setFeedback(copyFor(state.Lang.Get()).SettingsSavedOK+" — "+stageMsg, false)
-					} else {
-						state.setFeedback(copyFor(state.Lang.Get()).SettingsSavedOK, false)
-					}
-				}).Children(func() {
-					ui.Text(func() string { return copyFor(state.Lang.Get()).SettingsSaveBtn }).Style(
-						s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(tokOnPrimary), s.NoWrap(true),
-					)
+					}).Children(func() {
+						ui.Text(func() string { return copyFor(state.Lang.Get()).SettingsSaveBtn }).Style(
+							s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(tokOnPrimary), s.NoWrap(true),
+						)
+					})
 				})
 			})
 		})
@@ -3048,9 +3071,9 @@ func renderModelsTab(ctx *ui.Context, state *SettingsState, c Copy, openURL func
 func renderAboutTab(ctx *ui.Context, state *SettingsState, c Copy, reduceFn func() bool, openURL func(string)) {
 	ui.Text(c.NavAbout).Style(stylePageTitle)
 
-	// Brand Hero Card
-	ui.Column().Style(styleCard, s.Align(s.Center), s.Padding(s.Pad(24, 24))).Children(func() {
-		ui.Image(iconBrandLogo).Style(s.Width(64), s.Height(64), s.NoShrink(true))
+	// Brand hero: 小潜 under the same water as first run, the name on the page below it.
+	renderOnboardingSea(onboardingSeaScene{depth: 1, height: 150, most: 150, mood: OrbDone, radius: ActiveRadiusSpec().Card, still: true}, nil)
+	ui.Column().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8), s.Padding(s.Pad(0, 24, 6, 24))).Children(func() {
 		ui.Text(c.AppTitle).Style(
 			s.FontSize(20),
 			s.FontWeight(s.Semibold),
@@ -3087,11 +3110,11 @@ func renderAboutTab(ctx *ui.Context, state *SettingsState, c Copy, reduceFn func
 				ui.Text(c.AboutWebsiteLabel).Style(styleBodyLabel)
 				ui.Text(OfficialWebsiteURL).Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(tokAccentInk))
 			})
-			ui.Row().Style(stylePrimaryPillBtn, s.NoShrink(true)).Label(c.AboutVisitWebsiteBtn).OnClick(func() {
+			ui.Row().Style(styleGhostPillBtn, s.NoShrink(true)).Label(c.AboutVisitWebsiteBtn).OnClick(func() {
 				openURL(OfficialWebsiteURL)
 			}).Children(func() {
-				ui.Icon(iconExternalLink).Style(s.Width(13), s.Height(13), s.TextColor(tokOnPrimary))
-				ui.Text(c.AboutVisitWebsiteBtn).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(tokOnPrimary), s.NoWrap(true))
+				ui.Icon(iconExternalLink).Style(s.Width(13), s.Height(13), s.TextColor(tokInkSecondary))
+				ui.Text(c.AboutVisitWebsiteBtn).Style(s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
 			})
 		})
 
@@ -3200,7 +3223,7 @@ func renderAboutSupportReportCard(ctx *ui.Context, state *SettingsState) {
 				})
 			})
 			exportLabel := v050Label(lang, "support_report_export")
-			ui.Row().Style(stylePrimaryPillBtn).Label(exportLabel).OnClick(func() {
+			ui.Row().Style(styleGhostPillBtn).Label(exportLabel).OnClick(func() {
 				if state.OnExportSupportReport == nil {
 					return
 				}
@@ -3218,7 +3241,7 @@ func renderAboutSupportReportCard(ctx *ui.Context, state *SettingsState) {
 					})
 				}()
 			}).Children(func() {
-				ui.Text(exportLabel).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(tokOnPrimary), s.NoWrap(true))
+				ui.Text(exportLabel).Style(s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(tokInkPrimary), s.NoWrap(true))
 			})
 		})
 		ui.Dynamic(func() {
@@ -3389,8 +3412,10 @@ func renderScreenPermsTab(ctx *ui.Context, state *SettingsState, lang Language, 
 		})
 	}
 
-	// 4-in-1 Read-Only Computer Self-Check ("Check my computer" + opt-in Vision / Copy Summary / Practice Approval)
-	renderSelfCheckCardWithActions(ctx, lang, state.SelfCheckReport, state.SelfCheckRunning, ActiveRadiusSpec(), false, state.OnRunSelfCheck, state.SelfCheckExtra)
+	// Read-only self-check, after the screen picker: diagnostics come second to choosing what AI may see.
+	renderSelfCheck := func() {
+		renderSelfCheckCardWithActions(ctx, state.Lang.Get(), state.SelfCheckReport, state.SelfCheckRunning, ActiveRadiusSpec(), false, state.OnRunSelfCheck, state.SelfCheckExtra)
+	}
 
 	// Visual Display Picker Section (v0.5.2 sculpted 16:10 monitor cards + honest authorization mode)
 	ui.Text(c.SettingsDisplaysSec).Style(styleSectionTitle)
@@ -3408,6 +3433,7 @@ func renderScreenPermsTab(ctx *ui.Context, state *SettingsState, lang Language, 
 			ui.Text(c.SettingsNoDisplays).Style(styleBodySub)
 		})
 		renderMacOSTCCResetCard()
+		renderSelfCheck()
 		return
 	}
 	if needsStaleDisplaySync(share) {
@@ -3443,6 +3469,8 @@ func renderScreenPermsTab(ctx *ui.Context, state *SettingsState, lang Language, 
 				s.Radius(14),
 				s.Background(tokSurface),
 				s.Cursor(s.CursorPointer),
+				motionState,
+				s.Pressed(s.Scale(0.985)),
 			)
 			if selected {
 				cardStyle = s.Of(cardStyle, s.BorderWidth(2), s.BorderColor(tokAccent), s.Shadow(shadowCard))
@@ -3546,6 +3574,7 @@ func renderScreenPermsTab(ctx *ui.Context, state *SettingsState, lang Language, 
 		}
 	})
 	renderMacOSTCCResetCard()
+	renderSelfCheck()
 }
 
 func renderVoiceTab(state *SettingsState, c Copy) {
@@ -3703,9 +3732,6 @@ func renderVoiceTab(state *SettingsState, c Copy) {
 		// Hands-Free (v0.5.1 unified MicArbiter + SleepWake + EchoGate)
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(10)).Children(func() {
 			ui.Text(c.SettingsHandsFree).Style(styleBodyLabel)
-			ui.Box().Style(s.Padding(s.Pad(2, 8)), s.Radius(999), s.Background(tokAccentSoft), s.BorderWidth(1), s.BorderColor(tokBorder)).Children(func() {
-				ui.Text(c.SettingsHandsFreeBadge).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(tokAccentInk))
-			})
 			ui.Spacer()
 			ui.Switch(state.HandsFree, "").Label(c.SettingsHandsFree)
 		})
@@ -3780,7 +3806,7 @@ func renderExecutionSafetyCard(state *SettingsState) {
 					{ID: "approval", Mode: config.ExecutionModeApproval, Title: v76.ExecModeApproval, Desc: v76.ExecModeApprovalDesc, Selected: curMode == config.ExecutionModeApproval && !curFullAuto},
 					{ID: "readonly", Mode: config.ExecutionModeReadOnly, Title: v76.ExecModeReadOnly, Desc: v76.ExecModeReadOnlyDesc, Selected: curMode == config.ExecutionModeReadOnly},
 				}
-				ui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Stretch)).Children(func() {
 					for _, opt := range modeOptions {
 						o := opt
 						optStyle := s.Of(
@@ -3796,7 +3822,7 @@ func renderExecutionSafetyCard(state *SettingsState) {
 						)
 						titleCol := tokInkPrimary
 						titleWt := s.Medium
-						descCol := tokInkMuted
+						descCol := tokInkSecondary
 						if o.Selected {
 							if o.FullAuto {
 								spec := execModeBadgeVisual(curLang, true, string(config.ApprovalPolicyFullAuto))
@@ -3849,7 +3875,7 @@ func renderExecutionSafetyCard(state *SettingsState) {
 							}
 						}).Children(func() {
 							ui.Text(o.Title).Style(s.FontSize(13), s.FontWeight(titleWt), s.TextColor(titleCol))
-							ui.Text(o.Desc).Style(s.FontSize(11.5), s.TextColor(descCol), s.MaxLines(2))
+							ui.Text(o.Desc).Style(s.FontSize(12), s.TextColor(descCol), s.MaxLines(4))
 						})
 					}
 				})
@@ -4180,7 +4206,7 @@ func renderPracticeReplayTab(state *SettingsState, lang Language, c Copy) {
 				renderGlacierDivider()
 			}
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(12)).Children(func() {
-				renderSandboxThumb(spec.ID)
+				renderSheetThumb(spec, lang)
 				ui.Column().Style(s.Gap(6), s.Grow(1), s.Align(s.Start)).Children(func() {
 					ui.Text(title).Style(styleBodyLabel)
 					renderStatusPill(func() string {

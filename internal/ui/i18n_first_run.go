@@ -4,15 +4,25 @@ package ui
 // help-mode choice, the mode-specific safety notice, missing-permission summaries, and the
 // "no AI connected" card. Registered directly into i18n_audit_gate_test.go.
 var firstRunI18nDict = map[string]locale8{
+	"welcome_heading": {
+		zh: "说一句，看它做完",
+		tw: "說一句，看它做完",
+		en: "Say it once. Watch it get done.",
+		ja: "ひと言で、あとは見ているだけ",
+		de: "Einmal sagen, dann zusehen",
+		ko: "한마디면 끝까지 해냅니다",
+		es: "Dilo una vez y míralo hecho",
+		fr: "Dites-le, regardez-le faire",
+	},
 	"welcome_body": {
-		zh: "只观察你授权的画面，帮你弄清楚屏幕上的下一步。",
-		tw: "只觀察你授權的畫面，幫你弄清楚螢幕上的下一步。",
-		en: "Observes only the display you authorize and helps with the next step on screen.",
-		ja: "許可した画面だけを見て、次の一歩をお手伝いします。",
-		de: "Sieht nur den freigegebenen Bildschirm und hilft beim nächsten Schritt.",
-		ko: "허용한 화면만 보고 다음 단계를 도와줍니다.",
-		es: "Observa solo la pantalla autorizada y te ayuda con el siguiente paso.",
-		fr: "Observe uniquement l'écran autorisé et vous aide pour l'étape suivante.",
+		zh: "它只看你授权的屏幕。怎么帮，由你选。",
+		tw: "它只看你授權的畫面。怎麼幫，由你選。",
+		en: "It sees only the display you authorize. You choose how it helps.",
+		ja: "見るのは許可した画面だけ。手伝い方は選べます。",
+		de: "Es sieht nur den freigegebenen Bildschirm. Wie es hilft, wählst du.",
+		ko: "허용한 화면만 봅니다. 돕는 방식은 직접 고릅니다.",
+		es: "Solo ve la pantalla que autorizas. Tú eliges cómo te ayuda.",
+		fr: "Il ne voit que l'écran autorisé. Vous choisissez comment il aide.",
 	},
 	"help_heading": {
 		zh: "你希望它怎么帮你？",

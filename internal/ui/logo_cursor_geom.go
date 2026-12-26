@@ -6,8 +6,8 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// Brand and M1.5 action-feedback palette constants matching packaging/assets/logo.svg
-// and scripts/gen_icons.go.
+// Overlay action-feedback palette. The Logo* ring and cursor colours are those of the icon that
+// cmd/dive-approval keeps (renderSquareIcon in scripts/gen_icons.go), not of the app mark.
 const (
 	LogoRingStartHex       = "#58C1F8"
 	LogoRingMidHex         = "#3C83F6"

@@ -139,64 +139,65 @@ func NormalizeThemeMode(raw string) ThemeMode {
 	}
 }
 
-// GlacierLightTheme returns the Nordic Sculpted Ceramic light theme: matte Danish limestone ground,
-// pearl-white ceramic surfaces, crisp slate ink, and gallery Klein Cobalt interactive accent.
+// GlacierLightTheme returns the light Dive theme (shallow water): pale sea-glass ground and surfaces,
+// deep-sea ink, and a deep teal interactive accent.
 func GlacierLightTheme() *ui.Theme {
 	t := ui.LightTheme()
 	t.Dark = false
-	t.Background = s.Hex("#ECEAE4")
-	t.Surface = s.Hex("#F8F7F4")
-	t.SurfaceHover = s.Hex("#E7E4DC")
-	t.SurfacePressed = s.Hex("#DDD9CF")
-	t.Border = s.Hex("#D3CFC6")
-	t.BorderStrong = s.Hex("#B5B0A5")
-	t.Text = s.Hex("#141821")
-	t.TextMuted = s.Hex("#565E6E")
-	t.Accent = s.Hex("#1B5CFF")
-	t.AccentHover = s.Hex("#144BE0")
-	t.AccentPressed = s.Hex("#103EC0")
+	t.Background = s.Hex("#E6F5F7")
+	t.Surface = s.Hex("#F4FCFD")
+	t.SurfaceHover = s.Hex("#D9F0F3")
+	t.SurfacePressed = s.Hex("#C5E6EB")
+	t.Border = s.Hex("#BDDFE4")
+	t.BorderStrong = s.Hex("#7FB3BD")
+	t.Text = s.Hex("#063A50")
+	t.TextMuted = s.Hex("#2F5D6B")
+	t.Accent = s.Hex("#075A70")
+	t.AccentHover = s.Hex("#064B5E")
+	t.AccentPressed = s.Hex("#053D4D")
 	t.AccentText = s.Hex("#FFFFFF")
-	t.InactiveAccent = s.Hex("#8B919E")
+	t.InactiveAccent = s.Hex("#7D9AA3")
 	t.Danger = s.Hex("#B42318")
-	t.Warning = s.Hex("#8A4B00")
-	t.Success = s.Hex("#0F6B3E")
-	t.Selection = s.RGBA(27, 92, 255, 0.22)
-	t.Focus = s.Hex("#1B5CFF")
+	t.Warning = s.Hex("#7A4300")
+	t.Success = s.Hex("#0B5F41")
+	t.Selection = s.RGBA(7, 90, 112, 0.22)
+	t.Focus = s.Hex("#087389")
 	t.FocusRingWidth = 2
 	t.FocusRingOffset = 2
-	t.Scrollbar = s.RGBA(20, 24, 33, 0.26)
+	t.Scrollbar = s.RGBA(6, 58, 80, 0.28)
 	t.ScrollbarWidth = 6
 	t.Radius = 12
 	t.FontSize = 14
 	return t
 }
 
-// GlacierDarkTheme returns the Obsidian Sculpted Ceramic dark theme: matte obsidian ground,
-// sculpted dark slate ceramic surfaces, cool porcelain ink, and luminous Klein Cobalt accent.
+// GlacierDarkTheme returns the dark Dive theme (deep water): deep-sea ground, surfaces one step
+// lighter, white ink, and a pale aqua interactive accent that carries dark ink.
 func GlacierDarkTheme() *ui.Theme {
 	t := ui.DarkTheme()
 	t.Dark = true
-	t.Background = s.Hex("#12151C")
-	t.Surface = s.Hex("#1B202B")
-	t.SurfaceHover = s.Hex("#232A38")
-	t.SurfacePressed = s.Hex("#2B3345")
-	t.Border = s.Hex("#2E3646")
-	t.BorderStrong = s.Hex("#434E63")
-	t.Text = s.Hex("#F2F4F8")
-	t.TextMuted = s.Hex("#9AA4B6")
-	t.Accent = s.Hex("#2563EB")
-	t.AccentHover = s.Hex("#1D4ED8")
-	t.AccentPressed = s.Hex("#1E40AF")
-	t.AccentText = s.Hex("#FFFFFF")
-	t.InactiveAccent = s.Hex("#6C7689")
-	t.Danger = s.Hex("#FF8A80")
-	t.Warning = s.Hex("#FFC14D")
-	t.Success = s.Hex("#5BD69A")
-	t.Selection = s.RGBA(59, 130, 246, 0.28)
-	t.Focus = s.Hex("#5C96FF")
+	t.Background = s.Hex("#063A50")
+	t.Surface = s.Hex("#0B4A61")
+	t.SurfaceHover = s.Hex("#17566C")
+	t.SurfacePressed = s.Hex("#1F6279")
+	t.Border = s.Hex("#24637A")
+	t.BorderStrong = s.Hex("#4A9AAA")
+	t.Text = s.Hex("#FFFFFF")
+	t.TextMuted = s.Hex("#B9DAE1")
+	// Mid-tone, unlike tokAccent: MyGo switches slide a white knob over this fill.
+	t.Accent = s.Hex("#22A5B7")
+	t.AccentHover = s.Hex("#35B6C7")
+	t.AccentPressed = s.Hex("#1E9BAC")
+	t.AccentText = s.Hex("#03202F")
+	t.InactiveAccent = s.Hex("#5F8C9A")
+	t.Danger = s.Hex("#FFC9C3")
+	t.Warning = s.Hex("#FFD08A")
+	t.Success = s.Hex("#8FF0C4")
+	t.Selection = s.RGBA(164, 235, 239, 0.30)
+	t.Focus = s.Hex("#A4EBEF")
 	t.FocusRingWidth = 2
 	t.FocusRingOffset = 1
-	t.Scrollbar = s.RGBA(242, 244, 248, 0.24)
+	t.Scrollbar = s.RGBA(195, 226, 232, 0.28)
 	t.ScrollbarWidth = 6
 	t.Radius = 12
 	t.FontSize = 14
@@ -225,62 +226,53 @@ func applyGlacierTheme(ctx *ui.Context, mode ThemeMode, transparent bool) {
 	}
 }
 
-// Nordic Sculpted Ceramic semantic tokens: matte stone/obsidian ceramic shells with subtle brushed-silver
-// rim light and gallery Klein Cobalt (#1B5CFF / #2563EB) reserved for interactive focus & live execution.
+// Dive semantic tokens: shallow water in the light theme, deep water in the dark one. tokAccent marks
+// selection, focus and the microphone; tokCTA is the one primary action of a view. Both carry
+// tokOnPrimary: white on the deep light-theme fills, deep-sea ink on the pale dark-theme fills.
 var (
-	tokCanvas         = s.LightDark(s.Hex("#ECEAE4"), s.Hex("#12151C"))
-	tokSidebar        = s.LightDark(s.Hex("#E6E3DC"), s.Hex("#0E1117"))
-	tokSurface        = s.LightDark(s.Hex("#F8F7F4"), s.Hex("#1B202B"))
-	tokSurfaceSubtle  = s.LightDark(s.Hex("#EFECE6"), s.Hex("#222836"))
-	tokSurfaceHover   = s.LightDark(s.Hex("#E7E4DC"), s.Hex("#283040"))
-	tokBorder         = s.LightDark(s.Hex("#D3CFC6"), s.Hex("#2E3646"))
-	tokBorderDivider  = s.LightDark(s.Hex("#DFDCD4"), s.Hex("#252C3A"))
-	tokInkPrimary     = s.LightDark(s.Hex("#141821"), s.Hex("#F2F4F8"))
-	tokInkSecondary   = s.LightDark(s.Hex("#3F4654"), s.Hex("#C4CBD8"))
-	tokInkMuted       = s.LightDark(s.Hex("#565E6E"), s.Hex("#9AA4B6"))
-	tokAccent         = s.LightDark(s.Hex("#1B5CFF"), s.Hex("#2563EB"))
-	tokAccentStrong   = s.LightDark(s.Hex("#144BE0"), s.Hex("#1D4ED8"))
-	tokAccentSoft     = s.LightDark(s.Hex("#E4ECFF"), s.RGBA(59, 130, 246, 0.20))
-	tokAccentInk      = s.LightDark(s.Hex("#1243C4"), s.Hex("#93BBFF"))
-	tokOnPrimary      = s.Hex("#FFFFFF")
-	tokSignal         = s.LightDark(s.Hex("#1B5CFF"), s.Hex("#2563EB"))
-	tokSignalInk      = s.Hex("#FFFFFF")
-	tokCeramicRim     = s.LightDark(s.RGBA(255, 255, 255, 0.92), s.RGBA(255, 255, 255, 0.09))
-	tokStatusOKBg     = s.LightDark(s.Hex("#E6F4EC"), s.RGBA(91, 214, 154, 0.16))
-	tokStatusOKFg     = s.LightDark(s.Hex("#0F6B3E"), s.Hex("#5BD69A"))
-	tokStatusWarnBg   = s.LightDark(s.Hex("#FFF3DF"), s.RGBA(255, 193, 77, 0.16))
-	tokStatusWarnFg   = s.LightDark(s.Hex("#8A4B00"), s.Hex("#FFC14D"))
-	tokStatusDangerBg = s.LightDark(s.Hex("#FDECEA"), s.RGBA(255, 138, 128, 0.16))
-	tokStatusDangerFg = s.LightDark(s.Hex("#B42318"), s.Hex("#FF8A80"))
-	tokGlassSurface   = s.LightDark(s.RGBA(248, 247, 244, 0.97), s.RGBA(27, 32, 43, 0.96))
-	tokGlassTint      = s.LightDark(s.RGBA(248, 247, 244, 0.93), s.RGBA(27, 32, 43, 0.93))
-	tokGlassRim       = s.LightDark(s.RGBA(255, 255, 255, 0.94), s.RGBA(255, 255, 255, 0.08))
-	tokGlassOuterRim  = s.LightDark(s.RGBA(20, 24, 33, 0.11), s.RGBA(255, 255, 255, 0.10))
+	tokCanvas         = s.LightDark(s.Hex("#E6F5F7"), s.Hex("#063A50"))
+	tokSidebar        = s.LightDark(s.Hex("#D9F0F3"), s.Hex("#052F42"))
+	tokSurface        = s.LightDark(s.Hex("#F4FCFD"), s.Hex("#0B4A61"))
+	tokSurfaceSubtle  = s.LightDark(s.Hex("#DFF2F5"), s.Hex("#17566C"))
+	tokSurfaceHover   = s.LightDark(s.Hex("#CDEAEE"), s.Hex("#1F6279"))
+	tokBorder         = s.LightDark(s.Hex("#BDDFE4"), s.Hex("#24637A"))
+	tokBorderDivider  = s.LightDark(s.Hex("#D3EBEF"), s.Hex("#1C5469"))
+	tokInkPrimary     = s.LightDark(s.Hex("#063A50"), s.Hex("#FFFFFF"))
+	tokInkSecondary   = s.LightDark(s.Hex("#1F4E5E"), s.Hex("#D3EFF2"))
+	tokInkMuted       = s.LightDark(s.Hex("#2F5D6B"), s.Hex("#B9DAE1"))
+	tokAccent         = s.LightDark(s.Hex("#075A70"), s.Hex("#A4EBEF"))
+	tokAccentStrong   = s.LightDark(s.Hex("#064B5E"), s.Hex("#C3F3F5"))
+	tokAccentSoft     = s.LightDark(s.Hex("#D3EFF2"), s.RGBA(164, 235, 239, 0.16))
+	tokAccentInk      = s.LightDark(s.Hex("#075A70"), s.Hex("#A4EBEF"))
+	tokOnPrimary      = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#063A50"))
+	tokCTA            = s.LightDark(s.Hex("#063A50"), s.Hex("#FFFFFF"))
+	tokCTAStrong      = s.LightDark(s.Hex("#0A4C67"), s.Hex("#D3EFF2"))
+	tokSignal         = s.LightDark(s.Hex("#075A70"), s.Hex("#A4EBEF"))
+	tokSignalInk      = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#063A50"))
+	tokCeramicRim     = s.LightDark(s.RGBA(255, 255, 255, 0.80), s.RGBA(255, 255, 255, 0.06))
+	tokStatusOKBg     = s.LightDark(s.Hex("#D8F3E8"), s.RGBA(143, 240, 196, 0.16))
+	tokStatusOKFg     = s.LightDark(s.Hex("#0B5F41"), s.Hex("#8FF0C4"))
+	tokStatusWarnBg   = s.LightDark(s.Hex("#FFF0D6"), s.RGBA(255, 208, 138, 0.16))
+	tokStatusWarnFg   = s.LightDark(s.Hex("#7A4300"), s.Hex("#FFD08A"))
+	tokStatusDangerBg = s.LightDark(s.Hex("#FDECEA"), s.RGBA(255, 184, 176, 0.16))
+	tokStatusDangerFg = s.LightDark(s.Hex("#B42318"), s.Hex("#FFC9C3"))
+	tokGlassSurface   = s.LightDark(s.RGBA(244, 252, 253, 0.97), s.RGBA(6, 58, 80, 0.96))
+	tokGlassTint      = s.LightDark(s.RGBA(244, 252, 253, 0.93), s.RGBA(6, 58, 80, 0.93))
+	tokGlassRim       = s.LightDark(s.RGBA(255, 255, 255, 0.80), s.RGBA(255, 255, 255, 0.06))
+	tokGlassOuterRim  = s.LightDark(s.RGBA(6, 58, 80, 0.14), s.RGBA(164, 235, 239, 0.16))
 )
 
 // Package-level gradients (created once per MyGo ui.Gradient identity recommendation).
 var (
-	gradPrimaryPill = &ui.LinearGradient{
-		From:  s.Hex("#1B5CFF"),
-		To:    s.Hex("#144BE0"),
-		Angle: 180,
-		Oklab: true,
-	}
-	gradPrimaryPillHover = &ui.LinearGradient{
-		From:  s.Hex("#1B5CFF"),
-		To:    s.Hex("#144BE0"),
-		Angle: 180,
-		Oklab: true,
-	}
 	gradMonitorSelected = &ui.LinearGradient{
-		From:  s.Hex("#E6EEFF"),
-		To:    s.Hex("#CCDDFC"),
+		From:  s.LightDark(s.Hex("#E0F4F6"), s.Hex("#1B7387")),
+		To:    s.LightDark(s.Hex("#B5E1E7"), s.Hex("#115C70")),
 		Angle: 155,
 		Oklab: true,
 	}
 	gradMonitorNeutral = &ui.LinearGradient{
-		From:  s.Hex("#F1EFEA"),
-		To:    s.Hex("#E3E0D8"),
+		From:  s.LightDark(s.Hex("#E3F1F3"), s.Hex("#0F5268")),
+		To:    s.LightDark(s.Hex("#CFE3E7"), s.Hex("#0B4357")),
 		Angle: 155,
 		Oklab: true,
 	}
@@ -306,12 +298,12 @@ var (
 	)
 )
 
-// Shared shadow elevation tokens: sculpted ceramic cards carry a subtle top-edge cold-silver bevel
-// light and soft tactile elevation; floating surfaces stay tight to keep transparent corners zero-alpha.
+// Shared shadow elevation tokens: cards carry a faint top-edge light and a soft
+// sea-tinted shadow; floating surfaces stay tight to keep transparent corners zero-alpha.
 var (
 	shadowCard = s.BoxShadow{
 		X: 0, Y: 2, Blur: 6, Spread: -1,
-		Color: s.LightDark(s.RGBA(20, 24, 33, 0.07), s.RGBA(0, 0, 0, 0.30)),
+		Color: s.LightDark(s.RGBA(20, 70, 88, 0.07), s.RGBA(3, 32, 48, 0.30)),
 	}
 	shadowCeramicRim = s.BoxShadow{
 		X: 0, Y: 1, Blur: 0, Spread: 0,
@@ -320,11 +312,7 @@ var (
 	}
 	shadowFloating = s.BoxShadow{
 		X: 0, Y: 10, Blur: 22, Spread: -6,
-		Color: s.LightDark(s.RGBA(20, 24, 33, 0.16), s.RGBA(0, 0, 0, 0.36)),
-	}
-	shadowCobaltGlow = s.BoxShadow{
-		X: 0, Y: 0, Blur: 14, Spread: 1,
-		Color: s.LightDark(s.RGBA(27, 92, 255, 0.26), s.RGBA(79, 139, 255, 0.34)),
+		Color: s.LightDark(s.RGBA(20, 70, 88, 0.16), s.RGBA(3, 32, 48, 0.36)),
 	}
 	shadowGlassRim = s.BoxShadow{
 		X: 0, Y: 1, Blur: 0, Spread: 0,
@@ -333,11 +321,11 @@ var (
 	}
 	shadowPrimaryBtn = s.BoxShadow{
 		X: 0, Y: 2, Blur: 8, Spread: -1,
-		Color: s.LightDark(s.RGBA(27, 92, 255, 0.28), s.RGBA(0, 0, 0, 0.45)),
+		Color: s.LightDark(s.RGBA(6, 58, 80, 0.28), s.RGBA(3, 32, 48, 0.45)),
 	}
 	shadowSelected = s.BoxShadow{
 		X: 0, Y: 6, Blur: 18, Spread: -6,
-		Color: s.LightDark(s.RGBA(27, 92, 255, 0.18), s.RGBA(0, 0, 0, 0.48)),
+		Color: s.LightDark(s.RGBA(6, 58, 80, 0.18), s.RGBA(3, 32, 48, 0.48)),
 	}
 )
 
@@ -391,14 +379,14 @@ var (
 		s.Align(s.Center),
 		s.Justify(s.Center),
 		s.Radius(999),
-		s.Background(tokAccent),
+		s.Background(tokCTA),
 		s.TextColor(tokOnPrimary),
 		s.FontSize(14),
 		s.FontWeight(s.Semibold),
 		s.Shadow(shadowPrimaryBtn),
 		s.Cursor(s.CursorPointer),
 		motionState,
-		s.Hover(s.Background(tokAccentStrong)),
+		s.Hover(s.Background(tokCTAStrong)),
 		s.Pressed(s.Scale(0.97)),
 	)
 	styleGhostPillBtn = s.Of(
@@ -415,7 +403,7 @@ var (
 		s.FontWeight(s.Medium),
 		s.Cursor(s.CursorPointer),
 		motionState,
-		s.Hover(s.Background(tokSurfaceHover), s.BorderColor(s.LightDark(s.Hex("#B9B6AD"), s.Hex("#4A4F57")))),
+		s.Hover(s.Background(tokSurfaceHover), s.BorderColor(s.LightDark(s.Hex("#8FC3CC"), s.Hex("#4A9AAA")))),
 		s.Pressed(s.Scale(0.97)),
 	)
 	styleDangerPillBtn = s.Of(
@@ -452,9 +440,9 @@ var (
 		s.Radius(999),
 		s.Align(s.Center),
 		s.Justify(s.Center),
-		s.Background(s.LightDark(s.RGBA(255, 255, 255, 0.80), s.RGBA(30, 33, 37, 0.80))),
+		s.Background(s.LightDark(s.RGBA(255, 255, 255, 0.80), s.RGBA(11, 74, 97, 0.80))),
 		s.BorderWidth(1),
-		s.BorderColor(s.LightDark(s.RGBA(20, 20, 20, 0.10), s.RGBA(255, 255, 255, 0.10))),
+		s.BorderColor(s.LightDark(s.RGBA(6, 58, 80, 0.12), s.RGBA(255, 255, 255, 0.10))),
 		s.TextColor(tokInkSecondary),
 		s.Cursor(s.CursorPointer),
 		motionState,
@@ -496,11 +484,6 @@ func glacierIslandMaterial(prominent bool) glass.Glass {
 	}
 }
 
-// skylightIslandMaterial returns the calm Wayfinding surface glass used by the compact floating island.
-func skylightIslandMaterial() glass.Glass {
-	return glass.Glass{Style: glass.Regular, Tint: tokGlassSurface, Interactive: true}
-}
-
 // pictogramTone selects the monochrome Wayfinding pictogram square style.
 type pictogramTone uint8
 
@@ -515,8 +498,8 @@ func renderPictogramTile(svg *ui.SVG, size float32, tone pictogramTone) {
 	if svg == nil {
 		return
 	}
-	bg := s.LightDark(s.Hex("#141414"), s.Hex("#2B2F35"))
-	fg := s.LightDark(s.Hex("#FFFFFF"), s.Hex("#F2F2EE"))
+	bg := s.LightDark(s.Hex("#063A50"), s.Hex("#1F6279"))
+	fg := s.Hex("#FFFFFF")
 	rad := float32(8)
 	if size <= 24 {
 		rad = 6
@@ -641,7 +624,7 @@ func renderGlacierDivider() {
 	ui.Box().Style(styleHairline)
 }
 
-// renderCheckCircle draws a solid cobalt 20px circle with crisp white check mark on selected cards.
+// renderCheckCircle draws a solid accent circle with a check mark on selected cards.
 func renderCheckCircle(visible bool) {
 	if !visible {
 		return

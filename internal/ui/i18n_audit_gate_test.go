@@ -850,10 +850,10 @@ func TestI18nGate_RenderedTreesAndSinglePageTitle(t *testing.T) {
 		}
 	}
 
-	// 5b. LiveBar (260x44 expanded & 44x44 collapsed mini orb) in all 8 languages.
+	// 5b. LiveBar (the compact island expanded & 44x44 collapsed mini orb) in all 8 languages.
 	for _, lang := range all8GateLangs {
 		for _, mini := range []bool{false, true} {
-			w, h := float32(260), float32(44)
+			w, h := float32(liveBarCompactWidth), float32(liveBarCompactHeight)
 			name := "livebar_expanded_" + string(lang)
 			if mini {
 				w, h = 44, 44

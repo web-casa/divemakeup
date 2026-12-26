@@ -217,17 +217,17 @@ func ActionLabels(kind IssueActionKind) (zh, en string) {
 	case ActionRestartAfterTCC:
 		return "重启以生效", "Restart to Apply"
 	case ActionContinueTextOnly:
-		return "仅用文字继续", "Continue Text-Only"
+		return "先打字", "Type Instead"
 	case ActionOpenSettings:
 		return "打开设置", "Open Settings"
 	case ActionRetrySession:
-		return "重试连接", "Retry Session"
+		return "再试一次", "Try Again"
 	case ActionSwitchProvider:
-		return "切换模型提供方", "Switch Provider"
+		return "换一个 AI", "Use Another AI"
 	case ActionTryOfflineSandbox:
-		return "体验离线沙盒", "Try Offline Sandbox"
+		return "先离线练习", "Practice Offline"
 	case ActionResumeWhenSafe:
-		return "安全后继续", "Resume When Safe"
+		return "继续", "Resume"
 	case ActionEndSession:
 		return "结束会话", "End Session"
 	case ActionDismiss:
@@ -271,10 +271,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityError,
-			TitleZH:    "需要屏幕录制权限",
-			TitleEN:    "Screen Recording Permission Required",
-			SummaryZH:  "M1 只读教学模式仅申请屏幕录制权限以观察画面，不会申请辅助功能或键鼠控制权限。您也可以先使用离线沙盒。",
-			SummaryEN:  "Read-only Tutor mode requests Screen Recording only (never Accessibility or input control). You can also practice in the offline sandbox first.",
+			TitleZH:    "小潜看不到屏幕",
+			TitleEN:    "Dive Makeup can't see your screen",
+			SummaryZH:  "在系统设置里打开「屏幕录制」权限，再点重新检查。也可以先离线练习。",
+			SummaryEN:  "Turn on Screen Recording in System Settings, then recheck. You can also practice offline first.",
 			Actions:    []IssueAction{makeAction(ActionOpenScreenSettings, true), makeAction(ActionRecheckPermissions, false), makeAction(ActionTryOfflineSandbox, false), makeAction(ActionDismiss, false)},
 			OccurredAt: now,
 		}
@@ -282,10 +282,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityWarning,
-			TitleZH:    "授权后需要重启 Dive Makeup",
-			TitleEN:    "Restart Dive Makeup to Apply Permission",
-			SummaryZH:  "macOS 屏幕录制权限通常在重新启动应用后才生效。点击下方重启后将自动回到当前引导步骤。",
-			SummaryEN:  "macOS Screen Recording access usually takes effect after relaunching the app. Dive Makeup will resume this step automatically after restart.",
+			TitleZH:    "重启一下才能生效",
+			TitleEN:    "Restart to finish granting access",
+			SummaryZH:  "macOS 开启屏幕录制后要重启应用。重启后会回到刚才这一步。",
+			SummaryEN:  "macOS applies Screen Recording after a relaunch. Dive Makeup resumes this step afterwards.",
 			Actions:    []IssueAction{makeAction(ActionRestartAfterTCC, true), makeAction(ActionRecheckPermissions, false), makeAction(ActionDismiss, false)},
 			OccurredAt: now,
 		}
@@ -293,10 +293,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityWarning,
-			TitleZH:    "麦克风未授权（可继续文字输入）",
-			TitleEN:    "Microphone Unavailable (Text Input Ready)",
-			SummaryZH:  "麦克风是可选权限。您可以前往系统设置开启语音提问，或直接以文字模式继续使用。",
-			SummaryEN:  "Microphone access is optional. You can grant it in System Settings for voice input, or continue seamlessly in text-only mode.",
+			TitleZH:    "听不到你说话",
+			TitleEN:    "Can't hear you",
+			SummaryZH:  "麦克风没有授权或设备不可用。打字照常能用；要用语音，请到系统设置里打开。",
+			SummaryEN:  "The microphone is off or unavailable. Typing still works; to use voice, turn it on in System Settings.",
 			Actions:    []IssueAction{makeAction(ActionContinueTextOnly, true), makeAction(ActionOpenMicSettings, false), makeAction(ActionRecheckPermissions, false)},
 			OccurredAt: now,
 		}
@@ -304,10 +304,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityWarning,
-			TitleZH:    "尚未配置当前提供方的 API Key",
-			TitleEN:    "API Key Not Configured",
-			SummaryZH:  "请在设置中将您的 API Key 安全写入系统凭据库（永不写入 config.json），或先使用离线沙盒体验。",
-			SummaryEN:  "Save your API key in Settings (stored securely in your OS credential store, never in config.json), or try the offline sandbox.",
+			TitleZH:    "还没有连接 AI",
+			TitleEN:    "No AI connected yet",
+			SummaryZH:  "到设置里填一个 API 密钥（只存在本机系统钥匙串里），或先离线练习。",
+			SummaryEN:  "Add an API key in Settings (kept only in your OS keychain), or practice offline first.",
 			Actions:    []IssueAction{makeAction(ActionOpenSettings, true), makeAction(ActionTryOfflineSandbox, false), makeAction(ActionDismiss, false)},
 			OccurredAt: now,
 		}
@@ -315,10 +315,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityError,
-			TitleZH:    "云端鉴权失败（API Key 或权限无效）",
-			TitleEN:    "Provider Authentication Failed",
-			SummaryZH:  "上游服务拒绝了当前凭据或访问权限。出于安全保护未显示原始响应，请在设置中重新保存密钥或切换提供方。",
-			SummaryEN:  "The upstream provider rejected the current credentials or permissions. Raw upstream payloads are redacted; re-save your key in Settings or switch providers.",
+			TitleZH:    "AI 不接受这个密钥",
+			TitleEN:    "The AI rejected this key",
+			SummaryZH:  "密钥可能填错、过期或没有权限。到设置里重新粘贴一次，或换一个 AI。",
+			SummaryEN:  "It may be mistyped, expired or lack access. Paste it again in Settings, or use another AI.",
 			Actions:    []IssueAction{makeAction(ActionOpenSettings, true), makeAction(ActionSwitchProvider, false), makeAction(ActionDismiss, false)},
 			OccurredAt: now,
 		}
@@ -326,10 +326,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityWarning,
-			TitleZH:    "Qwen3.8 Workspace ID 格式无效",
-			TitleEN:    "Invalid Qwen3.8 Workspace ID",
-			SummaryZH:  "如使用专属空间，请填写单段 DNS 标签 Workspace ID（仅限 cn / intl 区域）；标准 API Key 可留空使用官方公共节点。",
-			SummaryEN:  "Enter a valid single-label DNS Workspace ID for dedicated MaaS endpoints (cn/intl), or leave empty for the standard DashScope endpoint.",
+			TitleZH:    "Workspace ID 格式不对",
+			TitleEN:    "Check the Workspace ID",
+			SummaryZH:  "填专属空间的 ID（只含字母、数字和连字符），或者留空使用默认地址。",
+			SummaryEN:  "Use your dedicated workspace ID (letters, digits, hyphens), or leave it empty for the default.",
 			Actions:    []IssueAction{makeAction(ActionOpenSettings, true), makeAction(ActionDismiss, false)},
 			OccurredAt: now,
 		}
@@ -337,10 +337,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityError,
-			TitleZH:    "系统凭据库不可用或已锁定",
-			TitleEN:    "OS Credential Store Unavailable or Locked",
-			SummaryZH:  "无法访问系统钥匙串/凭据管理器。Dive Makeup 绝不回退到明文文件保存密钥，请解锁系统凭据库或使用离线模式。",
-			SummaryEN:  "Unable to access the OS keychain or credential manager. Dive Makeup never falls back to plaintext files; unlock the credential store or use offline mode.",
+			TitleZH:    "打不开系统钥匙串",
+			TitleEN:    "Can't open the OS keychain",
+			SummaryZH:  "暂时没法读写密钥，也不会改存成明文文件。解锁钥匙串后再试，或先离线练习。",
+			SummaryEN:  "Keys are never written to plain files. Unlock the keychain and retry, or practice offline.",
 			Actions:    []IssueAction{makeAction(ActionTryOfflineSandbox, true), makeAction(ActionOpenSettings, false), makeAction(ActionDismiss, false)},
 			OccurredAt: now,
 		}
@@ -348,10 +348,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityWarning,
-			TitleZH:    "未选择可共享的显示器",
-			TitleEN:    "No Authorized Display Selected",
-			SummaryZH:  "当前没有有效授权的显示器（或原锁定屏幕已断开），屏幕共享已安全停止。请在设置中重新勾选需要共享的屏幕。",
-			SummaryEN:  "No authorized display is currently available (or the pinned display was disconnected). Screen sharing stopped fail-closed; re-select a display in Settings.",
+			TitleZH:    "还没选要看哪块屏幕",
+			TitleEN:    "No screen selected to share",
+			SummaryZH:  "没有可用的授权屏幕（可能刚拔掉了显示器），已停止共享。到设置里重新勾选。",
+			SummaryEN:  "No authorized display is available (was one unplugged?). Sharing stopped; pick one in Settings.",
 			Actions:    []IssueAction{makeAction(ActionOpenSettings, true), makeAction(ActionTryOfflineSandbox, false), makeAction(ActionDismiss, false)},
 			OccurredAt: now,
 		}
@@ -359,10 +359,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityWarning,
-			TitleZH:    "检测到敏感窗口或安全输入，已自动暂停",
-			TitleEN:    "Paused for Sensitive Window or Secure Input",
-			SummaryZH:  "检测到密码管理器、系统认证/锁屏、安全输入或受保护终端，画面与麦克风采集已立即暂停。切回普通窗口后可手动继续。",
-			SummaryEN:  "A password manager, OS auth/lock screen, secure input field, or protected terminal was detected. Screen and microphone capture paused immediately.",
+			TitleZH:    "遇到敏感画面，已暂停",
+			TitleEN:    "Paused for a sensitive screen",
+			SummaryZH:  "可能有密码、登录或付款信息，截屏和录音都停了。回到普通窗口后点继续。",
+			SummaryEN:  "It may show passwords, sign-in or payment, so capture and mic stopped. Switch windows, then resume.",
 			Actions:    []IssueAction{makeAction(ActionResumeWhenSafe, true), makeAction(ActionEndSession, false), makeAction(ActionDismiss, false)},
 			OccurredAt: now,
 		}
@@ -370,10 +370,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityCritical,
-			TitleZH:    "自身窗口排除失效，已阻断画面上传",
-			TitleEN:    "Own-Window Exclusion Failed — Upload Blocked",
-			SummaryZH:  "检测到 Dive Makeup 自身悬浮窗未能被捕获排除或存在自污染泄漏，已 fail-closed 阻断全部外发画面。请结束并重建会话。",
-			SummaryEN:  "Dive Makeup detected own-window capture exclusion failure or self-pollution leakage and blocked all outbound frames fail-closed. Restart the session to re-verify.",
+			TitleZH:    "为了安全，已停止发送画面",
+			TitleEN:    "Screen upload stopped for safety",
+			SummaryZH:  "Dive Makeup 自己的窗口可能被截进了画面。请结束这次对话，再重新开始。",
+			SummaryEN:  "Dive Makeup's own windows may have been captured. End this session and start a new one.",
 			Actions:    []IssueAction{makeAction(ActionEndSession, true), makeAction(ActionRetrySession, false), makeAction(ActionDismiss, false)},
 			OccurredAt: now,
 		}
@@ -381,10 +381,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityWarning,
-			TitleZH:    "已启用自有窗口遮罩兜底（降级模式）",
-			TitleEN:    "Fallback Own-Window Masking Active (Degraded)",
-			SummaryZH:  "部分自有窗口（或缺乏系统级排除能力的 Linux Wayland/X11 会话）未能通过系统级排除；Dive Makeup 已自动启用遮罩兜底及/或自污染标记检测，确保不发生自污染。",
-			SummaryEN:  "Some non-fullscreen Dive Makeup windows (or Linux Wayland/X11 sessions without OS-level exclusion) are not OS-excluded; Dive Makeup automatically applies fallback masking and/or self-pollution marker scanning before encoding.",
+			TitleZH:    "有些窗口无法排除在截屏外",
+			TitleEN:    "Some windows can't be excluded",
+			SummaryZH:  "系统没法保证把 Dive Makeup 的所有窗口排除在截屏外。别在这些窗口里放私密内容。",
+			SummaryEN:  "The system can't keep all of Dive Makeup's windows out of captures. Keep private things out of them.",
 			Actions:    []IssueAction{makeAction(ActionDismiss, true), makeAction(ActionEndSession, false)},
 			OccurredAt: now,
 		}
@@ -392,10 +392,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityError,
-			TitleZH:    "实时连接已断开",
-			TitleEN:    "Realtime Connection Disconnected",
-			SummaryZH:  "与云端实时服务的网络连接中断或握手超时。请检查网络后重试，或切换至离线沙盒。",
-			SummaryEN:  "The realtime connection dropped or timed out. Check your network connection and retry, or switch to the offline sandbox.",
+			TitleZH:    "和 AI 的连接断了",
+			TitleEN:    "Lost the connection to the AI",
+			SummaryZH:  "连接中断，或这一步没能完成。检查网络后再试一次。",
+			SummaryEN:  "The connection dropped or this step did not finish. Check your network and try again.",
 			Actions:    []IssueAction{makeAction(ActionRetrySession, true), makeAction(ActionSwitchProvider, false), makeAction(ActionDismiss, false)},
 			OccurredAt: now,
 		}
@@ -403,10 +403,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityWarning,
-			TitleZH:    "已达到本次会话费用提醒阈值",
-			TitleEN:    "Session Cost Soft Warning Reached",
-			SummaryZH:  "当前会话预估费用已达到您设定的提醒阈值。您可继续使用、在设置中调整预算，或随时结束会话。",
-			SummaryEN:  "Estimated session spend reached your soft warning threshold. You can continue, adjust limits in Settings, or end the session.",
+			TitleZH:    "这次花费到提醒值了",
+			TitleEN:    "Spending reached your reminder",
+			SummaryZH:  "可以继续用，也可以在设置里调整预算，或结束这次对话。",
+			SummaryEN:  "You can keep going, adjust the budget in Settings, or end the session.",
 			Actions:    []IssueAction{makeAction(ActionDismiss, true), makeAction(ActionOpenSettings, false), makeAction(ActionEndSession, false)},
 			OccurredAt: now,
 		}
@@ -414,10 +414,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityError,
-			TitleZH:    "已达到会话预算或时长硬上限，已停止",
-			TitleEN:    "Session Hard Budget or Duration Limit Reached",
-			SummaryZH:  "为防止 BYOK 费用失控，会话已按您设置的硬上限自动停止。可在设置中调整上限后重新启动会话。",
-			SummaryEN:  "To protect your BYOK spend, the session stopped automatically at your configured hard limit. Adjust limits in Settings before starting a new session.",
+			TitleZH:    "到上限了，已停止",
+			TitleEN:    "Limit reached, session stopped",
+			SummaryZH:  "到了你设的费用或时长上限，对话已自动停止。调高上限后可以重新开始。",
+			SummaryEN:  "Your spending or time limit was reached. Raise it in Settings to start again.",
 			Actions:    []IssueAction{makeAction(ActionOpenSettings, true), makeAction(ActionEndSession, false), makeAction(ActionDismiss, false)},
 			OccurredAt: now,
 		}
@@ -425,10 +425,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityWarning,
-			TitleZH:    "全局快捷键注册失败或已被占用",
-			TitleEN:    "Global Hotkey Unavailable or In Use",
-			SummaryZH:  "系统全局快捷键（切换录音 CmdOrCtrl+Shift+Space / 紧急停止 CmdOrCtrl+Alt+Shift+E）可能被其他应用占用；您仍可随时通过悬浮控制栏或托盘菜单操作。",
-			SummaryEN:  "A global shortcut (Toggle Voice CmdOrCtrl+Shift+Space / Emergency Stop CmdOrCtrl+Alt+Shift+E) may already be in use. LiveBar buttons and the tray menu remain fully available.",
+			TitleZH:    "快捷键被占用了",
+			TitleEN:    "A shortcut is taken",
+			SummaryZH:  "可能是别的应用占用了语音或急停快捷键。悬浮条和托盘菜单照样能用。",
+			SummaryEN:  "Another app may hold the voice or emergency-stop shortcut. The bar and tray menu still work.",
 			Actions:    []IssueAction{makeAction(ActionDismiss, true)},
 			OccurredAt: now,
 		}
@@ -436,10 +436,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityWarning,
-			TitleZH:    "语音录音达到安全时长上限，已中止（未提交）",
-			TitleEN:    "Voice Recording Hit Safety Cap — Aborted (Not Submitted)",
-			SummaryZH:  "切换式语音录音已达到设定的最长时长上限，为避免误录与意外扣费已安全中止且未提交给模型。",
-			SummaryEN:  "Toggle voice capture reached its configured maximum duration and was aborted without submitting a paid model turn.",
+			TitleZH:    "录音太久，已取消",
+			TitleEN:    "Recording too long, cancelled",
+			SummaryZH:  "超过了单次录音上限，这段没有提交给 AI 处理。需要的话再说一次。",
+			SummaryEN:  "It passed the recording limit and was not submitted to the AI. Say it again if needed.",
 			Actions:    []IssueAction{makeAction(ActionDismiss, true), makeAction(ActionOpenSettings, false)},
 			OccurredAt: now,
 		}
@@ -447,10 +447,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityInfo,
-			TitleZH:    "敏感配置已变更，旧会话已结束",
-			TitleEN:    "Sensitive Settings Changed — Session Ended",
-			SummaryZH:  "由于模型提供方、共享屏范围、麦克风或隐私规则发生变更，旧会话已安全撤销。请确认新配置后重新开始会话。",
-			SummaryEN:  "Provider, display sharing scope, microphone, or privacy rules changed. The previous session was safely revoked; start a new session to apply.",
+			TitleZH:    "设置变了，旧对话已结束",
+			TitleEN:    "Settings changed, session ended",
+			SummaryZH:  "AI、屏幕、麦克风或隐私设置改过了。确认没问题后重新开始。",
+			SummaryEN:  "The AI, screen, microphone or privacy settings changed. Start a new session to apply them.",
 			Actions:    []IssueAction{makeAction(ActionRetrySession, true), makeAction(ActionDismiss, false)},
 			OccurredAt: now,
 		}
@@ -458,10 +458,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityInfo,
-			TitleZH:    "尚未启动实时会话",
-			TitleEN:    "No Active Live Session",
-			SummaryZH:  "请先启动实时会话后再使用语音录入，或前往设置检查模型配置。",
-			SummaryEN:  "Start a live session before using voice capture, or configure your AI model in Settings.",
+			TitleZH:    "还没开始对话",
+			TitleEN:    "No session running yet",
+			SummaryZH:  "先开始对话再说话；如果开始不了，到设置里看看 AI 有没有配好。",
+			SummaryEN:  "Start a session before talking. If it will not start, check your AI in Settings.",
 			Actions:    []IssueAction{makeAction(ActionRetrySession, true), makeAction(ActionDismiss, false)},
 			OccurredAt: now,
 		}
@@ -480,10 +480,10 @@ func NewIssue(code IssueCode) Issue {
 		return Issue{
 			Code:       code,
 			Severity:   IssueSeverityWarning,
-			TitleZH:    "屏幕画面正在切换，请重试",
-			TitleEN:    "Screen Changing During Capture — Please Retry",
-			SummaryZH:  "抓帧瞬间检测到前台窗口或显示器画面发生变化，安全校验已中止本次采集。请待窗口动画稳定后点击重试。",
-			SummaryEN:  "The active window or display layout changed mid-capture, so verification aborted safely. Retry once window animations settle.",
+			TitleZH:    "画面正在变化",
+			TitleEN:    "The screen was changing",
+			SummaryZH:  "截屏时窗口刚好在切换，这次没有使用。等画面停下来再试。",
+			SummaryEN:  "A window moved during capture, so nothing was used. Try again once it settles.",
 			Actions:    []IssueAction{makeAction(ActionRetrySession, true), makeAction(ActionDismiss, false)},
 			OccurredAt: now,
 		}

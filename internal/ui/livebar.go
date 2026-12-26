@@ -16,12 +16,15 @@ import (
 )
 
 const (
-	liveBarCompactWidth     = 260
-	liveBarCompactExecWidth = 328
+	liveBarCompactWidth     = 288
+	liveBarCompactExecWidth = 356
 	liveBarSingleWinExtraW  = 86
-	liveBarCompactHeight    = 44
+	liveBarCapsuleHeight    = 44
+	liveBarHeadroom         = 12 // clear space above the capsule where 小潜's head and snorkel stick out
+	liveBarCompactHeight    = liveBarCapsuleHeight + liveBarHeadroom
+	liveBarCapsuleRadius    = 22 // a full pill on every OS: the water needs round banks
 	liveBarMiniSize         = 44
-	liveBarHeardUnits       = 18 // newest heard words that fit the 260-wide island next to its buttons
+	liveBarHeardUnits       = 18 // newest heard words that fit the compact island next to its buttons
 	liveBarWindowWidth      = 520
 	liveBarCompactH         = 66 // 6px soft shadow breathing + 54px crisp single-row Liquid Glass capsule + 6px
 	liveBarBannerExtraH     = 78
@@ -564,7 +567,7 @@ func execModeBadgeVisual(lang Language, execMode bool, tier string) execModeBadg
 			label:  v.ModeBadgeAuto,
 			bg:     tokAccentSoft,
 			fg:     tokAccentInk,
-			border: s.LightDark(s.Hex("#93B4FF"), s.RGBA(96, 165, 250, 0.45)),
+			border: s.LightDark(s.Hex("#8CCBD4"), s.RGBA(164, 235, 239, 0.45)),
 		}
 	}
 	if execMode {
@@ -820,7 +823,7 @@ func (st *LiveBarState) extraLayersHeight() int {
 }
 
 // DesiredSize returns the exact tight (width, height) for the LiveBar window across
-// compact 260×44 island, 44×44 mini-orb, legacy 520×66 bar, and expanded banner states.
+// compact 288×56 island (44 capsule + 12 headroom), 44×44 mini-orb, legacy 520×66 bar, and expanded banner states.
 func (st *LiveBarState) DesiredSize() (int, int) {
 	if st == nil {
 		return liveBarWindowWidth, liveBarCompactH
@@ -852,6 +855,17 @@ func (st *LiveBarState) DesiredHeight() int {
 	return h
 }
 
+// issueMood is the face 小潜 wears on an issue card; the title says what happened.
+func issueMood(severity control.IssueSeverity) OrbState {
+	switch severity {
+	case control.IssueSeverityError, control.IssueSeverityCritical:
+		return OrbSafetyStop
+	case control.IssueSeverityWarning:
+		return OrbPaused
+	}
+	return OrbIdle
+}
+
 // issueCardDesiredHeight estimates the tight non-clipping height of a floating Issue Card
 // (title + optional wrapped summary + wrapping primary/secondary action pills + shadow breathing)
 // so action buttons NEVER clip at the bottom of the LiveBar window on macOS or Windows DPI.
@@ -860,11 +874,18 @@ func issueCardDesiredHeight(iss *control.Issue, lang Language) int {
 		return 0
 	}
 	langStr := string(lang)
-	// Base: outer gap (8) + card vertical padding (24) + title row (22) + inner gaps (16) + shadow breathing (16).
-	h := 86
+	// Base: outer gap (8) + card vertical padding (24) + title row with 小潜 (26) + inner gaps (16) + shadow breathing (16).
+	h := 90
 	if summary := strings.TrimSpace(iss.Summary(langStr)); summary != "" {
-		// Summary uses s.MaxLines(2) at 13px CaptionFontSize; reserve 48px for 2 crisp lines.
-		h += 48
+		// Summary wraps to at most three 13px lines; a line holds about 62 Latin letters or 31 CJK glyphs.
+		units := 0
+		for _, r := range summary {
+			units++
+			if r >= 0x2E80 {
+				units++
+			}
+		}
+		h += 8 + 20*min(3, (units+61)/62)
 	}
 	const maxRowW = 472 // 520 window - 16 outer pad - 32 card pad
 	visActions := 0
@@ -1119,7 +1140,6 @@ func RenderLiveBar(state *LiveBarState) {
 			ctx.OpenURL(target)
 		}
 	}
-	barRadius := PlatformBarRadius()
 	compactModeFn := func() bool {
 		return state.CompactIsland != nil && state.CompactIsland.Get()
 	}
@@ -1232,11 +1252,16 @@ func RenderLiveBar(state *LiveBarState) {
 	}
 
 	ui.Column().Style(rootStyle).Children(func() {
-		// 1. Primary Floating Capsule (260×44 compact island / 44×44 mini-orb, or legacy 520×54 pill).
+		// 1. Primary Floating Capsule (288×56 compact island / 44×44 mini-orb, or legacy 520×54 pill).
 		ui.Dynamic(func() {
 			if compactModeFn() {
 				mini := state.CollapsedMini != nil && state.CollapsedMini.Get()
 				if mini {
+					miniWater := diveWater{
+						Radius: liveBarMiniSize / 2, Mood: seaMoodFn, RMS: micRMSFn, Bands: micBandsFn,
+						Orb: state.currentOrbState, Reduce: reduceFn,
+						MascotX: 4, MascotY: 2, MascotSize: 38,
+					}
 					expandLbl := func() string {
 						return v071Label(state.Lang.Get(), "expand_livebar")
 					}
@@ -1246,18 +1271,15 @@ func RenderLiveBar(state *LiveBarState) {
 						}
 						// Wayland: outer 44×44 ring provides pure native .DragWindow() (zero click/pointer);
 						// inner 30×30 orb hit target provides pure .OnClick() expand (AST-separated nodes).
-						ui.Box().Style(
+						AttachDiveWater(ui.Box().Style(
 							s.Width(liveBarMiniSize),
 							s.Height(liveBarMiniSize),
 							s.Radius(999),
 							s.Align(s.Center),
 							s.Justify(s.Center),
 							s.Background(tokSkySurface),
-							s.BorderWidth(1),
-							s.BorderColor(tokSkyRim),
-							s.Shadow(shadowFloating),
 							s.Cursor(s.CursorGrab),
-						).Material(skylightIslandMaterial()).Label(dragLbl).DragWindow().Children(func() {
+						).Label(dragLbl).DragWindow(), miniWater).Children(func() {
 							ui.Box().Style(
 								s.Width(30),
 								s.Height(30),
@@ -1269,32 +1291,25 @@ func RenderLiveBar(state *LiveBarState) {
 								if state.CollapsedMini != nil {
 									state.CollapsedMini.Set(false)
 								}
-							}).Children(func() {
-								RenderGlacierOrb(26, state.currentOrbState, reduceFn)
 							})
 						})
 						return
 					}
-					ui.Box().Style(
+					AttachDiveWater(ui.Box().Style(
 						s.Width(liveBarMiniSize),
 						s.Height(liveBarMiniSize),
 						s.Radius(999),
 						s.Align(s.Center),
 						s.Justify(s.Center),
 						s.Background(tokSkySurface),
-						s.BorderWidth(1),
-						s.BorderColor(tokSkyRim),
-						s.Shadow(shadowFloating),
 						s.Cursor(s.CursorPointer),
-					).Material(skylightIslandMaterial()).Label(expandLbl).OnPointer(func(ev ui.PointerEvent) {
+					).Label(expandLbl).OnPointer(func(ev ui.PointerEvent) {
 						state.ensureDragSession().HandlePointer(ev, func() {
 							if state.CollapsedMini != nil {
 								state.CollapsedMini.Set(false)
 							}
 						})
-					}).Children(func() {
-						RenderGlacierOrb(32, state.currentOrbState, reduceFn)
-					})
+					}), miniWater)
 					return
 				}
 
@@ -1372,6 +1387,9 @@ func RenderLiveBar(state *LiveBarState) {
 					if phase == control.SessionPhasePaused || phase == control.SessionPhaseStopped || phase == control.SessionPhaseStoppedForSafety {
 						return state.StatusText.Get()
 					}
+					if thinkingFn() {
+						return v090Label(lang, "island_thinking") // never invite a new request mid-answer
+					}
 					return v090Label(lang, "island_idle_prompt")
 				}
 				gearLbl := func() string {
@@ -1390,53 +1408,73 @@ func RenderLiveBar(state *LiveBarState) {
 				if singleWinOn {
 					compactW += liveBarSingleWinExtraW
 				}
-				// Nordic Sculpted Ceramic Executing Capsule: pearl/obsidian ceramic shell framed by a luminous
-				// 2px Klein Cobalt border + subtle outer cobalt halo, step numeral pill, and tactile Stop key.
+				capsuleWater := diveWater{
+					Radius: liveBarCapsuleRadius, Mood: seaMoodFn, RMS: micRMSFn, Bands: micBandsFn,
+					Orb: state.currentOrbState, Reduce: reduceFn,
+					MascotX: 23, MascotY: 3 - liveBarHeadroom, MascotSize: 48,
+				}
+				// 6-dot native window drag handle (pure .DragWindow(), zero click/pointer). The dots show on hover.
+				renderGrip := func() {
+					curHover := false
+					grip := ui.Box().Style(
+						s.Width(12), s.Height(28), s.NoShrink(true),
+						s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorGrab),
+					).Label(dragLbl).DragWindow().Draw(func(p *ui.Painter, r ui.Rect) {
+						if p == nil || r.Empty() || !curHover {
+							return
+						}
+						cx, cy := r.X+r.W*0.5, r.Y+r.H*0.5
+						for _, ox := range []float32{-3, 1} {
+							for _, oy := range []float32{-6, -1, 4} {
+								p.Fill(ui.Rect{X: cx + ox, Y: cy + oy, W: 2, H: 2}, tokSkyMuted, 1)
+							}
+						}
+					})
+					if state.Hovered != nil {
+						ui.Watch(state.Hovered.Get, func(in, _ bool) {
+							curHover = in
+							grip.Repaint()
+						})
+					}
+				}
+				// The mascot itself is painted by AttachDiveWater; this is its hit target (collapse to mini-orb).
+				renderMascotTarget := func() {
+					ui.Box().Style(
+						s.Width(44), s.Height(40), s.Radius(999), s.NoShrink(true), s.Cursor(s.CursorPointer),
+					).Label(collapseLbl).OnClick(func() {
+						if state.CollapsedMini != nil {
+							state.CollapsedMini.Set(true)
+						}
+					})
+				}
+				// Executing: same strip of water, 小潜 at work, the live step beside the stage text, and Stop.
 				if execBandActive {
 					execCapsule := ui.Row().DragWindow().Style(
 						s.Width(compactW),
-						s.Height(liveBarCompactHeight),
+						s.Height(liveBarCapsuleHeight),
+						s.Margin(s.Pad(liveBarHeadroom, 0, 0, 0)),
 						s.Padding(s.Pad(0, 6, 0, 6)),
-						s.Gap(6),
+						s.Gap(4),
 						s.Align(s.Center),
-						s.Radius(barRadius),
-						s.Background(tokSurface),
-						s.BorderWidth(2),
-						s.BorderColor(tokSignal),
-						s.Shadow(shadowCobaltGlow, shadowCeramicRim),
+						s.Radius(liveBarCapsuleRadius),
+						s.Background(tokSkySurface),
 						motionState,
 					).OnHover(func(in bool) {
 						if state.Hovered != nil {
 							state.Hovered.Set(in)
 						}
 					})
-					AttachExecAurora(execCapsule, barRadius, execBandFn, reduceFn).Children(func() {
-						ui.Box().Style(
-							s.Width(12), s.Height(28), s.NoShrink(true),
-							s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorGrab),
-						).Label(dragLbl).DragWindow().Draw(func(p *ui.Painter, r ui.Rect) {
-							if p == nil || r.Empty() {
-								return
-							}
-							dotColor := s.LightDark(s.RGBA(20, 24, 33, 0.28), s.RGBA(242, 244, 248, 0.30))
-							cx, cy := r.X+r.W*0.5, r.Y+r.H*0.5
-							for _, ox := range []float32{-3, 1} {
-								for _, oy := range []float32{-6, -1, 4} {
-									p.Fill(ui.Rect{X: cx + ox, Y: cy + oy, W: 2, H: 2}, dotColor, 1)
-								}
-							}
-						})
-
-						ui.Box().Style(
-							s.Width(30), s.Height(30), s.Radius(999), s.NoShrink(true),
-							s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer),
-						).Label(collapseLbl).OnClick(func() {
-							if state.CollapsedMini != nil {
-								state.CollapsedMini.Set(true)
-							}
-						}).Children(func() {
-							RenderGlacierOrb(26, state.currentOrbState, reduceFn)
-						})
+					execWater := capsuleWater
+					// Reads the signal it depends on: ui.Watch rejects a constant.
+					execWater.Mood = func() seaMood {
+						if execBandFn() {
+							return seaThinking
+						}
+						return seaIdle
+					}
+					AttachDiveWater(execCapsule, execWater).Children(func() {
+						renderGrip()
+						renderMascotTarget()
 
 						ui.Row().Style(
 							s.Grow(1), s.MinWidth(0), s.Height(32), s.Gap(6),
@@ -1457,33 +1495,22 @@ func RenderLiveBar(state *LiveBarState) {
 							ui.Spacer()
 						})
 
-						ui.Row().Style(
-							s.Padding(s.Pad(3, 8)),
-							s.Radius(999),
+						ui.Text(func() string {
+							return fmt.Sprintf(v090Label(state.Lang.Get(), "island_step_fmt"), stepNumFn())
+						}).Style(
+							s.FontSize(CaptionFontSize),
+							s.TextColor(tokSkyMuted),
 							s.NoShrink(true),
-							s.Align(s.Center),
-							s.Justify(s.Center),
-							s.Background(tokSignal),
-						).Children(func() {
-							ui.Text(func() string {
-								return fmt.Sprintf(v090Label(state.Lang.Get(), "island_step_fmt"), stepNumFn())
-							}).Style(
-								s.FontSize(11.5),
-								s.FontWeight(s.Bold),
-								s.TextColor(tokSignalInk),
-								s.NoWrap(true),
-							)
-						})
+							s.NoWrap(true),
+							s.Margin(s.Pad(0, 6, 0, 4)),
+						)
 
 						ui.Box().Style(
-							s.Width(30), s.Height(30), s.Radius(999), s.NoShrink(true),
+							s.Width(32), s.Height(32), s.Radius(999), s.NoShrink(true),
 							s.Align(s.Center), s.Justify(s.Center),
-							s.Background(tokSurfaceSubtle),
-							s.BorderWidth(1),
-							s.BorderColor(tokBorder),
-							s.Shadow(shadowCeramicRim),
+							s.Background(tokCTA),
 							s.Cursor(s.CursorPointer),
-							s.Hover(s.Background(tokSurfaceHover)),
+							s.Hover(s.Background(tokCTAStrong)),
 							s.Pressed(s.Scale(0.95)),
 						).Label(func() string { return copyFor(state.Lang.Get()).Stop }).OnClick(func() {
 							if state.MenuOpen != nil {
@@ -1507,14 +1534,13 @@ func RenderLiveBar(state *LiveBarState) {
 								state.OnStop()
 							}
 						}).Children(func() {
-							ui.Icon(iconStop).Style(s.Width(10), s.Height(10), s.TextColor(tokInkPrimary))
+							ui.Icon(iconStop).Style(s.Width(11), s.Height(11), s.TextColor(tokOnPrimary))
 						})
 					})
 					return
 				}
 
 				capsuleBgFn := func() s.Color { return tokSkySurface }
-				capsuleBorderFn := func() s.Color { return tokSkyRim }
 				capsuleInkFn := func() s.Color {
 					if slowWaitingFn() {
 						return tokStatusWarnFg
@@ -1523,65 +1549,22 @@ func RenderLiveBar(state *LiveBarState) {
 				}
 				capsule := ui.Row().DragWindow().Style(
 					s.Width(compactW),
-					s.Height(liveBarCompactHeight),
+					s.Height(liveBarCapsuleHeight),
+					s.Margin(s.Pad(liveBarHeadroom, 0, 0, 0)),
 					s.Padding(s.Pad(0, 6, 0, 6)),
-					s.Gap(5),
+					s.Gap(4),
 					s.Align(s.Center),
-					s.Radius(barRadius),
+					s.Radius(liveBarCapsuleRadius),
 					s.Background(capsuleBgFn),
-					s.BorderWidth(1),
-					s.BorderColor(capsuleBorderFn),
-					s.Shadow(shadowFloating),
 					motionState,
-				).Material(skylightIslandMaterial()).OnHover(func(in bool) {
+				).OnHover(func(in bool) {
 					if state.Hovered != nil {
 						state.Hovered.Set(in)
 					}
 				})
-				AttachVoiceSeaWithBands(capsule, barRadius, seaMoodFn, micRMSFn, micBandsFn, reduceFn).Children(func() {
-					// Subtle 6-dot native window drag handle (pure .DragWindow(), zero click/pointer).
-					var handleEl ui.Element
-					handleEl = ui.Box().Style(
-						s.Width(12),
-						s.Height(28),
-						s.NoShrink(true),
-						s.Align(s.Center),
-						s.Justify(s.Center),
-						s.Cursor(s.CursorGrab),
-					).Label(dragLbl).DragWindow().Draw(func(p *ui.Painter, r ui.Rect) {
-						if p == nil || r.Empty() {
-							return
-						}
-						dotColor := s.LightDark(s.RGBA(20, 24, 33, 0.30), s.RGBA(242, 244, 248, 0.32))
-						if voiceActivePeekFn() {
-							dotColor = tokAccentInk
-						}
-						cx := r.X + r.W*0.5
-						cy := r.Y + r.H*0.5
-						for _, ox := range []float32{-3, 1} {
-							for _, oy := range []float32{-6, -1, 4} {
-								p.Fill(ui.Rect{X: cx + ox, Y: cy + oy, W: 2, H: 2}, dotColor, 1)
-							}
-						}
-					})
-					ui.Watch(voiceActiveFn, func(_, _ bool) { handleEl.Repaint() })
-
-					// Left Mascot Orb: toggles 260×44 <-> 44×44 mini-orb.
-					ui.Box().Style(
-						s.Width(30),
-						s.Height(30),
-						s.Radius(999),
-						s.NoShrink(true),
-						s.Align(s.Center),
-						s.Justify(s.Center),
-						s.Cursor(s.CursorPointer),
-					).Label(collapseLbl).OnClick(func() {
-						if state.CollapsedMini != nil {
-							state.CollapsedMini.Set(true)
-						}
-					}).Children(func() {
-						RenderGlacierOrb(26, state.currentOrbState, reduceFn)
-					})
+				AttachDiveWater(capsule, capsuleWater).Children(func() {
+					renderGrip()
+					renderMascotTarget()
 
 					if showBadge {
 						renderExecModePillBadge(state.Lang, state.ExecMode, state.ApprovalTier, state.OnQuickToggleExec)
@@ -1640,9 +1623,8 @@ func RenderLiveBar(state *LiveBarState) {
 						ui.Icon(qsGearIconSVG).Style(s.Width(14), s.Height(14), s.TextColor(tokSkyMuted))
 					})
 
-					// Fixed right-hand 32×32 action slot (Nordic Sculpted Ceramic states):
-					// Idle -> Klein Cobalt Mic circle; Voice Active -> Klein Cobalt Send circle;
-					// Busy -> Sculpted Ceramic rounded-square Stop button.
+					// Fixed right-hand 32×32 action slot: accent Mic circle when idle; the stronger CTA circle
+					// carries Send while voice is active and Stop while busy.
 					var pressAt time.Time
 					startedThisPress := false
 					voiceStopPressed := false
@@ -1672,16 +1654,10 @@ func RenderLiveBar(state *LiveBarState) {
 					actionEl = ui.Box().Style(
 						s.Width(32),
 						s.Height(32),
-						s.Radius(func() float32 {
-							if compactBusyFn() {
-								return 8
-							}
-							return 999
-						}),
+						s.Radius(999),
 						s.NoShrink(true),
 						s.Align(s.Center),
 						s.Justify(s.Center),
-						s.Shadow(shadowPrimaryBtn),
 						s.Cursor(s.CursorPointer),
 						s.Pressed(s.Scale(0.95)),
 					).Draw(func(p *ui.Painter, r ui.Rect) {
@@ -1689,13 +1665,8 @@ func RenderLiveBar(state *LiveBarState) {
 							return
 						}
 						radC := r.H * 0.5
-						if voiceActivePeekFn() {
-							p.Fill(r, tokSignal, radC)
-							return
-						}
-						if compactBusyPeekFn() {
-							p.Fill(r, tokSurfaceSubtle, 8)
-							p.Border(r, tokBorder, 1, 8)
+						if voiceActivePeekFn() || compactBusyPeekFn() {
+							p.Fill(r, tokCTA, radC)
 							return
 						}
 						p.Fill(r, tokAccent, radC)
@@ -1784,17 +1755,17 @@ func RenderLiveBar(state *LiveBarState) {
 						ui.Dynamic(func() {
 							if voiceActiveFn() {
 								if voiceConnectingFn() {
-									ui.Icon(iconStop).Style(s.Width(10), s.Height(10), s.TextColor(tokSignalInk))
+									ui.Icon(iconStop).Style(s.Width(11), s.Height(11), s.TextColor(tokOnPrimary))
 									return
 								}
-								ui.Icon(iconIslandArrowUp).Style(s.Width(14), s.Height(14), s.TextColor(tokSignalInk))
+								ui.Icon(iconIslandArrowUp).Style(s.Width(15), s.Height(15), s.TextColor(tokOnPrimary))
 								return
 							}
 							if execBandFn() || compactBusyFn() {
-								ui.Icon(iconStop).Style(s.Width(11), s.Height(11), s.TextColor(tokInkPrimary))
+								ui.Icon(iconStop).Style(s.Width(11), s.Height(11), s.TextColor(tokOnPrimary))
 								return
 							}
-							ui.Icon(iconMic).Style(s.Width(14), s.Height(14), s.TextColor(tokOnPrimary))
+							ui.Icon(iconMic).Style(s.Width(16), s.Height(16), s.TextColor(tokOnPrimary))
 						})
 					})
 					ui.Watch(actionStateFn, func(_, _ uint8) {
@@ -1828,7 +1799,7 @@ func RenderLiveBar(state *LiveBarState) {
 					ui.Spacer()
 				})
 
-				// Primary CTA: Start Live when stopped; persistent Hold-to-Talk cobalt pill when active/paused
+				// Primary CTA: Start Live when stopped; persistent Hold-to-Talk pill when active/paused
 				// (NEVER tear down pttEl when Listening changes so hold-to-talk pointer capture stays intact!).
 				ui.Dynamic(func() {
 					phase := state.Phase.Get()
@@ -1860,10 +1831,10 @@ func RenderLiveBar(state *LiveBarState) {
 						return c.PTTIdle
 					}
 					pttFgFn := func() s.Color {
-						if state.Listening.Get() {
-							return s.Hex("#0F766E") // on the always-light listening fill: 5.05:1 in both themes
+						if voiceActiveFn() {
+							return tokAccentInk
 						}
-						return s.Hex("#FFFFFF")
+						return tokOnPrimary
 					}
 					var legacyPressAt time.Time
 					legacyStarted := false
@@ -1885,12 +1856,11 @@ func RenderLiveBar(state *LiveBarState) {
 						}
 						rad := r.H * 0.5
 						if voiceActivePeekFn() {
-							p.Fill(r, s.Hex("#E6FAF7"), rad)
-							p.Border(r, s.Hex("#14B8A6"), 1.25, rad)
+							p.Fill(r, tokSurface, rad)
+							p.Border(r, tokAccent, 1.25, rad)
 							return
 						}
-						p.FillGradient(r, *gradPrimaryPill, rad)
-						p.Border(r, s.RGBA(255, 255, 255, 0.25), 1, rad)
+						p.Fill(r, tokCTA, rad)
 					}).Label(pttLabelFn).OnPointer(func(ev ui.PointerEvent) {
 						switch ev.Kind {
 						case ui.PointerPress:
@@ -2247,7 +2217,8 @@ func RenderLiveBar(state *LiveBarState) {
 			}
 			ui.Column().Style(liveBarFloatingCard).Material(glacierGlassMaterial(false)).Children(func() {
 				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-					ui.Text(iss.Title(langStr)).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(accentFg), s.Grow(1))
+					renderStillOrb(26, issueMood(iss.Severity))
+					ui.Text(iss.Title(langStr)).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(accentFg), s.Grow(1), s.MinWidth(0))
 					ui.Box().Style(s.Width(22), s.Height(22), s.Radius(11), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer)).Label(copyFor(state.Lang.Get()).Cancel).OnClick(func() {
 						state.SetIssue(nil)
 					}).Children(func() {
@@ -2255,7 +2226,7 @@ func RenderLiveBar(state *LiveBarState) {
 					})
 				})
 				if summary := strings.TrimSpace(iss.Summary(langStr)); summary != "" {
-					ui.Text(summary).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkSecondary), s.MaxLines(2))
+					ui.Text(summary).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkSecondary), s.MaxLines(3))
 				}
 				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					for i, act := range iss.Actions {

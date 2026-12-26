@@ -106,6 +106,9 @@ type TurnInput struct {
 	Text        string
 	AudioPCM16  [][]byte
 	Observation *domain.ObservationSnapshot
+	// Style is the response style chosen at the time of this turn. Providers that build the
+	// system prompt per request apply it there.
+	Style config.ResponseStyle
 }
 
 // MuteHintProvider is an optional interface implemented by realtime providers (e.g. Doubao V3)

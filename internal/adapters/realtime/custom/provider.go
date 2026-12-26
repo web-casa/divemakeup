@@ -105,6 +105,10 @@ type chatHistoryItem struct {
 
 // Provider implements realtime.Provider over OpenAI-compat or Anthropic-compat multimodal HTTP APIs.
 type Provider struct {
+	// noReasoningSwitch holds endpoint+model pairs that rejected the reasoning-off fields,
+	// so the quick style does not cost them a failed request on every turn.
+	noReasoningSwitch sync.Map
+
 	opts     Options
 	budget   *control.SessionBudget
 	events   chan realtime.Event
@@ -238,10 +242,11 @@ func (p *Provider) Connect(_ context.Context, policy config.SessionPolicy) error
 		return fmt.Errorf("%w: model is required", ErrInvalidPolicy)
 	}
 	if !config.IsKeylessLocalEndpoint(baseURL, policy.AllowLANPlaintextHTTP()) {
+		primarySlot, fallbackSlots := config.CustomEndpointSecretKeys(baseURL)
 		has, _, err := config.HasSecretWithFallback(
 			p.opts.Secrets,
-			config.SecretKeyCustomAPIKey,
-			config.VendorFallbackSecretKeyForURL(baseURL),
+			primarySlot,
+			fallbackSlots...,
 		)
 		if err != nil {
 			p.closeEvents()
@@ -356,10 +361,11 @@ func (p *Provider) runTurn(turnCtx, parentCtx context.Context, sid string, turnS
 		}
 		apiKey = localTok
 	} else {
+		primarySlot, fallbackSlots := config.CustomEndpointSecretKeys(baseURL)
 		apiKey, _, err = config.ResolveSecretWithFallback(
 			p.opts.Secrets,
-			config.SecretKeyCustomAPIKey,
-			config.VendorFallbackSecretKeyForURL(baseURL),
+			primarySlot,
+			fallbackSlots...,
 		)
 		if err != nil {
 			if (config.IsSecretMissing(err) || errors.Is(err, config.ErrSecretStoreUnsupported)) &&
@@ -503,6 +509,10 @@ func (p *Provider) runTurn(turnCtx, parentCtx context.Context, sid string, turnS
 	if sysPrompt == "" {
 		sysPrompt = defaultTutorSystemPrompt
 	}
+	// Style goes before the language and user instructions, so those have the last word.
+	if style := in.Style.Directive(); style != "" {
+		sysPrompt = sysPrompt + "\n\n" + style
+	}
 	if dir := strings.TrimSpace(p.opts.LanguageDirective); dir != "" {
 		sysPrompt = sysPrompt + "\n\n" + dir
 	}
@@ -516,7 +526,7 @@ func (p *Provider) runTurn(turnCtx, parentCtx context.Context, sid string, turnS
 	case config.CustomProtocolOpenAIResponses:
 		replyText, inTok, outTok, err = p.callOpenAIResponses(turnCtx, sid, baseURL, model, apiKey, sysPrompt, history, userText, jpegB64)
 	default:
-		replyText, assistantExtra, inTok, outTok, err = p.callOpenAI(turnCtx, sid, baseURL, model, apiKey, sysPrompt, history, userText, jpegB64)
+		replyText, assistantExtra, inTok, outTok, err = p.callOpenAI(turnCtx, sid, baseURL, model, apiKey, sysPrompt, history, userText, jpegB64, in.Style == config.ResponseStyleFast)
 	}
 	if err != nil {
 		// Distinguish explicit cancellation/revocation from adapter turn timeout (Astra R03):
@@ -692,7 +702,7 @@ func truncateUTF8Bytes(s string, maxBytes int) string {
 	return s[:n]
 }
 
-func (p *Provider) callOpenAI(ctx context.Context, sessionID, baseURL, model string, apiKey []byte, sysPrompt string, history []chatHistoryItem, userText, jpegB64 string) (string, json.RawMessage, int64, int64, error) {
+func (p *Provider) callOpenAI(ctx context.Context, sessionID, baseURL, model string, apiKey []byte, sysPrompt string, history []chatHistoryItem, userText, jpegB64 string, quick bool) (string, json.RawMessage, int64, int64, error) {
 	messages := make([]openAIChatMessage, 0, len(history)+2)
 	messages = append(messages, openAIChatMessage{Role: "system", Content: sysPrompt})
 	for _, h := range history {
@@ -735,11 +745,19 @@ func (p *Provider) callOpenAI(ctx context.Context, sessionID, baseURL, model str
 		}
 	}
 	thinkingInjected := false
-	if p.opts.DisableThinking {
+	// The quick style also turns model reasoning off for this request, which is where the time goes.
+	switchKey := endpoint + "\x00" + model
+	_, rejected := p.noReasoningSwitch.Load(switchKey)
+	if p.opts.DisableThinking || (quick && !rejected) {
 		thinkingInjected = config.ApplyDisableThinkingForModel(payloadObj, endpoint, model, p.opts.LocalLLM)
 	}
-	if eff := strings.ToLower(strings.TrimSpace(p.opts.ReasoningEffort)); eff != "" {
+	// Keep a configured effort where reasoning can't be switched off (official OpenAI), or
+	// the quick style would fall back to the model's slower default.
+	if eff := strings.ToLower(strings.TrimSpace(p.opts.ReasoningEffort)); eff != "" && !(quick && thinkingInjected) {
 		payloadObj["reasoning_effort"] = eff
+	} else if quick && rejected && config.IsOpenCodeEndpoint(endpoint) {
+		// Preserve low-thinking mode on OpenCode endpoints after an earlier turn rejected thinking:disabled.
+		payloadObj["reasoning_effort"] = "low"
 	}
 
 	doRequest := func(obj map[string]any) (int, []byte, error) {
@@ -790,9 +808,16 @@ func (p *Provider) callOpenAI(ctx context.Context, sessionID, baseURL, model str
 				payloadObj["reasoning_effort"] = "low"
 			}
 		}
+		// The quick style left the configured effort out; the retry goes back to it.
+		if eff := strings.ToLower(strings.TrimSpace(p.opts.ReasoningEffort)); quick && eff != "" {
+			payloadObj["reasoning_effort"] = eff
+		}
 		statusCode, raw, err = doRequest(payloadObj)
 		if err != nil {
 			return "", nil, 0, 0, err
+		}
+		if quick && !p.opts.DisableThinking && statusCode == http.StatusOK {
+			p.noReasoningSwitch.Store(switchKey, true)
 		}
 	}
 	if err := classifyHTTPStatus(statusCode); err != nil {

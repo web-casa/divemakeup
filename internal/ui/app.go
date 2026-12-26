@@ -8919,14 +8919,23 @@ func formatShortcutDisplayLabel(acc string) string {
 	return formatShortcutDisplayLabelForOS(acc, runtime.GOOS)
 }
 
+// setStyleSessionNotice shows, or withdraws, the note that a changed response style takes
+// full effect in the next session. It never replaces another notice in the same spot.
+func setStyleSessionNotice(qs *QuickSettingsState, pending bool) {
+	if qs.ActiveSwitchNotice == nil {
+		return
+	}
+	note := v070For(qs.effectiveLang()).QSStyleNextSession
+	switch cur := qs.ActiveSwitchNotice.Peek(); {
+	case pending && cur == "":
+		qs.ActiveSwitchNotice.Set(note)
+	case !pending && cur == note:
+		qs.ActiveSwitchNotice.Set("")
+	}
+}
+
 func routingPresetForConfig(cfg config.Config) string {
-	if cfg.Audio.TurnStyle == config.TurnStyleConciseFast {
-		return "fast"
-	}
-	if cfg.Decision.VerifyMode == config.VerifyModeOSThenVLM {
-		return "smart"
-	}
-	return "balanced"
+	return string(config.ResponseStyleFor(cfg.Audio.EffectiveTurnStyle(), cfg.Decision.EffectiveVerifyMode()))
 }
 
 func formatSessionBudgetSummary(lang Language, b config.BudgetConfig) string {
@@ -11934,6 +11943,16 @@ func buildQuickSettingsAIModelCards(lang Language, cfg config.Config, hasKeyFn f
 	}
 	for i := range cards {
 		switch cards[i].ID {
+		case "deepseek_flash":
+			cards[i].Configured = hasKey(config.SecretKeyDeepSeekAPIKey)
+			// Match the official DeepSeek Flash endpoint; if planner/grounding are enabled, keep them on the same host.
+			model := deepSeekCardModel()
+			plannerOK := !cfg.Planner.Enabled || normalizedHostFromURL(cfg.Planner.BaseURL) == "api.deepseek.com"
+			groundingOK := !cfg.Grounding.Enabled || normalizedHostFromURL(cfg.Grounding.BaseURL) == "api.deepseek.com"
+			cards[i].Active = cfg.Provider.Active == config.ProviderCustom &&
+				normalizedHostFromURL(cfg.Provider.CustomBaseURL) == "api.deepseek.com" &&
+				cfg.Provider.CustomModel == model &&
+				plannerOK && groundingOK
 		case "bailian_qwen38":
 			cards[i].Configured = hasKey(config.SecretKeyQwenAPIKey)
 			cards[i].Active = cfg.Provider.Active == config.ProviderQwen
@@ -11946,6 +11965,22 @@ func buildQuickSettingsAIModelCards(lang Language, cfg config.Config, hasKeyFn f
 		}
 	}
 	return cards
+}
+
+// deepSeekCardModel is the one model the DeepSeek card uses for chat, planning and grounding.
+func deepSeekCardModel() string {
+	spec, _ := config.LookupPlatform(config.PlatformDeepSeek)
+	return spec.VisionModel
+}
+
+// quickSettingsCardConfig is the config a model card in Quick Settings switches to.
+func quickSettingsCardConfig(base config.Config, platform config.PlatformID) (config.Config, error) {
+	model := ""
+	if platform == config.PlatformDeepSeek {
+		model = deepSeekCardModel()
+	}
+	next, _, err := config.BuildPlatformConfigPatchWithModel(base, platform, "", "", base.Provider.WorkspaceID, model)
+	return next, err
 }
 
 func quickSettingsSkillsFromRegistry(reg *skills.Registry) []QuickSettingsSkillItem {
@@ -12104,6 +12139,8 @@ func (a *DesktopApp) switchAIModel(cardID string, openSetup func(config.Platform
 	qs := a.QuickInput.QuickSettings
 	var targetPlatform config.PlatformID
 	switch cardID {
+	case "deepseek_flash":
+		targetPlatform = config.PlatformDeepSeek
 	case "bailian_qwen38":
 		targetPlatform = config.PlatformBailian
 	case "gemini_4_live":
@@ -12159,7 +12196,7 @@ func (a *DesktopApp) switchAIModel(cardID string, openSetup func(config.Platform
 		return
 	}
 	curCfg := a.Core.Config()
-	nextCfg, _, err := config.BuildPlatformConfigPatch(curCfg, targetPlatform, "", "", curCfg.Provider.WorkspaceID)
+	nextCfg, err := quickSettingsCardConfig(curCfg, targetPlatform)
 	if err != nil {
 		postLocalizedNotice(func(lang Language) string {
 			return localizedSettingsError(lang, err)
@@ -12170,7 +12207,10 @@ func (a *DesktopApp) switchAIModel(cardID string, openSetup func(config.Platform
 	// Validate and probe target candidate config BEFORE mutating persisted config or tearing down any live session.
 	probeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if _, probeErr := a.Core.testProviderConnection(probeCtx, nextCfg, spec.PrimaryKey, nil, false); probeErr != nil {
+	// For a dedicated vendor card running over ProviderCustom, exclude custom.api_key during probing
+	// without ever deleting the user's stored custom.api_key from the OS Keychain.
+	excludeCustomKey := nextCfg.Provider.Active == config.ProviderCustom && spec.PrimaryKey != config.SecretKeyCustomAPIKey
+	if _, probeErr := a.Core.testProviderConnection(probeCtx, nextCfg, spec.PrimaryKey, nil, excludeCustomKey); probeErr != nil {
 		postLocalizedNotice(func(lang Language) string {
 			sanitized := localizedSettingsError(lang, probeErr)
 			return fmt.Sprintf(v071Label(lang, "err_switch_failed_fmt"), sanitized)
@@ -12180,7 +12220,7 @@ func (a *DesktopApp) switchAIModel(cardID string, openSetup func(config.Platform
 	}
 
 	needReauth, saveErr := a.Core.CommitPlatformBundleFromLatest(func(latest config.Config) (config.Config, error) {
-		patched, _, patchErr := config.BuildPlatformConfigPatch(latest, targetPlatform, "", "", latest.Provider.WorkspaceID)
+		patched, patchErr := quickSettingsCardConfig(latest, targetPlatform)
 		if patchErr != nil {
 			return latest, patchErr
 		}
@@ -15210,6 +15250,7 @@ func (a *DesktopApp) Run() error {
 			shortcutDisp := formatShortcutDisplayLabel(cfg.UI.EffectiveTogglePTTHotkey())
 			consentSummary := strings.Join(cfg.Privacy.ConsentedAIProviders, ", ")
 			routingPreset := routingPresetForConfig(cfg)
+			stylePending := a.Core.ResponseStyleAwaitsNewSession()
 			costCompact := a.sessionCostCompact(lang)
 			budgetSummary := formatSessionBudgetSummary(lang, cfg.Budget)
 			if costCompact != "" {
@@ -15256,6 +15297,7 @@ func (a *DesktopApp) Run() error {
 				qs.AIConfigured.Set(ready)
 				qs.AISummary.Set(summary)
 				qs.RoutingPreset.Set(routingPreset)
+				setStyleSessionNotice(qs, stylePending)
 				qs.ModelCards.Set(cards)
 				qs.VoiceEnabled.Set(cfg.Audio.MicEnabled)
 				if a.QuickInput != nil && a.QuickInput.VoiceEnabled != nil {
@@ -15351,7 +15393,9 @@ func (a *DesktopApp) Run() error {
 							c.Decision.VerifyMode = config.VerifyModeOSOnly
 						case "smart":
 							c.Audio.TurnStyle = config.TurnStyleTutorPatient
-							c.Decision.VerifyMode = config.VerifyModeOSThenVLM
+							if c.Decision.VerifyMode != config.VerifyModeDualBrainBlind {
+								c.Decision.VerifyMode = config.VerifyModeOSThenVLM
+							}
 						default:
 							c.Audio.TurnStyle = config.TurnStyleTutorPatient
 							c.Decision.VerifyMode = config.VerifyModeOSOnly

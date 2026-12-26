@@ -334,6 +334,13 @@ func defaultProviderBuilderWithSTTOverrideAndConfig(
 	localSTTTokenFn func() ([]byte, error),
 ) (realtime.Provider, error) {
 	langDirective := TutorLanguageDirective(policy.ResponseLanguage())
+	// Realtime providers fix their instructions per session, so the response style goes in
+	// here. The custom provider applies it per turn instead.
+	if policy.Provider() != config.ProviderCustom {
+		if style := config.ResponseStyleFor(policy.TurnStyle(), policy.DecisionVerifyMode()).Directive(); style != "" {
+			langDirective = strings.TrimSpace(style + "\n\n" + langDirective)
+		}
+	}
 	if strings.TrimSpace(cfgPath) != "" {
 		if instrPath := config.DefaultInstructionsPath(cfgPath); instrPath != "" {
 			if rawInstr, err := config.LoadUserInstructions(instrPath); err == nil {
@@ -1793,10 +1800,11 @@ func (c *SessionCore) testProviderConnection(ctx context.Context, cfg config.Con
 				return 0, lErr
 			}
 		} else {
+			primarySlot, fallbackSlots := config.CustomEndpointSecretKeys(clean.Provider.CustomBaseURL)
 			if k, _, err := config.ResolveSecretWithFallback(
 				reader,
-				config.SecretKeyCustomAPIKey,
-				config.FallbackSecretKeyForCustomPrimary(clean.Provider),
+				primarySlot,
+				fallbackSlots...,
 			); err == nil {
 				keyBytes = k
 			} else if !config.IsSecretMissing(err) && !config.IsKeylessLocalEndpoint(clean.Provider.CustomBaseURL, clean.Privacy.AllowLANPlaintextHTTP) {
@@ -2186,6 +2194,15 @@ func (c *SessionCore) SaveConfigPatch(mutate func(*config.Config)) (needReauth b
 	return reauth, err
 }
 
+// ResponseStyleAwaitsNewSession reports whether the running session will only fully use the
+// chosen response style after it is restarted.
+func (c *SessionCore) ResponseStyleAwaitsNewSession() bool {
+	c.opMu.Lock()
+	eng := c.activeEngine
+	c.opMu.Unlock()
+	return eng != nil && eng.StyleAwaitsNewSession()
+}
+
 // commitConfigWhileTransitioning MUST be called with c.opMu held and c.transitioning == true.
 // It always releases c.opMu and resets c.transitioning = false before returning.
 func (c *SessionCore) commitConfigWhileTransitioning(clean config.Config) (reauthTriggered bool, diffs []string, err error) {
@@ -2226,6 +2243,10 @@ func (c *SessionCore) commitConfigWhileTransitioning(clean config.Config) (reaut
 	oldShare := c.cfg.Share
 	c.cfg = clean
 	c.rebuildDecisionRouterLocked()
+	// The response style applies to the running session's next turn, without rebuilding it.
+	if c.activeEngine != nil {
+		c.activeEngine.SetResponseStyle(config.ResponseStyleFor(clean.Audio.EffectiveTurnStyle(), clean.Decision.EffectiveVerifyMode()))
+	}
 
 	var oldEngine *tutor.TutorEngine
 	var staleSandboxEngine *tutor.TutorEngine

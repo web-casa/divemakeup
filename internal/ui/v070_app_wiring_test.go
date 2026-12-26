@@ -251,7 +251,7 @@ func TestIslandHandoffStableAnchorAndLiveBarOpsGuard(t *testing.T) {
 		t.Fatal("idle handoff must not report an anchored island position")
 	}
 
-	// Open IslandSheet from centered 260x44 LiveBar at (510, 25) -> centerX=640, y=25.
+	// Open IslandSheet from centered the compact island LiveBar at (510, 25) -> centerX=640, y=25.
 	h.RecordAnchor(640, 25, wa)
 	h.BeginOpen()
 	h.FinishOpen()
@@ -413,8 +413,8 @@ func TestDesktopAppCompactIslandDefaultsAndSaveUIPatch(t *testing.T) {
 		t.Fatal("production DesktopApp must default LiveBar CompactIsland=true")
 	}
 	w, h := app.LiveBar.DesiredSize()
-	if w != 260 || h != 44 {
-		t.Fatalf("production DesktopApp compact LiveBar DesiredSize = (%d,%d), want (260,44)", w, h)
+	if w != liveBarCompactWidth || h != liveBarCompactHeight {
+		t.Fatalf("production DesktopApp compact LiveBar DesiredSize = (%d,%d), want (%d,%d)", w, h, liveBarCompactWidth, liveBarCompactHeight)
 	}
 	if app.QuickInput.QuickSettings == nil {
 		t.Fatal("production DesktopApp must initialize QuickInput.QuickSettings")

@@ -18,11 +18,11 @@ func TestLiveBarCompactIslandMiniOrbRMSAndDesiredSize(t *testing.T) {
 	if !lb.CompactIsland.Get() {
 		t.Fatal("NewCompactLiveBarState must default CompactIsland=true")
 	}
-	if w, h := lb.DesiredSize(); w != 260 || h != 44 {
-		t.Fatalf("expected compact resting size 260x44, got %dx%d", w, h)
+	if w, h := lb.DesiredSize(); w != liveBarCompactWidth || h != liveBarCompactHeight {
+		t.Fatalf("expected compact resting size %dx%d, got %dx%d", liveBarCompactWidth, liveBarCompactHeight, w, h)
 	}
 	opts := LiveBarWindowOptions(lb)
-	if opts.Width != 260 || opts.Height != 44 || !opts.DisableFocus || !opts.Panel || !opts.AlwaysOnTop {
+	if opts.Width != liveBarCompactWidth || opts.Height != liveBarCompactHeight || !opts.DisableFocus || !opts.Panel || !opts.AlwaysOnTop {
 		t.Fatalf("unexpected compact LiveBarWindowOptions: %+v", opts)
 	}
 	if opts.Vibrancy != mygo.VibrancyNone || opts.CornerRadius != 0 {
@@ -47,7 +47,7 @@ func TestLiveBarCompactIslandMiniOrbRMSAndDesiredSize(t *testing.T) {
 	var execCancelled int
 	lbExec := NewCompactLiveBarState(LangZH, 1)
 	lbExec.OnCancelExecTask = func() { execCancelled++ }
-	ttExec := mygoui.NewTester(func() { RenderLiveBar(lbExec) }, 260, 44)
+	ttExec := mygoui.NewTester(func() { RenderLiveBar(lbExec) }, liveBarCompactWidth, liveBarCompactHeight)
 	defer ttExec.Close()
 	lbExec.ExecTaskActive.Set(true)
 	lbExec.ExecTaskStage.Set("正在执行")
@@ -73,7 +73,7 @@ func TestLiveBarCompactIslandMiniOrbRMSAndDesiredSize(t *testing.T) {
 	lb.OnTogglePTT = func(v bool) { pttStates = append(pttStates, v) }
 	lb.ReduceMotion.Set(true)
 
-	tt := mygoui.NewTester(func() { RenderLiveBar(lb) }, 260, 44)
+	tt := mygoui.NewTester(func() { RenderLiveBar(lb) }, liveBarCompactWidth, liveBarCompactHeight)
 	defer tt.Close()
 	tt.Frame()
 
@@ -125,7 +125,7 @@ func TestLiveBarCompactIslandMiniOrbRMSAndDesiredSize(t *testing.T) {
 		t.Fatalf("unexpected OnOpenIslandSheet modes: %v", openedModes)
 	}
 
-	// Clicking left Mascot Orb collapses 260x44 -> 44x44 mini-orb, and clicking again restores 260x44.
+	// Clicking left Mascot Orb collapses the compact island -> 44x44 mini-orb, and clicking again restores the compact island.
 	if err := tt.Click("收起为悬浮球"); err != nil {
 		t.Fatalf("collapse to mini-orb: %v", err)
 	}
@@ -137,8 +137,8 @@ func TestLiveBarCompactIslandMiniOrbRMSAndDesiredSize(t *testing.T) {
 		t.Fatalf("expand from mini-orb: %v", err)
 	}
 	tt.Frame()
-	if w, h := lb.DesiredSize(); w != 260 || h != 44 {
-		t.Fatalf("expected expanded compact size 260x44, got %dx%d", w, h)
+	if w, h := lb.DesiredSize(); w != liveBarCompactWidth || h != liveBarCompactHeight {
+		t.Fatalf("expected expanded compact size %dx%d, got %dx%d", liveBarCompactWidth, liveBarCompactHeight, w, h)
 	}
 	if len(sizes) < 2 {
 		t.Fatalf("expected OnDesiredSize notifications across collapse/expand, got %v", sizes)
@@ -147,8 +147,8 @@ func TestLiveBarCompactIslandMiniOrbRMSAndDesiredSize(t *testing.T) {
 	// Urgent issue banner expands compact bar width to 520 so buttons never clip.
 	iss := control.NewIssue(control.IssueNetworkDisconnected)
 	lb.SetIssue(&iss)
-	if w, h := lb.DesiredSize(); w != liveBarWindowWidth || h <= 44 {
-		t.Fatalf("expected issue expansion width=%d height>44, got %dx%d", liveBarWindowWidth, w, h)
+	if w, h := lb.DesiredSize(); w != liveBarWindowWidth || h <= liveBarCompactHeight {
+		t.Fatalf("expected issue expansion width=%d height above compact, got %dx%d", liveBarWindowWidth, w, h)
 	}
 	lb.SetIssue(nil)
 
@@ -156,12 +156,12 @@ func TestLiveBarCompactIslandMiniOrbRMSAndDesiredSize(t *testing.T) {
 	var fallbackHeights []int
 	lbFallback := NewCompactLiveBarState(LangEN, 1)
 	lbFallback.OnDesiredHeight = func(h int) { fallbackHeights = append(fallbackHeights, h) }
-	ttFB := mygoui.NewTester(func() { RenderLiveBar(lbFallback) }, 260, 44)
+	ttFB := mygoui.NewTester(func() { RenderLiveBar(lbFallback) }, liveBarCompactWidth, liveBarCompactHeight)
 	defer ttFB.Close()
 	ttFB.Frame()
 	lbFallback.SetTranscript("Look at the export button.")
 	ttFB.Frame()
-	if len(fallbackHeights) == 0 || fallbackHeights[len(fallbackHeights)-1] <= 44 {
+	if len(fallbackHeights) == 0 || fallbackHeights[len(fallbackHeights)-1] <= liveBarCompactHeight {
 		t.Fatalf("expected OnDesiredHeight fallback updates, got %v", fallbackHeights)
 	}
 
@@ -507,8 +507,8 @@ func TestQuickSettingsEightRowsAndAllSevenSubpages(t *testing.T) {
 	if !tt.HasText("Google · Gemini 4 Live") || tt.HasText("Google AI Studio · Gemini 4 Live") {
 		t.Fatalf("Your AI should show concise single-line Google model title; texts=%v", tt.Texts())
 	}
-	if gotH := QuickSettingsDesiredHeight(QSYourAI); gotH != 418 {
-		t.Fatalf("QuickSettingsDesiredHeight(QSYourAI)=%d, want 418", gotH)
+	if gotH := QuickSettingsDesiredHeight(QSYourAI); gotH != 540 {
+		t.Fatalf("QuickSettingsDesiredHeight(QSYourAI)=%d, want 540", gotH)
 	}
 	_ = tt.Click("极速")
 	_ = tt.Click("阿里云百炼 · Qwen3.8")
@@ -1029,7 +1029,7 @@ func TestFinalPiReviewShardC_QuickInputAndQuickSettingsRegressions(t *testing.T)
 }
 
 func TestLiveBarNativeDragHandleThresholdPointerDragAndWayland(t *testing.T) {
-	// 1. Native .DragWindow() 6-dot grab handle on 260x44 LiveBar MUST trigger WindowDrags() >= 1.
+	// 1. Native .DragWindow() 6-dot grab handle on the compact island LiveBar MUST trigger WindowDrags() >= 1.
 	lb := NewCompactLiveBarState(LangZH, 1)
 	lb.ReduceMotion.Set(true)
 	cursor := mygo.Point{X: 100, Y: 100}
@@ -1050,7 +1050,7 @@ func TestLiveBarNativeDragHandleThresholdPointerDragAndWayland(t *testing.T) {
 		opened = append(opened, m)
 	}
 
-	tt := mygoui.NewTester(func() { RenderLiveBar(lb) }, 260, 44)
+	tt := mygoui.NewTester(func() { RenderLiveBar(lb) }, liveBarCompactWidth, liveBarCompactHeight)
 	defer tt.Close()
 	tt.Frame()
 
@@ -1183,7 +1183,7 @@ func TestLiveBarNativeDragHandleThresholdPointerDragAndWayland(t *testing.T) {
 
 	// 7. Wayland mode (DisableManualPointerDrag=true): short tap works, movement never calls OnMoveWindow/OnCommitWindowDrag.
 	lb.DisableManualPointerDrag = true
-	tt.Resize(260, 44)
+	tt.Resize(liveBarCompactWidth, liveBarCompactHeight)
 	tt.Frame()
 	moves = nil
 	commits = nil

@@ -222,17 +222,14 @@ func paintSandboxWorkspace(p *ui.Painter, r ui.Rect, spec tutor.SandboxSpec, lan
 	if p == nil || r.Empty() || spec.LogicalSize.Width <= 0 || spec.LogicalSize.Height <= 0 {
 		return
 	}
-	sx := float64(r.W) / spec.LogicalSize.Width
-	sy := float64(r.H) / spec.LogicalSize.Height
-
-	// Mock document frame: white sheet, quiet title bar, and the sandbox's illustration placed in a
-	// region that never overlaps any graded target (top-right, logical 820..1220 × 70..300).
+	// Mock document frame: white sheet and quiet title bar around the sandbox's own drawing.
 	p.Shadow(r, 14, 0, 6, 18, -6, s.RGBA(14, 26, 51, 0.10))
 	p.Fill(r, s.Hex("#FFFFFF"), 14)
-	headerRect := ui.Rect{X: r.X, Y: r.Y, W: r.W, H: 38}
+	sheet := newPracticeSheet(p, r, struct{ W, H float64 }{spec.LogicalSize.Width, spec.LogicalSize.Height})
 	p.Clip(r, 14, func() {
-		p.Fill(headerRect, s.Hex("#F3F6FB"), 0)
-		p.Line(r.X, r.Y+38, r.X+r.W, r.Y+38, 1, s.Hex("#E1E8F2"))
+		paintSheet(sheet, spec, lang)
+		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: sheetBarHeight}, s.Hex("#F3F6FB"), 0)
+		p.Line(r.X, r.Y+sheetBarHeight, r.X+r.W, r.Y+sheetBarHeight, 1, s.Hex("#E1E8F2"))
 	})
 	p.Border(r, s.Hex("#E1E8F2"), 1, 14)
 	for i, dot := range []string{"#F87171", "#FBBF24", "#34D399"} {
@@ -242,54 +239,6 @@ func paintSandboxWorkspace(p *ui.Painter, r ui.Rect, spec tutor.SandboxSpec, lan
 	title := sandboxDisplayTitle(spec, lang)
 	if tl := p.ShapeText(title, s.Of(s.FontSize(13), s.FontWeight(s.Semibold)), r.W-120); tl != nil {
 		p.Text(tl, r.X+72, r.Y+11, s.Hex("#46566E"))
-	}
-
-	if head := sandboxHeadline(spec.ID, lang); head != "" {
-		if hl := p.ShapeText(head, s.Of(s.FontSize(float32(30*sy)), s.FontWeight(s.Bold)), float32(600*sx)); hl != nil {
-			p.Text(hl, r.X+float32(110*sx), r.Y+float32(76*sy), s.Hex("#0E1A33"))
-		}
-	}
-
-	if bm := assetBitmap(sandboxArtFor(spec.ID)); bm != nil {
-		art := ui.Rect{
-			X: r.X + float32(820*sx),
-			Y: r.Y + float32(70*sy),
-			W: float32(400 * sx),
-			H: float32(230 * sy),
-		}
-		p.Image(bm, art, ui.Contain)
-	}
-
-	// Render each deterministic sandbox target box with crisp readable label.
-	for i, tgt := range spec.Targets {
-		tr := ui.Rect{
-			X: r.X + float32(tgt.LogicalRect.X*sx),
-			Y: r.Y + float32(tgt.LogicalRect.Y*sy),
-			W: float32(tgt.LogicalRect.Width * sx),
-			H: float32(tgt.LogicalRect.Height * sy),
-		}
-		if tr.W < 24 {
-			tr.W = 24
-		}
-		if tr.H < 20 {
-			tr.H = 20
-		}
-		p.Fill(tr, s.Hex("#F5F8FE"), 10)
-		p.Border(tr, s.Hex("#BFD3F6"), 1.5, 10)
-		lbl := localizedSandboxTargetLabel(tgt.ID, i, lang)
-		if lbl == "" {
-			lbl = tgt.PosterText
-		}
-		subY := tr.Y + 24
-		if lay := p.ShapeText(lbl, s.Of(s.FontSize(11), s.FontWeight(s.Medium)), tr.W-16); lay != nil {
-			p.Text(lay, tr.X+8, tr.Y+6, s.Hex("#1D4ED8"))
-			subY = tr.Y + 6 + lay.Height + 2
-		}
-		if tgt.PosterText != "" && tgt.PosterText != lbl && subY+14 <= tr.Y+tr.H {
-			if sub := p.ShapeText(tgt.PosterText, s.Of(s.FontSize(10)), tr.W-16); sub != nil {
-				p.Text(sub, tr.X+8, subY, s.Hex("#475569"))
-			}
-		}
 	}
 }
 

@@ -5,7 +5,6 @@ import (
 	"runtime"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
@@ -28,17 +27,17 @@ var (
 	iconOnbSpinnerDot   = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a9 9 0 0 1 9 9"/></svg>`))
 )
 
-// Gallery Klein Cobalt ceramic card for the primary 2+2 Choose-AI hero card (white text >= 5.2:1 everywhere).
+// Deep-water card for the primary Choose-AI hero card (white text >= 5.2:1 everywhere).
 var (
 	gradOnbPrimaryCard = &ui.LinearGradient{
-		From:  s.Hex("#1B5CFF"),
-		To:    s.Hex("#113DB3"),
+		From:  s.Hex("#0B6A82"),
+		To:    s.Hex("#075069"),
 		Angle: 145,
 		Oklab: true,
 	}
 	gradOnbPrimaryCardHover = &ui.LinearGradient{
-		From:  s.Hex("#144BE0"),
-		To:    s.Hex("#0F349C"),
+		From:  s.Hex("#096078"),
+		To:    s.Hex("#06455B"),
 		Angle: 145,
 		Oklab: true,
 	}
@@ -302,7 +301,7 @@ type OnboardingUIState struct {
 	ExecPermNeeded   *ui.Signal[string]
 	ShowExecPermRows bool
 
-	// v0.7.1 2+2 Choose-AI, role-typed models, local 5-backend, CLI discovery, text-only & practice coach signals.
+	// v0.7.1 Choose-AI, role-typed models, local 5-backend, CLI discovery, text-only & practice coach signals.
 	ChooseAICard          *ui.Signal[string] // "multi_platform", "cli", "store_cloud", "local", "apikey"
 	ChooseAISubview       *ui.Signal[string] // "", "multi_platform", "apikey", "local", "cli"
 	SelectedPlatform      *ui.Signal[config.PlatformID]
@@ -388,7 +387,6 @@ type OnboardingUIState struct {
 	OnOpenExecPermSettings            func(target string)
 
 	// Unexported UI animation & test-only layout hooks.
-	previewCycleIdx         *ui.Signal[int]
 	manualPlatformSelected  bool
 	showFinderRevealForTest bool
 	storeModeForTest        *bool
@@ -472,7 +470,6 @@ func NewOnboardingUIState(langSig *ui.Signal[Language], initial control.Onboardi
 		CoachTaskCircleDone:   ui.NewSignal(false),
 		CoachTaskSkillDone:    ui.NewSignal(false),
 		CoachTaskSafetyDone:   ui.NewSignal(false),
-		previewCycleIdx:       ui.NewSignal(0),
 	}
 }
 
@@ -733,12 +730,15 @@ var (
 		s.Padding(s.Pad(28, 8, 28, 12)),
 		s.Align(s.Start),
 		s.Justify(s.Center),
-		s.Background(s.LightDark(s.Hex("#EDF3FA"), s.Hex("#0F182A"))),
+		s.Background(s.LightDark(s.Hex("#DFF2F5"), s.Hex("#052F42"))),
 		s.BorderWidth(0, 1, 0, 0),
 		s.BorderColor(tokBorderDivider),
 	)
+	// The page column starts from its content's height (a bare Grow would start it from nothing), so
+	// the water band above only takes what the page leaves free.
 	onbMainColumn = s.Of(
 		s.Width(s.Fill),
+		s.Basis(s.MaxContent),
 		s.Grow(1),
 		s.MinHeight(0),
 		s.Padding(s.Pad(6, 22, 10, 22)),
@@ -747,6 +747,7 @@ var (
 	)
 	onbStepScroll = s.Of(
 		s.Width(s.Fill),
+		s.Basis(s.MaxContent),
 		s.Grow(1),
 		s.MinHeight(0),
 	)
@@ -920,40 +921,9 @@ func renderWayfindingRouteBar(step control.OnboardingStep, lang Language) {
 	})
 }
 
-func renderOnboardingHeroCompact(step control.OnboardingStep, title, subtitle string) {
-	artH := float32(84)
-	switch step {
-	case control.OnboardingStepWelcome:
-		artH = 128
-		if !buildflags.DisableControlledExecution {
-			artH = 92 // Leaves clean headroom under the top route bar for the help-mode choice.
-		}
-	case control.OnboardingStepComplete:
-		artH = 100
-	case control.OnboardingStepPermissions:
-		artH = 60
-	case control.OnboardingStepPractice:
-		artH = 54
-	}
-	renderOnboardingHeroCompactHeight(step, title, subtitle, artH)
-}
-
-func renderOnboardingHeroCompactHeight(step control.OnboardingStep, title, subtitle string, artH float32) {
-	artName := artOnbWelcome
-	switch step {
-	case control.OnboardingStepPermissions:
-		artName = artOnbPermissions
-	case control.OnboardingStepProviderSetup:
-		artName = artOnbProvider
-	case control.OnboardingStepPractice:
-		artName = artOnbPractice
-	case control.OnboardingStepComplete:
-		artName = artOnbComplete
-	}
+// renderOnboardingHeading draws the title and one-line explanation under the water band.
+func renderOnboardingHeading(title, subtitle string) {
 	ui.Column().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-		if artH > 0 {
-			renderArt(artName, artH*720/440, artH)
-		}
 		ui.Text(title).Style(onbHeroHeading)
 		ui.Text(subtitle).Style(onbHeroSub)
 	})
@@ -967,33 +937,6 @@ func renderBackCircleButton(label string, onClick func()) {
 	}).Children(func() {
 		ui.Icon(iconOnbChevronLeft).Style(s.Width(16), s.Height(16), s.TextColor(tokInkSecondary))
 	})
-}
-
-type welcomePreviewItem struct {
-	Prompt string
-	Phase  string
-	Result string
-}
-
-func welcomePreviewItems(lang Language) [3]welcomePreviewItem {
-	v := v070For(lang)
-	return [3]welcomePreviewItem{
-		{
-			Prompt: v.OnbPreview1Ask,
-			Phase:  v.OnbPreview1Phase,
-			Result: v.OnbPreview1Done,
-		},
-		{
-			Prompt: v.OnbPreview2Ask,
-			Phase:  v.OnbPreview2Phase,
-			Result: v.OnbPreview2Done,
-		},
-		{
-			Prompt: v.OnbPreview3Ask,
-			Phase:  v.OnbPreview3Phase,
-			Result: v.OnbPreview3Done,
-		},
-	}
 }
 
 func platformDisplayLabel(id config.PlatformID, lang Language) string {
@@ -1082,80 +1025,6 @@ func onboardingShortcutKeycaps(state *OnboardingUIState) []string {
 	return platformShortcutKeycaps()
 }
 
-func renderWelcomePreviewBar(state *OnboardingUIState, lang Language, reduce bool) {
-	items := welcomePreviewItems(lang)
-	idx := 0
-	if !reduce && state.previewCycleIdx != nil {
-		idx = state.previewCycleIdx.Get() % len(items)
-		if idx < 0 {
-			idx = 0
-		}
-	}
-	item := items[idx]
-	r := ActiveRadiusSpec()
-
-	ui.Column().Style(
-		s.Width(s.Fill),
-		s.MaxWidth(520),
-		s.Padding(s.Pad(14, 18)),
-		s.Gap(10),
-		s.Radius(r.Bar),
-		s.Background(tokSurface),
-		s.BorderWidth(1),
-		s.BorderColor(tokBorder),
-		s.Shadow(shadowCard),
-	).Label(v070For(lang).OnbPreviewLabel).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
-			ui.Icon(iconBrandMark).Style(s.Width(22), s.Height(22), s.NoShrink(true))
-			ui.Text(item.Prompt).Style(
-				s.FontSize(14),
-				s.FontWeight(s.Semibold),
-				s.TextColor(tokInkPrimary),
-				s.Grow(1),
-				s.MinWidth(0),
-				s.SingleLine(true),
-				s.Ellipsis("…"),
-			)
-			ui.Row().Style(
-				s.Padding(s.Pad(4, 10)),
-				s.Gap(6),
-				s.Align(s.Center),
-				s.Radius(999),
-				s.NoShrink(true),
-				s.Background(tokStatusOKBg),
-			).Children(func() {
-				ui.Icon(iconCheck).Style(s.Width(13), s.Height(13), s.TextColor(tokStatusOKFg))
-				ui.Text(item.Result).Style(s.FontSize(MinBodyFontSize), s.FontWeight(s.Medium), s.TextColor(tokStatusOKFg), s.NoWrap(true))
-			})
-		})
-
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.Icon(iconOnbSpinnerDot).Style(s.Width(13), s.Height(13), s.TextColor(tokAccentInk), s.NoShrink(true))
-			ui.Text(item.Phase).Style(s.FontSize(MinBodyFontSize), s.TextColor(tokInkSecondary), s.Grow(1), s.MinWidth(0))
-			ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-				for i := 0; i < len(items); i++ {
-					dotIdx := i
-					active := i == idx
-					w := float32(6)
-					col := tokBorder
-					if active {
-						w = 18
-						col = tokSignal
-					}
-					ui.Box().Style(
-						s.Width(w), s.Height(6), s.Radius(3),
-						s.Background(col), s.Cursor(s.CursorPointer), motionState,
-					).Label(fmt.Sprintf("preview-%d", i+1)).OnClick(func() {
-						if state.previewCycleIdx != nil {
-							state.previewCycleIdx.Set(dotIdx)
-						}
-					})
-				}
-			})
-		})
-	})
-}
-
 func renderChooseAIMainGrid(state *OnboardingUIState, lang Language, ctx *ui.Context) {
 	v := v070For(lang)
 	activeCard := state.ChooseAICard.Get()
@@ -1168,233 +1037,154 @@ func renderChooseAIMainGrid(state *OnboardingUIState, lang Language, ctx *ui.Con
 	}
 	r := ActiveRadiusSpec()
 
-	ui.Column().Style(s.Width(s.Fill), s.MaxWidth(580), s.Gap(4), s.Align(s.Start)).Children(func() {
-		ui.Text(v.OnbChooseAITitle).Style(
-			s.FontSize(24), s.FontWeight(s.Semibold), s.TextColor(tokInkPrimary), s.LetterSpacing(-0.5),
-		)
-		ui.Text(v.OnbChooseAISub).Style(s.FontSize(14), s.TextColor(tokInkSecondary))
+	ui.Row().Style(s.Width(s.Fill), s.MaxWidth(580), s.Gap(12), s.Align(s.Center)).Children(func() {
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4), s.Align(s.Start)).Children(func() {
+			ui.Text(v.OnbChooseAITitle).Style(
+				s.FontSize(24), s.FontWeight(s.Semibold), s.TextColor(tokInkPrimary), s.LetterSpacing(-0.5),
+			)
+			ui.Text(v.OnbChooseAISub).Style(s.FontSize(14), s.TextColor(tokInkSecondary))
+		})
+		renderOnboardingMascot(state, 56, state.keyPageMood)
 	})
 
-	// Symmetric 2+2 Grid: two equal primary cards on top (~184px), two compact cards below (~84px).
-	ui.Column().Style(s.Width(s.Fill), s.MaxWidth(580), s.Gap(12)).Children(func() {
-		// Top row: Multi-model AI platform (left) + CLI Subscription / Store Cloud (right).
-		ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Stretch)).Children(func() {
-			multiSelected := activeCard == "multi_platform"
-			multiBorder := s.RGBA(255, 255, 255, 0.22)
-			var multiBorderW float32 = 1
-			if multiSelected {
-				multiBorder = tokSignal
-				multiBorderW = 2.5
+	ui.Column().Style(s.Width(s.Fill), s.MaxWidth(580), s.Gap(8)).Children(func() {
+		multiSelected := activeCard == "multi_platform"
+		multiBorder := s.Transparent
+		if multiSelected {
+			multiBorder = s.LightDark(s.Hex("#087389"), s.Hex("#A4EBEF"))
+		}
+		ui.Row().Style(
+			s.Width(s.Fill),
+			s.MinHeight(104),
+			s.Padding(s.Pad(14, 16)),
+			s.Gap(12),
+			s.Align(s.Center),
+			s.Radius(r.Card),
+			ui.GradientFill(gradOnbPrimaryCard),
+			s.BorderWidth(2.5),
+			s.BorderColor(multiBorder),
+			s.Shadow(shadowSelected),
+			s.Cursor(s.CursorPointer),
+			motionState,
+			s.Hover(ui.GradientFill(gradOnbPrimaryCardHover)),
+			s.Pressed(s.Scale(0.99)),
+		).Label(v.OnbCardMultiTitle).OnClick(func() {
+			state.ChooseAICard.Set("multi_platform")
+			if !slices.Contains(config.MultiModelPlatformIDs(), state.SelectedPlatform.Peek()) {
+				setOnboardingPlatform(state, defaultMultiPlatform(lang))
 			}
-			// Borderless flex wrappers guarantee exact 50/50 outer widths regardless of selected border thickness.
-			ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-				ui.Column().Style(
-					s.Width(s.Fill),
-					s.Height(184),
-					s.Padding(s.Pad(16, 18)),
-					s.Radius(r.Card),
-					ui.GradientFill(gradOnbPrimaryCard),
-					s.BorderWidth(multiBorderW),
-					s.BorderColor(multiBorder),
-					s.Shadow(shadowSelected),
-					s.Cursor(s.CursorPointer),
-					motionState,
-					s.Hover(ui.GradientFill(gradOnbPrimaryCardHover)),
-					s.Pressed(s.Scale(0.99)),
-				).Label(v.OnbCardMultiTitle).OnClick(func() {
-					state.ChooseAICard.Set("multi_platform")
-					if !slices.Contains(config.MultiModelPlatformIDs(), state.SelectedPlatform.Peek()) {
-						setOnboardingPlatform(state, defaultMultiPlatform(lang))
-					}
-				}).Children(func() {
-					ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-						ui.Box().Style(
-							s.Width(34), s.Height(34), s.Radius(10),
-							s.Align(s.Center), s.Justify(s.Center),
-							s.Background(s.RGBA(255, 255, 255, 0.20)),
-						).Children(func() {
-							ui.Icon(iconSparkles).Style(s.Width(18), s.Height(18), s.TextColor(s.Hex("#FFFFFF")))
-						})
-						ui.Spacer()
-						ui.Row().Style(
-							s.Padding(s.Pad(3, 10)),
-							s.Radius(999),
-							s.Background(s.RGBA(14, 26, 51, 0.30)),
-						).Children(func() {
-							ui.Text(v.OnbHeroBadge).Style(
-								s.FontSize(MinBodyFontSize), s.FontWeight(s.Semibold), s.TextColor(s.Hex("#FFFFFF")), s.NoWrap(true),
-							)
-						})
-					})
-					ui.Spacer()
-					ui.Column().Style(s.Gap(5), s.Align(s.Start)).Children(func() {
-						ui.Text(v.OnbCardMultiTitle).Style(
-							s.FontSize(18), s.FontWeight(s.Semibold), s.TextColor(s.Hex("#FFFFFF")), s.LetterSpacing(-0.3),
-						)
-						ui.Text(v.OnbCardMultiSub).Style(
-							s.FontSize(MinBodyFontSize), s.LineHeight(1.36), s.TextColor(s.RGBA(255, 255, 255, 0.96)),
-						)
-					})
-				})
+		}).Children(func() {
+			ui.Box().Style(
+				s.Width(40), s.Height(40), s.Radius(12), s.NoShrink(true),
+				s.Align(s.Center), s.Justify(s.Center),
+				s.Background(s.RGBA(255, 255, 255, 0.20)),
+			).Children(func() {
+				ui.Icon(iconSparkles).Style(s.Width(20), s.Height(20), s.TextColor(s.Hex("#FFFFFF")))
 			})
-
-			rightID := "cli"
-			rightTitle := v.OnbCardCLITitle
-			rightSub := v.OnbCardCLISub
-			rightBadge := v.OnbCLICardBadge
-			rightIcon := iconOnbTerminal
-			if isStore {
-				rightID = "store_cloud"
-				rightTitle = v.OnbCardStoreCloudTitle
-				rightSub = v.OnbCardStoreCloudSub
-				rightBadge = v.OnbStoreCloudBadge
-				rightIcon = iconOnbServer
-			}
-			rightSelected := activeCard == rightID
-			rightBorder := tokBorder
-			var rightBorderW float32 = 1
-			rightBg := tokSurface
-			if rightSelected {
-				rightBorder = s.LightDark(s.Hex("#0284C7"), s.Hex("#7DD3FC"))
-				rightBorderW = 2.5
-				rightBg = s.LightDark(s.Hex("#F0F9FF"), s.RGBA(56, 189, 248, 0.12))
-			}
-			ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-				ui.Column().Style(
-					s.Width(s.Fill),
-					s.Height(184),
-					s.Padding(s.Pad(16, 18)),
-					s.Radius(r.Card),
-					s.Background(rightBg),
-					s.BorderWidth(rightBorderW),
-					s.BorderColor(rightBorder),
-					s.Cursor(s.CursorPointer),
-					motionState,
-					s.Hover(s.Background(tokSurfaceHover)),
-					s.Pressed(s.Scale(0.99)),
-				).Label(rightTitle).OnClick(func() {
-					state.ChooseAICard.Set(rightID)
-				}).Children(func() {
-					ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-						ui.Box().Style(
-							s.Width(34), s.Height(34), s.Radius(10),
-							s.Align(s.Center), s.Justify(s.Center),
-							s.Background(tokAccentSoft),
-						).Children(func() {
-							ui.Icon(rightIcon).Style(s.Width(18), s.Height(18), s.TextColor(tokAccentInk))
-						})
-						ui.Spacer()
-						ui.Row().Style(
-							s.Padding(s.Pad(3, 10)),
-							s.Radius(999),
-							s.Background(tokSurfaceSubtle),
-							s.BorderWidth(1),
-							s.BorderColor(tokBorder),
-						).Children(func() {
-							ui.Text(rightBadge).Style(
-								s.FontSize(MinBodyFontSize), s.FontWeight(s.Medium), s.TextColor(tokInkSecondary), s.NoWrap(true),
-							)
-						})
-					})
-					ui.Spacer()
-					ui.Column().Style(s.Gap(5), s.Align(s.Start)).Children(func() {
-						ui.Text(rightTitle).Style(
-							s.FontSize(18), s.FontWeight(s.Semibold), s.TextColor(tokInkPrimary), s.LetterSpacing(-0.3),
-						)
-						ui.Text(rightSub).Style(
-							s.FontSize(MinBodyFontSize), s.LineHeight(1.36), s.TextColor(tokInkSecondary),
-						)
-					})
-				})
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4), s.Align(s.Start)).Children(func() {
+				ui.Text(v.OnbCardMultiTitle).Style(
+					s.FontSize(18), s.FontWeight(s.Semibold), s.TextColor(s.Hex("#FFFFFF")), s.LetterSpacing(-0.3),
+				)
+				ui.Text(v.OnbCardMultiSub).Style(
+					s.FontSize(MinBodyFontSize), s.LineHeight(1.36), s.TextColor(s.Hex("#FFFFFF")),
+				)
+			})
+			ui.Row().Style(
+				s.Padding(s.Pad(3, 10)), s.Radius(999), s.NoShrink(true),
+				s.Background(s.Hex("#FFFFFF")),
+			).Children(func() {
+				ui.Text(v.OnbHeroBadge).Style(
+					s.FontSize(MinBodyFontSize), s.FontWeight(s.Semibold), s.TextColor(s.Hex("#064B5E")), s.NoWrap(true),
+				)
 			})
 		})
 
-		// Bottom row: Local model (left) + Single-vendor / custom API key (right).
-		type compactOption struct {
+		type otherOption struct {
 			ID    string
 			Icon  *ui.SVG
 			Title string
 			Sub   string
+			Badge string
 		}
-		bottomOpts := []compactOption{
-			{
-				ID:    "local",
-				Icon:  iconCpu,
-				Title: v.OnbCardLocalTitle,
-				Sub:   v.OnbCardLocalSub,
-			},
-			{
-				ID:    "apikey",
-				Icon:  iconOnbKey,
-				Title: v.OnbCardAPIKeyTitle,
-				Sub:   v.OnbCardAPIKeySub,
-			},
+		subscription := otherOption{ID: "cli", Icon: iconOnbTerminal, Title: v.OnbCardCLITitle, Sub: v.OnbCardCLISub, Badge: v.OnbCLICardBadge}
+		if isStore {
+			subscription = otherOption{ID: "store_cloud", Icon: iconOnbServer, Title: v.OnbCardStoreCloudTitle, Sub: v.OnbCardStoreCloudSub, Badge: v.OnbStoreCloudBadge}
 		}
-		ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Stretch)).Children(func() {
-			for _, opt := range bottomOpts {
-				o := opt
-				selected := activeCard == o.ID
-				borderCol := tokBorder
-				var borderW float32 = 1
-				bgCol := tokSurface
-				if selected {
-					borderCol = s.LightDark(s.Hex("#0284C7"), s.Hex("#7DD3FC"))
-					borderW = 2
-					bgCol = s.LightDark(s.Hex("#F0F9FF"), s.RGBA(56, 189, 248, 0.12))
-				}
-				ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-					ui.Row().Style(
-						s.Width(s.Fill),
-						s.Height(84),
-						s.Padding(s.Pad(10, 14)),
-						s.Gap(11),
-						s.Align(s.Center),
-						s.Radius(r.Card),
-						s.Background(bgCol),
-						s.BorderWidth(borderW),
-						s.BorderColor(borderCol),
-						s.Cursor(s.CursorPointer),
-						motionState,
-						s.Hover(s.Background(tokSurfaceHover)),
-					).Label(o.Title).OnClick(func() {
-						state.ChooseAICard.Set(o.ID)
-					}).Children(func() {
-						ui.Box().Style(
-							s.Width(34), s.Height(34), s.Radius(10), s.NoShrink(true),
-							s.Align(s.Center), s.Justify(s.Center),
-							s.Background(tokAccentSoft),
-						).Children(func() {
-							ui.Icon(o.Icon).Style(s.Width(18), s.Height(18), s.TextColor(tokAccentInk))
-						})
-						ui.Column().Style(s.Gap(2), s.Grow(1), s.MinWidth(0), s.Align(s.Start)).Children(func() {
-							ui.Text(o.Title).Style(
-								s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(tokInkPrimary), s.SingleLine(true), s.Ellipsis("…"),
-							)
-							ui.Text(o.Sub).Style(
-								s.FontSize(MinBodyFontSize), s.LineHeight(1.3), s.TextColor(tokInkSecondary),
-							)
-						})
-					})
-				})
+		for _, o := range []otherOption{
+			subscription,
+			{ID: "local", Icon: iconCpu, Title: v.OnbCardLocalTitle, Sub: v.OnbCardLocalSub},
+			{ID: "apikey", Icon: iconOnbKey, Title: v.OnbCardAPIKeyTitle, Sub: v.OnbCardAPIKeySub},
+		} {
+			selected := activeCard == o.ID
+			borderCol := tokBorder
+			var borderW float32 = 1
+			bgCol := tokSurface
+			if selected {
+				borderCol = s.LightDark(s.Hex("#087389"), s.Hex("#A4EBEF"))
+				borderW = 2
+				bgCol = s.LightDark(s.Hex("#E0F4F6"), s.RGBA(164, 235, 239, 0.12))
 			}
-		})
+			ui.Row().Style(
+				s.Width(s.Fill),
+				s.MinHeight(60),
+				s.Padding(s.Pad(8, 14)),
+				s.Gap(11),
+				s.Align(s.Center),
+				s.Radius(r.Card),
+				s.Background(bgCol),
+				s.BorderWidth(borderW),
+				s.BorderColor(borderCol),
+				s.Cursor(s.CursorPointer),
+				motionState,
+				s.Hover(s.Background(tokSurfaceHover)),
+			).Label(o.Title).OnClick(func() {
+				state.ChooseAICard.Set(o.ID)
+			}).Children(func() {
+				ui.Box().Style(
+					s.Width(34), s.Height(34), s.Radius(10), s.NoShrink(true),
+					s.Align(s.Center), s.Justify(s.Center),
+					s.Background(tokAccentSoft),
+				).Children(func() {
+					ui.Icon(o.Icon).Style(s.Width(18), s.Height(18), s.TextColor(tokAccentInk))
+				})
+				ui.Column().Style(s.Gap(2), s.Grow(1), s.MinWidth(0), s.Align(s.Start)).Children(func() {
+					ui.Row().Style(s.Gap(8), s.Align(s.Center), s.MaxWidth(s.Fill)).Children(func() {
+						ui.Text(o.Title).Style(
+							s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(tokInkPrimary), s.SingleLine(true), s.Ellipsis("…"), s.Shrink(1), s.MinWidth(0),
+						)
+						if o.Badge != "" {
+							ui.Row().Style(
+								s.Padding(s.Pad(1, 8)), s.Radius(999), s.NoShrink(true),
+								s.Background(tokSurfaceSubtle), s.BorderWidth(1), s.BorderColor(tokBorder),
+							).Children(func() {
+								ui.Text(o.Badge).Style(
+									s.FontSize(MinBodyFontSize), s.FontWeight(s.Medium), s.TextColor(tokInkSecondary), s.NoWrap(true),
+								)
+							})
+						}
+					})
+					ui.Text(o.Sub).Style(
+						s.FontSize(MinBodyFontSize), s.LineHeight(1.3), s.TextColor(tokInkSecondary),
+					)
+				})
+			})
+		}
 	})
 
 	// Compact beginner free-models tip strip (preserves v0.5.0 walkthrough compatibility & 13px baseline).
 	ui.Row().Style(
 		s.Width(s.Fill), s.MaxWidth(580),
 		s.Padding(s.Pad(7, 12)), s.Radius(r.Card),
-		s.Background(tokStatusOKBg),
-		s.BorderWidth(1), s.BorderColor(s.LightDark(s.Hex("#A7F3D0"), s.RGBA(16, 185, 129, 0.35))),
+		s.Background(tokSurfaceSubtle),
 		s.Align(s.Center), s.Gap(8),
 	).Children(func() {
 		ui.Text(v050Label(lang, "onb_beginner_free_tip")).Style(
-			s.FontSize(MinBodyFontSize), s.TextColor(tokStatusOKFg), s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"),
+			s.FontSize(MinBodyFontSize), s.TextColor(tokInkSecondary), s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"),
 		)
 		ui.Row().Style(
 			s.Padding(s.Pad(4, 10)), s.Radius(999),
-			s.Background(tokSurface), s.BorderWidth(1),
-			s.BorderColor(s.LightDark(s.Hex("#A7F3D0"), s.RGBA(16, 185, 129, 0.45))),
+			s.Background(tokSurface), s.BorderWidth(1), s.BorderColor(tokBorder),
+			motionState, s.Hover(s.Background(tokSurfaceHover)),
 			s.NoShrink(true), s.Cursor(s.CursorPointer),
 		).Label(v050Label(lang, "free_guide_btn")).OnClick(func() {
 			target := config.FreeTierGuideURL(string(lang))
@@ -1404,7 +1194,7 @@ func renderChooseAIMainGrid(state *OnboardingUIState, lang Language, ctx *ui.Con
 				ctx.OpenURL(target)
 			}
 		}).Children(func() {
-			ui.Text(v050Label(lang, "free_guide_btn")).Style(s.FontSize(MinBodyFontSize), s.FontWeight(s.Semibold), s.TextColor(tokStatusOKFg), s.NoWrap(true))
+			ui.Text(v050Label(lang, "free_guide_btn")).Style(s.FontSize(MinBodyFontSize), s.FontWeight(s.Semibold), s.TextColor(tokAccentInk), s.NoWrap(true))
 		})
 	})
 }
@@ -1480,16 +1270,11 @@ func renderChooseAIAPIKeySubviewFor(state *OnboardingUIState, lang Language, ctx
 		state.PrefixHintText.Set(localizedPrefixHint(lang, raw))
 	}
 
-	ui.Column().Style(s.Width(s.Fill), s.MaxWidth(580), s.Gap(3), s.Align(s.Center)).Children(func() {
-		ui.Text(platformDisplayLabel(platform, lang)).Style(
-			s.FontSize(21), s.FontWeight(s.Semibold), s.TextColor(tokInkPrimary), s.LetterSpacing(-0.4),
-		)
-		sub := v.OnbAPIKeySub
-		if spec.RequiresDualKey {
-			sub = v.OnbDoubaoSub
-		}
-		ui.Text(sub).Style(s.FontSize(MinBodyFontSize), s.TextColor(tokInkSecondary), s.TextAlign(s.Center))
-	})
+	keySub := v.OnbAPIKeySub
+	if spec.RequiresDualKey {
+		keySub = v.OnbDoubaoSub
+	}
+	renderOnboardingSubviewHeader(state, platformDisplayLabel(platform, lang), keySub)
 
 	// Minimal centered masked input card.
 	ui.Column().Style(onbCenteredCard, s.MaxWidth(580), s.Padding(s.Pad(12, 16)), s.Gap(8)).Children(func() {
@@ -1613,6 +1398,45 @@ func renderChooseAIAPIKeySubviewFor(state *OnboardingUIState, lang Language, ctx
 		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
 			ui.Icon(iconLock).Style(s.Width(13), s.Height(13), s.TextColor(tokInkMuted), s.NoShrink(true))
 			ui.Text(v.OnbKeychainNote).Style(s.FontSize(MinBodyFontSize), s.TextColor(tokInkMuted), s.Grow(1), s.MinWidth(0))
+		})
+	})
+
+	// Honest probe status + activated role checklist isolated in its own nested ui.Dynamic
+	// so probe status updates never recreate TextInput nodes above.
+	ui.Dynamic(func() {
+		probeMsg := strings.TrimSpace(state.ProbeStatusText.Get())
+		roles := state.ActivatedRoles.Get()
+		isErr := (state.ProbeStatusError != nil && state.ProbeStatusError.Get()) ||
+			(len(roles) == 0 && looksLikeProbeFailureText(probeMsg))
+		if probeMsg == "" && len(roles) == 0 {
+			return
+		}
+		if isErr {
+			ui.Column().Style(
+				s.Width(s.Fill), s.MaxWidth(580), s.Padding(s.Pad(8, 12)), s.Gap(4), s.Radius(12),
+				s.Background(tokStatusDangerBg), s.BorderWidth(1),
+				s.BorderColor(s.LightDark(s.Hex("#FECACA"), s.RGBA(248, 113, 113, 0.35))),
+			).Label(v.OnbProbeErrorLabel).Children(func() {
+				if probeMsg != "" {
+					ui.Text(probeMsg).Style(s.FontSize(MinBodyFontSize), s.FontWeight(s.Semibold), s.TextColor(tokStatusDangerFg))
+				}
+			})
+			return
+		}
+		ui.Column().Style(
+			s.Width(s.Fill), s.MaxWidth(580), s.Padding(s.Pad(8, 12)), s.Gap(4), s.Radius(12),
+			s.Background(tokStatusOKBg), s.BorderWidth(1),
+			s.BorderColor(s.LightDark(s.Hex("#A7F3D0"), s.RGBA(16, 185, 129, 0.35))),
+		).Children(func() {
+			if probeMsg != "" {
+				ui.Text(probeMsg).Style(s.FontSize(MinBodyFontSize), s.FontWeight(s.Semibold), s.TextColor(tokStatusOKFg))
+			}
+			for _, role := range roles {
+				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+					ui.Icon(iconCheck).Style(s.Width(13), s.Height(13), s.TextColor(tokStatusOKFg), s.NoShrink(true))
+					ui.Text(role).Style(s.FontSize(MinBodyFontSize), s.TextColor(tokStatusOKFg))
+				})
+			}
 		})
 	})
 
@@ -1895,45 +1719,6 @@ func renderChooseAIAPIKeySubviewFor(state *OnboardingUIState, lang Language, ctx
 			})
 		})
 	}
-
-	// Honest probe status + activated role checklist isolated in its own nested ui.Dynamic
-	// so probe status updates never recreate TextInput nodes above.
-	ui.Dynamic(func() {
-		probeMsg := strings.TrimSpace(state.ProbeStatusText.Get())
-		roles := state.ActivatedRoles.Get()
-		isErr := (state.ProbeStatusError != nil && state.ProbeStatusError.Get()) ||
-			(len(roles) == 0 && looksLikeProbeFailureText(probeMsg))
-		if probeMsg == "" && len(roles) == 0 {
-			return
-		}
-		if isErr {
-			ui.Column().Style(
-				s.Width(s.Fill), s.MaxWidth(580), s.Padding(s.Pad(8, 12)), s.Gap(4), s.Radius(12),
-				s.Background(tokStatusDangerBg), s.BorderWidth(1),
-				s.BorderColor(s.LightDark(s.Hex("#FECACA"), s.RGBA(248, 113, 113, 0.35))),
-			).Label(v.OnbProbeErrorLabel).Children(func() {
-				if probeMsg != "" {
-					ui.Text(probeMsg).Style(s.FontSize(MinBodyFontSize), s.FontWeight(s.Semibold), s.TextColor(tokStatusDangerFg))
-				}
-			})
-			return
-		}
-		ui.Column().Style(
-			s.Width(s.Fill), s.MaxWidth(580), s.Padding(s.Pad(8, 12)), s.Gap(4), s.Radius(12),
-			s.Background(tokStatusOKBg), s.BorderWidth(1),
-			s.BorderColor(s.LightDark(s.Hex("#A7F3D0"), s.RGBA(16, 185, 129, 0.35))),
-		).Children(func() {
-			if probeMsg != "" {
-				ui.Text(probeMsg).Style(s.FontSize(MinBodyFontSize), s.FontWeight(s.Semibold), s.TextColor(tokStatusOKFg))
-			}
-			for _, role := range roles {
-				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-					ui.Icon(iconCheck).Style(s.Width(13), s.Height(13), s.TextColor(tokStatusOKFg), s.NoShrink(true))
-					ui.Text(role).Style(s.FontSize(MinBodyFontSize), s.TextColor(tokStatusOKFg))
-				})
-			}
-		})
-	})
 }
 
 func renderChooseAILocalSubview(state *OnboardingUIState, lang Language) {
@@ -1971,16 +1756,11 @@ func renderChooseAILocalSubview(state *OnboardingUIState, lang Language) {
 		localBackendOpt{string(config.LocalRuntimeOMLX), "oMLX"},
 	)
 
-	ui.Column().Style(s.Width(s.Fill), s.MaxWidth(580), s.Gap(4), s.Align(s.Center)).Children(func() {
-		ui.Text(v.OnbCardLocalTitle).Style(
-			s.FontSize(22), s.FontWeight(s.Semibold), s.TextColor(tokInkPrimary), s.LetterSpacing(-0.4),
-		)
-		localSub := v.OnbLocalSub
-		if !allowEmbedded {
-			localSub = v071Label(lang, "onb_local_store_sub")
-		}
-		ui.Text(localSub).Style(s.FontSize(MinBodyFontSize), s.TextColor(tokInkSecondary), s.TextAlign(s.Center))
-	})
+	localSub := v.OnbLocalSub
+	if !allowEmbedded {
+		localSub = v071Label(lang, "onb_local_store_sub")
+	}
+	renderOnboardingSubviewHeader(state, v.OnbCardLocalTitle, localSub)
 
 	ui.Column().Style(onbCenteredCard, s.MaxWidth(580), s.Padding(s.Pad(12, 16)), s.Gap(10)).Children(func() {
 		// Header row with localized backends summary.
@@ -2293,7 +2073,7 @@ func renderChooseAILocalSubview(state *OnboardingUIState, lang Language) {
 				ui.Text(actionLbl).Style(s.FontSize(MinBodyFontSize), s.FontWeight(s.Semibold), s.TextColor(tokOnPrimary), s.NoWrap(true))
 			})
 			ui.Spacer()
-			ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(6, 12)), s.Radius(r.Button)).Label(v.OnbLocalOpenSettingsBtn).OnClick(func() {
+			ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(6, 14))).Label(v.OnbLocalOpenSettingsBtn).OnClick(func() {
 				if state.OnOpenSettings != nil {
 					state.OnOpenSettings()
 				}
@@ -2319,9 +2099,7 @@ func renderChooseAICLISubview(state *OnboardingUIState, lang Language) {
 	agents := mergeOnboardingCLIAgents(state.CLIAgents.Get())
 
 	ui.Column().Style(s.Width(s.Fill), s.MaxWidth(580), s.Gap(4), s.Align(s.Start)).Children(func() {
-		ui.Text(v.OnbCardCLITitle).Style(
-			s.FontSize(22), s.FontWeight(s.Semibold), s.TextColor(tokInkPrimary), s.LetterSpacing(-0.4),
-		)
+		renderOnboardingSubviewHeader(state, v.OnbCardCLITitle, "")
 		ui.Row().Style(
 			s.Width(s.Fill), s.Padding(s.Pad(6, 10)), s.Radius(10),
 			s.Background(tokStatusWarnBg), s.BorderWidth(1),
@@ -2986,32 +2764,27 @@ func renderChooseAIAPIKeyFooter(state *OnboardingUIState, lang Language, forcedP
 	})
 }
 
-func renderPracticeCoachTaskRow(done bool, title, btnLabel string, onRun func()) {
+// doneLabel names a finished task for screen readers, which do not see the check.
+func renderPracticeCoachTaskRow(icon *ui.SVG, done bool, title, doneLabel, btnLabel string, onRun func()) {
 	ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
-		circleBg := tokSurfaceSubtle
-		circleBorder := tokBorder
+		tileBg, mark, ink := tokAccentSoft, icon, tokAccentInk
 		if done {
-			circleBg = tokStatusOKBg
-			circleBorder = tokStatusOKFg
+			tileBg, mark, ink = tokStatusOKBg, iconCheck, tokStatusOKFg
 		}
-		ui.Box().Style(
-			s.Width(26), s.Height(26), s.Radius(13), s.NoShrink(true),
-			s.Align(s.Center), s.Justify(s.Center),
-			s.Background(circleBg), s.BorderWidth(1), s.BorderColor(circleBorder),
-		).Children(func() {
-			if done {
-				ui.Icon(iconCheck).Style(s.Width(14), s.Height(14), s.TextColor(tokStatusOKFg))
-			} else {
-				ui.Icon(iconOnbChevronRight).Style(s.Width(13), s.Height(13), s.TextColor(tokInkMuted))
-			}
+		tile := ui.Box().Style(
+			s.Width(30), s.Height(30), s.Radius(10), s.NoShrink(true),
+			s.Align(s.Center), s.Justify(s.Center), s.Background(tileBg),
+		)
+		if done {
+			tile = tile.Label(title + " · " + doneLabel)
+		}
+		tile.Children(func() {
+			ui.Icon(mark).Style(s.Width(16), s.Height(16), s.TextColor(ink))
 		})
 		ui.Text(title).Style(
 			styleBodyLabel,
 			s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"),
 		)
-		if done {
-			renderStatusPill(func() string { return "✓" }, func() statusTone { return toneOK })
-		}
 		ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(6, 14))).Label(btnLabel).OnClick(func() {
 			if onRun != nil {
 				onRun()
@@ -3020,6 +2793,52 @@ func renderPracticeCoachTaskRow(done bool, title, btnLabel string, onRun func())
 			ui.Text(btnLabel).Style(s.FontSize(MinBodyFontSize), s.FontWeight(s.Medium), s.TextColor(tokAccentInk), s.NoWrap(true))
 		})
 	})
+}
+
+// onboardingWelcomeCopy is the welcome heading and line. Guide-only builds never act for the user, so they
+// must not promise that the task gets done.
+func onboardingWelcomeCopy(lang Language) (heading, body string) {
+	if buildflags.DisableControlledExecution {
+		c := copyFor(lang)
+		return c.OnbWelcomeHeading, c.OnbWelcomeBody
+	}
+	return firstRunLabel(lang, "welcome_heading"), firstRunLabel(lang, "welcome_body")
+}
+
+// keyPageMood shows what happened to the last verification; the status line says it in words.
+// It must read a signal on every path, because RenderGlacierOrb watches it.
+func (st *OnboardingUIState) keyPageMood() OrbState {
+	switch {
+	case st.ProbeBusy != nil && st.ProbeBusy.Get():
+		return OrbThinking
+	case st.ProbeStatusError != nil && st.ProbeStatusError.Get():
+		return OrbSafetyStop
+	case st.ProviderReady != nil && st.ProviderReady.Get():
+		return OrbDone
+	}
+	return OrbIdle
+}
+
+// renderOnboardingSubviewHeader heads a Choose AI page: 小潜, the choice and one line about it.
+func renderOnboardingSubviewHeader(state *OnboardingUIState, title, subtitle string) {
+	ui.Row().Style(s.Width(s.Fill), s.MaxWidth(580), s.Gap(12), s.Align(s.Center)).Children(func() {
+		renderOnboardingMascot(state, 48, state.keyPageMood)
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3), s.Align(s.Start)).Children(func() {
+			ui.Text(title).Style(
+				s.FontSize(21), s.FontWeight(s.Semibold), s.TextColor(tokInkPrimary), s.LetterSpacing(-0.4),
+			)
+			if subtitle != "" {
+				ui.Text(subtitle).Style(s.FontSize(MinBodyFontSize), s.TextColor(tokInkSecondary))
+			}
+		})
+	})
+}
+
+// renderOnboardingMascot draws 小潜 beside a heading.
+func renderOnboardingMascot(state *OnboardingUIState, size float32, mood func() OrbState) {
+	RenderGlacierOrb(size, mood, func() bool {
+		return state.ReduceMotion != nil && state.ReduceMotion.Get()
+	}).AccessHidden(true)
 }
 
 // RenderOnboarding builds the v0.7.0 OpenSky-grade Glacier Ceramic Onboarding wizard.
@@ -3055,53 +2874,6 @@ func RenderOnboarding(state *OnboardingUIState) {
 		})
 	}
 
-	// Auto-cycle the Welcome simulated floating LiveBar preview card smoothly when not reduced-motion.
-	var previewCancel func()
-	stopPreviewTimer := func() {
-		if previewCancel != nil {
-			previewCancel()
-			previewCancel = nil
-		}
-	}
-	schedulePreviewCycle := func() {
-		stopPreviewTimer()
-		if ctx == nil || state.Step.Peek() != control.OnboardingStepWelcome {
-			return
-		}
-		if state.ReduceMotion != nil && state.ReduceMotion.Peek() {
-			return
-		}
-		previewCancel = ctx.After(3200*time.Millisecond, func() {
-			previewCancel = nil
-			if state.Step.Peek() != control.OnboardingStepWelcome {
-				return
-			}
-			if state.ReduceMotion != nil && state.ReduceMotion.Peek() {
-				return
-			}
-			state.previewCycleIdx.Set((state.previewCycleIdx.Peek() + 1) % 3)
-		})
-	}
-	ui.Watch(func() int {
-		if state.Step.Get() != control.OnboardingStepWelcome {
-			return -1
-		}
-		if state.ReduceMotion != nil && state.ReduceMotion.Get() {
-			return -2
-		}
-		return state.previewCycleIdx.Get()
-	}, func(next, _ int) {
-		if next >= 0 {
-			schedulePreviewCycle()
-		} else {
-			stopPreviewTimer()
-		}
-	})
-	ui.OnCleanup(stopPreviewTimer)
-	if state.Step.Peek() == control.OnboardingStepWelcome && (state.ReduceMotion == nil || !state.ReduceMotion.Peek()) {
-		schedulePreviewCycle()
-	}
-
 	reduceFn := func() bool {
 		return state.ReduceMotion != nil && state.ReduceMotion.Get()
 	}
@@ -3110,6 +2882,12 @@ func RenderOnboarding(state *OnboardingUIState) {
 		// Top horizontal 3-step Terminal Wayfinding route bar.
 		ui.Dynamic(func() {
 			renderWayfindingRouteBar(state.Step.Get(), state.Lang.Get())
+		})
+
+		// The water band: deeper with every step (onboarding_sea.go).
+		ui.Dynamic(func() {
+			densePerms := state.wantsOperate() && state.ShowExecPermRows
+			renderOnboardingSea(onboardingSeaFor(state.Step.Get(), densePerms), reduceFn)
 		})
 
 		ui.Column().Style(onbMainColumn).Children(func() {
@@ -3124,14 +2902,7 @@ func RenderOnboarding(state *OnboardingUIState) {
 
 							switch step {
 							case control.OnboardingStepWelcome:
-								welcomeBody := firstRunLabel(lang, "welcome_body")
-								if buildflags.DisableControlledExecution {
-									welcomeBody = c.OnbWelcomeBody
-								}
-								renderOnboardingHeroCompact(step, c.OnbWelcomeHeading, welcomeBody)
-
-								// Center auto-cycling simulated floating LiveBar preview card.
-								renderWelcomePreviewBar(state, lang, reduceFn())
+								renderOnboardingHeading(onboardingWelcomeCopy(lang))
 
 								if !buildflags.DisableControlledExecution {
 									renderHelpModeChoice(state, lang)
@@ -3185,11 +2956,7 @@ func RenderOnboarding(state *OnboardingUIState) {
 								case textOnly:
 									permSub = v.OnbPermTextOnlyBody
 								}
-								permArtH := float32(52)
-								if densePerms {
-									permArtH = 0
-								}
-								renderOnboardingHeroCompactHeight(step, c.OnbPermHeading, permSub, permArtH)
+								renderOnboardingHeading(c.OnbPermHeading, permSub)
 
 								srRaw := state.ScreenPermStatus.Get()
 								micRaw := state.MicPermStatus.Get()
@@ -3318,9 +3085,9 @@ func RenderOnboarding(state *OnboardingUIState) {
 								if textOnly {
 									pracSub = v.OnbPracticeTextOnlyBody
 								}
-								renderOnboardingHeroCompact(step, v090Label(lang, "onb_try_heading"), pracSub)
+								renderOnboardingHeading(v090Label(lang, "onb_try_heading"), pracSub)
 
-								// 4 Down-to-earth everyday quick-try chips (Nordic sculpted ceramic pills).
+								// 4 Down-to-earth everyday quick-try chips (pills).
 								everydayChips := [4]string{
 									v090Label(lang, "onb_try_chip_1"),
 									v090Label(lang, "onb_try_chip_2"),
@@ -3339,7 +3106,7 @@ func RenderOnboarding(state *OnboardingUIState) {
 										fg := tokInkPrimary
 										if isFirst {
 											bg = tokAccentSoft
-											bc = s.LightDark(s.Hex("#B8CEFF"), s.RGBA(96, 165, 250, 0.40))
+											bc = s.LightDark(s.Hex("#A9D8DE"), s.RGBA(164, 235, 239, 0.40))
 											fg = tokAccentInk
 										}
 										ui.Row().Style(
@@ -3430,22 +3197,25 @@ func RenderOnboarding(state *OnboardingUIState) {
 										}
 									}
 									renderPracticeCoachTaskRow(
-										circleDone,
+										iconMonitor, circleDone,
 										v.OnbCoachTaskCircle,
+										c.OnbSandboxPassed,
 										runLbl,
 										func() { runTask("circle", tutor.SandboxFlyerAnnotateID) },
 									)
 									renderGlacierDivider()
 									renderPracticeCoachTaskRow(
-										skillDone,
+										iconSparkles, skillDone,
 										v.OnbCoachTaskSkill,
+										c.OnbSandboxPassed,
 										runLbl,
 										func() { runTask("skill", tutor.SandboxGuideFinderID) },
 									)
 									renderGlacierDivider()
 									renderPracticeCoachTaskRow(
-										safetyDone,
+										iconShield, safetyDone,
 										v.OnbCoachTaskSafety,
+										c.OnbSandboxPassed,
 										runLbl,
 										func() { runTask("safety", tutor.SandboxMockFormID) },
 									)
@@ -3457,7 +3227,7 @@ func RenderOnboarding(state *OnboardingUIState) {
 								if textOnly {
 									doneSub = v.OnbCompleteTextOnlyBody
 								}
-								renderOnboardingHeroCompact(step, c.OnbFinishHeading, doneSub)
+								renderOnboardingHeading(c.OnbFinishHeading, doneSub)
 
 								ui.Column().Style(onbCenteredCard).Children(func() {
 									scLabel := c.ShortcutVoiceLabel

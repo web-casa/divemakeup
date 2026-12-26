@@ -262,7 +262,6 @@ type Copy struct {
 	SettingsAudioSec          string
 	SettingsMicEnable         string
 	SettingsHandsFree         string
-	SettingsHandsFreeBadge    string
 	SettingsOutputRoute       string
 	RouteAutoLabel            string
 	RouteHeadphonesLabel      string
@@ -584,7 +583,6 @@ func copyEN() Copy {
 		SettingsAudioSec:            "Voice",
 		SettingsMicEnable:           "Enable Microphone",
 		SettingsHandsFree:           "Hands-Free Voice",
-		SettingsHandsFreeBadge:      "M2.5",
 		SettingsOutputRoute:         "Audio Output",
 		RouteAutoLabel:              "Auto",
 		RouteHeadphonesLabel:        "Headphones",
@@ -667,7 +665,7 @@ func copyEN() Copy {
 		OnbSandboxPending:      "Ready",
 		OnbSandboxWindowTitle:  "Dive Makeup · Practice Sandbox",
 		OnbSandboxTargetLegend: "Live vector annotations drawn directly over the practice workspace.",
-		OnbFinishHeading:       "You're Ready",
+		OnbFinishHeading:       "Ready to Dive",
 		OnbFinishBody:          "Use the floating LiveBar or global shortcuts anytime.",
 		OnbResetGuideBtn:       "Restart Guide",
 		OnbFinishBtn:           "Start Using Dive Makeup",
@@ -878,7 +876,6 @@ func copyZH() Copy {
 		SettingsAudioSec:            "语音设置",
 		SettingsMicEnable:           "启用麦克风",
 		SettingsHandsFree:           "免提连续对话",
-		SettingsHandsFreeBadge:      "M2.5",
 		SettingsOutputRoute:         "音频输出设备",
 		RouteAutoLabel:              "自动",
 		RouteHeadphonesLabel:        "耳机",
@@ -961,7 +958,7 @@ func copyZH() Copy {
 		OnbSandboxPending:      "待体验",
 		OnbSandboxWindowTitle:  "Dive Makeup · 练习沙盒",
 		OnbSandboxTargetLegend: "实时矢量标注直接绘制在练习画布上方。",
-		OnbFinishHeading:       "准备就绪",
+		OnbFinishHeading:       "可以下水了",
 		OnbFinishBody:          "随时通过悬浮灵动条或全局快捷键唤醒引导。",
 		OnbResetGuideBtn:       "重新引导",
 		OnbFinishBtn:           "开始使用 Dive Makeup",

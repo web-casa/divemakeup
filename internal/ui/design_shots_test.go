@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"image"
 	"os"
 	"path/filepath"
@@ -99,35 +100,56 @@ func TestExportDesignReviewShots(t *testing.T) {
 				onb.Step.Set(step.step)
 				save(step.name, ttOnb, 680, 600)
 			}
-
-			// LiveBar idle / listening / menu.
-			lb := NewLiveBarStateWithLang(langSig, 1)
-			lb.Theme.Set(mode)
-			lb.OnQuit = func() {} // production wires Quit, which adds a menu row and height
-			ttLB := newVisualTester(t, func() { RenderLiveBar(lb) }, float32(liveBarWindowWidth), float32(lb.DesiredHeight()))
-			saveLB := func(name string) {
-				// Mirror production: the LiveBar window always tracks DesiredHeight().
-				h := lb.DesiredHeight()
-				ttLB.Resize(float32(liveBarWindowWidth), float32(h))
-				save(name, ttLB, liveBarWindowWidth, h)
+			onb.Step.Set(control.OnboardingStepProviderSetup)
+			for _, sub := range []string{"apikey", "local", "cli"} {
+				onb.ChooseAISubview.Set(sub)
+				save("onb-3-"+sub, ttOnb, 680, 600)
 			}
-			saveLB("livebar-idle")
-			lb.Listening.Set(true)
-			lb.SetTranscript("Click the blue Export button in the top-right corner.")
-			saveLB("livebar-listening")
-			lb.Listening.Set(false)
-			lb.SetTranscript("")
-			lb.MenuOpen.Set(true)
-			saveLB("livebar-menu")
-			lb.MenuOpen.Set(false)
+			onb.ChooseAISubview.Set("apikey")
+			onb.ProbeStatusError.Set(true)
+			onb.ProbeStatusText.Set("401 Unauthorized")
+			save("onb-3-apikey-error", ttOnb, 680, 600)
 
+			// Floating island as the app builds it (NewCompactLiveBarStateWithLang), one window per state.
+			island := func(name string, set func(lb *LiveBarState)) {
+				lb := NewCompactLiveBarStateWithLang(langSig, 1)
+				lb.Theme.Set(mode)
+				lb.OnQuit = func() {} // production wires Quit, which adds a menu row and height
+				set(lb)
+				w, h := lb.DesiredSize()
+				save(name, newVisualTester(t, func() { RenderLiveBar(lb) }, float32(w), float32(h)), w, h)
+			}
+			island("island-idle", func(*LiveBarState) {})
+			island("island-hover", func(lb *LiveBarState) { lb.Hovered.Set(true) })
+			island("island-listening", func(lb *LiveBarState) {
+				lb.Listening.Set(true)
+				lb.MicRMS.Set(0.7)
+				lb.SetHeard("t1", "Click the blue Export button")
+			})
+			island("island-thinking", func(lb *LiveBarState) { lb.AwaitingReply.Set(true) })
+			island("island-working", func(lb *LiveBarState) {
+				lb.ExecTaskActive.Set(true)
+				lb.ExecStepNumber.Set(2)
+				lb.ExecTaskStage.Set("打开下载文件夹")
+			})
+			island("island-paused", func(lb *LiveBarState) { lb.SetPhase(control.SessionPhasePaused) })
+			island("island-reply", func(lb *LiveBarState) { lb.SetTranscript("Click the blue Export button in the top-right corner.") })
+			island("island-mini", func(lb *LiveBarState) { lb.CollapsedMini.Set(true) })
+			island("island-menu", func(lb *LiveBarState) { lb.MenuOpen.Set(true) })
+			for _, code := range []control.IssueCode{control.IssueAPIKeyRejected, control.IssueMicPermissionDenied} {
+				island("issue-"+string(code), func(lb *LiveBarState) {
+					iss := control.NewIssue(code)
+					lb.SetIssue(&iss)
+				})
+			}
 			// QuickInput.
 			qi := NewQuickInputState(lang)
 			qi.Theme.Set(mode)
 			qiOpts := QuickInputWindowOptions(qi)
 			ttQI := newVisualTester(t, func() { RenderQuickInput(qi) }, float32(qiOpts.Width), float32(qiOpts.Height))
 			save("quickinput", ttQI, qiOpts.Width, qiOpts.Height)
-			qi.ErrorText.Set(copyFor(lang).SettingsKeyNotSet)
+			iss := control.NewIssue(control.IssueAPIKeyRejected)
+			qi.ErrorText.Set(iss.Title(string(lang)))
 			save("quickinput-error", ttQI, qiOpts.Width, qiOpts.Height)
 
 			// Replay empty.
@@ -136,12 +158,43 @@ func TestExportDesignReviewShots(t *testing.T) {
 			ttRep := newVisualTester(t, func() { RenderReplay(rep) }, 640, 360)
 			save("replay-empty", ttRep, 640, 360)
 
-			// Sandbox preview.
-			sb := NewSandboxPreviewState(langSig, NewOverlayManager(1, false))
-			sb.Theme.Set(mode)
-			sb.SandboxID.Set(tutor.SandboxFlyerAnnotateID)
-			ttSB := newVisualTester(t, func() { RenderSandboxPreview(sb) }, 860, 580)
-			save("sandbox-flyer", ttSB, 860, 580)
+			// Sandbox preview: each practice sheet, then with the simulator's annotations on it.
+			for _, spec := range tutor.AllSandboxes() {
+				ovMgr := NewOverlayManager(1, false)
+				if _, err := ovMgr.BindDisplay(spec.DisplayID, spec.LogicalSize, domain.Point{}, 1); err != nil {
+					t.Fatal(err)
+				}
+				sb := NewSandboxPreviewState(langSig, ovMgr)
+				sb.Theme.Set(mode)
+				sb.ReduceMotion.Set(true)
+				sb.SandboxID.Set(spec.ID)
+				ttSB := newVisualTester(t, func() { RenderSandboxPreview(sb) }, 860, 580)
+				save("sandbox-"+spec.ID, ttSB, 860, 580)
+
+				onbStore, err := config.NewOnboardingStore(filepath.Join(t.TempDir(), "onb.json"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				core := NewSessionCore(SessionCoreOptions{OnboardingStore: onbStore, OverlayManager: ovMgr})
+				if err := core.StartSandboxSession(context.Background(), spec.ID); err != nil {
+					t.Fatal(err)
+				}
+				prompt := spec.PromptEN
+				if lang == LangZH {
+					prompt = spec.PromptZH
+				}
+				if _, err := core.SubmitTextTurn(context.Background(), prompt, domain.Point{}); err != nil {
+					t.Fatal(err)
+				}
+				for deadline := time.Now().Add(3 * time.Second); !core.GradeSandbox(spec.ID, domain.Point{}).Passed; {
+					if time.Now().After(deadline) {
+						t.Fatalf("%s: annotations did not arrive", spec.ID)
+					}
+					time.Sleep(10 * time.Millisecond)
+				}
+				save("sandbox-"+spec.ID+"-marked", ttSB, 860, 580)
+				core.Close()
+			}
 		}
 	}
 }
