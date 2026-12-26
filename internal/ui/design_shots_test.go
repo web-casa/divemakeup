@@ -109,6 +109,16 @@ func TestExportDesignReviewShots(t *testing.T) {
 			onb.ProbeStatusText.Set("401 Unauthorized")
 			save("onb-3-apikey-error", ttOnb, 680, 600)
 
+			// Issue cards.
+			for _, code := range []control.IssueCode{control.IssueAPIKeyRejected, control.IssueMicPermissionDenied} {
+				card := NewLiveBarStateWithLang(langSig, 1)
+				card.Theme.Set(mode)
+				iss := control.NewIssue(code)
+				card.SetIssue(&iss)
+				h := card.DesiredHeight()
+				save("issue-"+string(code), newVisualTester(t, func() { RenderLiveBar(card) }, float32(liveBarWindowWidth), float32(h)), liveBarWindowWidth, h)
+			}
+
 			// LiveBar idle / listening / menu.
 			lb := NewLiveBarStateWithLang(langSig, 1)
 			lb.Theme.Set(mode)

@@ -855,6 +855,17 @@ func (st *LiveBarState) DesiredHeight() int {
 	return h
 }
 
+// issueMood is the face 小潜 wears on an issue card; the title says what happened.
+func issueMood(severity control.IssueSeverity) OrbState {
+	switch severity {
+	case control.IssueSeverityError, control.IssueSeverityCritical:
+		return OrbSafetyStop
+	case control.IssueSeverityWarning:
+		return OrbPaused
+	}
+	return OrbIdle
+}
+
 // issueCardDesiredHeight estimates the tight non-clipping height of a floating Issue Card
 // (title + optional wrapped summary + wrapping primary/secondary action pills + shadow breathing)
 // so action buttons NEVER clip at the bottom of the LiveBar window on macOS or Windows DPI.
@@ -863,11 +874,18 @@ func issueCardDesiredHeight(iss *control.Issue, lang Language) int {
 		return 0
 	}
 	langStr := string(lang)
-	// Base: outer gap (8) + card vertical padding (24) + title row (22) + inner gaps (16) + shadow breathing (16).
-	h := 86
+	// Base: outer gap (8) + card vertical padding (24) + title row with 小潜 (26) + inner gaps (16) + shadow breathing (16).
+	h := 90
 	if summary := strings.TrimSpace(iss.Summary(langStr)); summary != "" {
-		// Summary uses s.MaxLines(2) at 13px CaptionFontSize; reserve 48px for 2 crisp lines.
-		h += 48
+		// Summary wraps to at most three 13px lines; a line holds about 62 Latin letters or 31 CJK glyphs.
+		units := 0
+		for _, r := range summary {
+			units++
+			if r >= 0x2E80 {
+				units++
+			}
+		}
+		h += 8 + 20*min(3, (units+61)/62)
 	}
 	const maxRowW = 472 // 520 window - 16 outer pad - 32 card pad
 	visActions := 0
@@ -2190,7 +2208,8 @@ func RenderLiveBar(state *LiveBarState) {
 			}
 			ui.Column().Style(liveBarFloatingCard).Material(glacierGlassMaterial(false)).Children(func() {
 				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-					ui.Text(iss.Title(langStr)).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(accentFg), s.Grow(1))
+					renderStillOrb(26, issueMood(iss.Severity))
+					ui.Text(iss.Title(langStr)).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(accentFg), s.Grow(1), s.MinWidth(0))
 					ui.Box().Style(s.Width(22), s.Height(22), s.Radius(11), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer)).Label(copyFor(state.Lang.Get()).Cancel).OnClick(func() {
 						state.SetIssue(nil)
 					}).Children(func() {
@@ -2198,7 +2217,7 @@ func RenderLiveBar(state *LiveBarState) {
 					})
 				})
 				if summary := strings.TrimSpace(iss.Summary(langStr)); summary != "" {
-					ui.Text(summary).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkSecondary), s.MaxLines(2))
+					ui.Text(summary).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkSecondary), s.MaxLines(3))
 				}
 				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					for i, act := range iss.Actions {

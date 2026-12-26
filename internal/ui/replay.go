@@ -319,7 +319,7 @@ func RenderReplay(state *ReplayUIState) {
 				ui.Dynamic(func() {
 					if state.isEmpty() {
 						ui.Column().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center), motionPageEnter).Children(func() {
-							renderArt(artEmptyReplay, 156, 130)
+							renderStillOrb(96, OrbIdle)
 							ui.Text(copyFor(state.Lang.Get()).ReplayNoSteps).Style(s.FontSize(16), s.FontWeight(s.Semibold), s.TextColor(tokInkPrimary), s.TextAlign(s.Center))
 						})
 						return

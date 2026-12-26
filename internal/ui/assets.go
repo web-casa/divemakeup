@@ -150,16 +150,23 @@ func sandboxArtFor(id string) string {
 	}
 }
 
-// renderSandboxThumb draws a sandbox illustration inside a neutral Wayfinding tile.
+// renderSandboxThumb draws a sandbox's icon inside a neutral Wayfinding tile.
 func renderSandboxThumb(id string) {
 	ui.Box().Style(
 		s.Width(68), s.Height(48), s.NoShrink(true), s.Radius(10),
 		s.Align(s.Center), s.Justify(s.Center),
-		s.Background(tokSurfaceSubtle),
+		s.Background(tokAccentSoft),
 		s.BorderWidth(1),
 		s.BorderColor(tokBorder),
 	).Children(func() {
-		renderArt(sandboxArtFor(id), 60, 40)
+		icon := iconSparkles
+		switch id {
+		case tutor.SandboxGuideFinderID:
+			icon = svgWayfindingScreen
+		case tutor.SandboxMockFormID:
+			icon = svgWayfindingPrivacy
+		}
+		ui.Icon(icon).Style(s.Width(22), s.Height(22), s.TextColor(tokAccentInk))
 	})
 }
 

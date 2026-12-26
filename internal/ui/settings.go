@@ -2215,7 +2215,7 @@ func RenderSettings(state *SettingsState) {
 		ui.Column().Style(ccSidebar).Children(func() {
 			// Brand Header
 			ui.Row().Style(s.Width(s.Fill), s.Padding(s.Pad(2, 10, 22, 10)), s.Gap(11), s.Align(s.Center)).Children(func() {
-				ui.Image(iconBrandLogo).Style(s.Width(34), s.Height(34), s.NoShrink(true))
+				renderStillOrb(34, OrbIdle)
 				ui.Text(func() string { return copyFor(state.Lang.Get()).AppTitle }).Style(
 					s.FontSize(16),
 					s.FontWeight(s.Semibold),
@@ -3050,7 +3050,7 @@ func renderAboutTab(ctx *ui.Context, state *SettingsState, c Copy, reduceFn func
 
 	// Brand Hero Card
 	ui.Column().Style(styleCard, s.Align(s.Center), s.Padding(s.Pad(24, 24))).Children(func() {
-		ui.Image(iconBrandLogo).Style(s.Width(64), s.Height(64), s.NoShrink(true))
+		renderStillOrb(64, OrbDone)
 		ui.Text(c.AppTitle).Style(
 			s.FontSize(20),
 			s.FontWeight(s.Semibold),
@@ -3849,7 +3849,7 @@ func renderExecutionSafetyCard(state *SettingsState) {
 							}
 						}).Children(func() {
 							ui.Text(o.Title).Style(s.FontSize(13), s.FontWeight(titleWt), s.TextColor(titleCol))
-							ui.Text(o.Desc).Style(s.FontSize(11.5), s.TextColor(descCol), s.MaxLines(2))
+							ui.Text(o.Desc).Style(s.FontSize(11.5), s.TextColor(descCol), s.MaxLines(4))
 						})
 					}
 				})

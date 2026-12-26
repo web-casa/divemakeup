@@ -208,6 +208,18 @@ func RenderGlacierOrb(size float32, stateFn func() OrbState, reduceMotionFn func
 	return el
 }
 
+// renderStillOrb draws 小潜 with one fixed face, for places where the face never changes while shown.
+// It is decoration: screen readers skip it.
+func renderStillOrb(size float32, st OrbState) {
+	art := &xiaoqianArt{}
+	ui.Box().AccessHidden(true).Style(s.Width(size), s.Height(size), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
+		if p == nil || r.Empty() {
+			return
+		}
+		art.paint(p, r.X, r.Y, r.W, st, 0, false)
+	})
+}
+
 // RenderVoiceWave draws 5 compact rounded bars pulsing smoothly while Listening is active.
 func RenderVoiceWave(activeFn func() bool, reduceMotionFn func() bool) ui.Element {
 	return RenderVoiceWaveWithRMS(activeFn, nil, reduceMotionFn)
