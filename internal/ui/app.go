@@ -11943,6 +11943,14 @@ func buildQuickSettingsAIModelCards(lang Language, cfg config.Config, hasKeyFn f
 	}
 	for i := range cards {
 		switch cards[i].ID {
+		case "deepseek_flash":
+			cards[i].Configured = hasKey(config.SecretKeyDeepSeekAPIKey)
+			// Active means the whole setup the card applies, not only the chat model.
+			model := deepSeekCardModel()
+			cards[i].Active = cfg.Provider.Active == config.ProviderCustom && normalizedHostFromURL(cfg.Provider.CustomBaseURL) == "api.deepseek.com" &&
+				cfg.Provider.CustomModel == model &&
+				cfg.Planner.Enabled && cfg.Planner.Model == model && cfg.Planner.SendImage && cfg.Planner.BaseURL == cfg.Provider.CustomBaseURL &&
+				cfg.Grounding.Enabled && cfg.Grounding.Model == model && cfg.Grounding.BaseURL == cfg.Provider.CustomBaseURL
 		case "bailian_qwen38":
 			cards[i].Configured = hasKey(config.SecretKeyQwenAPIKey)
 			cards[i].Active = cfg.Provider.Active == config.ProviderQwen
@@ -11955,6 +11963,32 @@ func buildQuickSettingsAIModelCards(lang Language, cfg config.Config, hasKeyFn f
 		}
 	}
 	return cards
+}
+
+// deepSeekCardModel is the one model the DeepSeek card uses for chat, planning and grounding.
+func deepSeekCardModel() string {
+	spec, _ := config.LookupPlatform(config.PlatformDeepSeek)
+	return spec.VisionModel
+}
+
+// quickSettingsCardConfig is the config a model card in Quick Settings switches to.
+func quickSettingsCardConfig(base config.Config, platform config.PlatformID) (config.Config, error) {
+	model := ""
+	if platform == config.PlatformDeepSeek {
+		model = deepSeekCardModel()
+	}
+	next, _, err := config.BuildPlatformConfigPatchWithModel(base, platform, "", "", base.Provider.WorkspaceID, model)
+	return next, err
+}
+
+// quickSettingsStaleKeys lists stored keys a card switch must neither probe with nor keep.
+// The custom protocol reads custom.api_key ahead of a platform's own slot, so a key left
+// over from another endpoint would otherwise be sent to DeepSeek.
+func quickSettingsStaleKeys(platform config.PlatformID) []config.SecretKey {
+	if platform == config.PlatformDeepSeek {
+		return []config.SecretKey{config.SecretKeyCustomAPIKey}
+	}
+	return nil
 }
 
 func quickSettingsSkillsFromRegistry(reg *skills.Registry) []QuickSettingsSkillItem {
@@ -12113,6 +12147,8 @@ func (a *DesktopApp) switchAIModel(cardID string, openSetup func(config.Platform
 	qs := a.QuickInput.QuickSettings
 	var targetPlatform config.PlatformID
 	switch cardID {
+	case "deepseek_flash":
+		targetPlatform = config.PlatformDeepSeek
 	case "bailian_qwen38":
 		targetPlatform = config.PlatformBailian
 	case "gemini_4_live":
@@ -12168,7 +12204,7 @@ func (a *DesktopApp) switchAIModel(cardID string, openSetup func(config.Platform
 		return
 	}
 	curCfg := a.Core.Config()
-	nextCfg, _, err := config.BuildPlatformConfigPatch(curCfg, targetPlatform, "", "", curCfg.Provider.WorkspaceID)
+	nextCfg, err := quickSettingsCardConfig(curCfg, targetPlatform)
 	if err != nil {
 		postLocalizedNotice(func(lang Language) string {
 			return localizedSettingsError(lang, err)
@@ -12179,7 +12215,9 @@ func (a *DesktopApp) switchAIModel(cardID string, openSetup func(config.Platform
 	// Validate and probe target candidate config BEFORE mutating persisted config or tearing down any live session.
 	probeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if _, probeErr := a.Core.testProviderConnection(probeCtx, nextCfg, spec.PrimaryKey, nil, false); probeErr != nil {
+	staleKeys := quickSettingsStaleKeys(targetPlatform)
+	// For a custom-protocol card, excluding the dedicated slot keeps custom.api_key out of the probe.
+	if _, probeErr := a.Core.testProviderConnection(probeCtx, nextCfg, spec.PrimaryKey, nil, len(staleKeys) > 0); probeErr != nil {
 		postLocalizedNotice(func(lang Language) string {
 			sanitized := localizedSettingsError(lang, probeErr)
 			return fmt.Sprintf(v071Label(lang, "err_switch_failed_fmt"), sanitized)
@@ -12189,12 +12227,12 @@ func (a *DesktopApp) switchAIModel(cardID string, openSetup func(config.Platform
 	}
 
 	needReauth, saveErr := a.Core.CommitPlatformBundleFromLatest(func(latest config.Config) (config.Config, error) {
-		patched, _, patchErr := config.BuildPlatformConfigPatch(latest, targetPlatform, "", "", latest.Provider.WorkspaceID)
+		patched, patchErr := quickSettingsCardConfig(latest, targetPlatform)
 		if patchErr != nil {
 			return latest, patchErr
 		}
 		return patched, nil
-	}, nil, nil)
+	}, nil, staleKeys)
 	if saveErr != nil {
 		postLocalizedNotice(func(lang Language) string {
 			sanitized := localizedSettingsError(lang, saveErr)

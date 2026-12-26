@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	mygoui "github.com/egoist/mygo/ui"
+	"github.com/web-casa/divemakeup/internal/config"
 )
 
 // The drawer's window height is declared per page, so in every language the last row and the widest
@@ -77,5 +78,79 @@ func TestStyleSessionNoticeLeavesOtherNoticesAlone(t *testing.T) {
 	setStyleSessionNotice(qs, false)
 	if got := qs.ActiveSwitchNotice.Peek(); got != "Missing API key" {
 		t.Fatalf("another notice was replaced: %q", got)
+	}
+}
+
+// DeepSeek is the recommended card in every language, and it reads as active only when the
+// configured endpoint is DeepSeek's own.
+func TestQuickSettingsRecommendsDeepSeekForScreenTasks(t *testing.T) {
+	for _, lang := range AllConcreteLanguages() {
+		cards := defaultQuickSettingsAIModelCards(lang)
+		if cards[0].ID != "deepseek_flash" || !cards[0].Recommended || cards[0].Subtitle == "" {
+			t.Fatalf("%s: first card = %+v", lang, cards[0])
+		}
+		for _, c := range cards[1:] {
+			if c.Recommended {
+				t.Fatalf("%s: %s is also marked recommended", lang, c.ID)
+			}
+		}
+	}
+	// The card switches to one vision model for chat, planning and grounding, and keeps
+	// voice that runs on this machine.
+	base := config.DefaultConfig()
+	base.Speech.STTEnabled = true
+	base.Speech.STTProvider = config.SpeechSTTOpenAICompat
+	base.Speech.STTBaseURL = "http://127.0.0.1:8000/v1"
+	base.Speech.STTModel = "whisper-1"
+	cfg, err := quickSettingsCardConfig(base, config.PlatformDeepSeek)
+	if err != nil {
+		t.Fatalf("patch: %v", err)
+	}
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("validate: %v", err)
+	}
+	if cfg.Planner.Model != "deepseek-flash" || !cfg.Planner.SendImage || !cfg.Grounding.Enabled || cfg.Grounding.Model != "deepseek-flash" {
+		t.Fatalf("screen tasks need a vision planner and grounding: planner=%+v grounding=%+v", cfg.Planner, cfg.Grounding)
+	}
+	if cfg.Speech.STTBaseURL != base.Speech.STTBaseURL || !cfg.Speech.STTEnabled {
+		t.Fatalf("local voice setup was dropped: %+v", cfg.Speech)
+	}
+	if !buildQuickSettingsAIModelCards(LangEN, cfg, nil)[0].Active {
+		t.Fatal("DeepSeek card should be active after switching to DeepSeek")
+	}
+	planner := cfg
+	planner.Planner.Model, planner.Planner.SendImage = "deepseek-v4-pro", false
+	if buildQuickSettingsAIModelCards(LangEN, planner, nil)[0].Active {
+		t.Fatal("a text-only planner is not the card's setup")
+	}
+
+	// Another endpoint's custom key is never used for, or kept after, the DeepSeek switch.
+	if got := quickSettingsStaleKeys(config.PlatformDeepSeek); len(got) != 1 || got[0] != config.SecretKeyCustomAPIKey {
+		t.Fatalf("stale keys = %v", got)
+	}
+	// Cloud voice never follows the switch, whichever platform configured it.
+	for _, url := range []string{"https://api.openai.com/v1", "https://stt.example.com/v1"} {
+		cloud := config.DefaultConfig()
+		cloud.Speech = base.Speech
+		cloud.Speech.STTBaseURL = url
+		cloud.Speech.TTSEnabled, cloud.Speech.TTSProvider, cloud.Speech.TTSBaseURL = true, config.SpeechTTSOpenAICompat, url
+		left, err := quickSettingsCardConfig(cloud, config.PlatformDeepSeek)
+		if err != nil || left.Speech.STTEnabled || left.Speech.TTSEnabled {
+			t.Fatalf("%s: cloud voice was carried over: %+v err=%v", url, left.Speech, err)
+		}
+	}
+	moved := cfg
+	moved.Grounding.BaseURL = "https://openrouter.ai/api/v1"
+	if buildQuickSettingsAIModelCards(LangEN, moved, nil)[0].Active {
+		t.Fatal("grounding on another endpoint is not the card's setup")
+	}
+	cfg.Provider.CustomModel = "deepseek-v4-pro"
+	if buildQuickSettingsAIModelCards(LangEN, cfg, nil)[0].Active {
+		t.Fatal("another DeepSeek model must not light up the V4.1 Flash card")
+	}
+	cfg.Provider.CustomModel = "deepseek-flash"
+	cfg.Provider.CustomBaseURL = "https://openrouter.ai/api/v1"
+	if buildQuickSettingsAIModelCards(LangEN, cfg, nil)[0].Active {
+		t.Fatal("another custom endpoint must not light up the DeepSeek card")
 	}
 }

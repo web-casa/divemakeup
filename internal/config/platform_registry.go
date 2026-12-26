@@ -726,6 +726,18 @@ func BuildPlatformConfigPatchDetailed(base Config, platform PlatformID, region s
 	return cfg, codes, nil
 }
 
+// keepLocalVoice carries voice that stays on this machine over to a platform that has no
+// voice of its own. Cloud voice is left reset, like every other platform switch, so speech
+// and reply text never keep going to a provider the user has just left.
+func keepLocalVoice(cfg *Config, base Config) {
+	speech := base.Speech
+	if speech.STTEnabled && (speech.STTProvider == SpeechSTTLocalSenseVoice || IsLoopbackEndpoint(speech.STTBaseURL)) {
+		cfg.Speech.STTEnabled, cfg.Speech.STTProvider = true, speech.STTProvider
+	}
+	if speech.TTSEnabled && IsLoopbackEndpoint(speech.TTSBaseURL) {
+		cfg.Speech.TTSEnabled, cfg.Speech.TTSProvider = true, speech.TTSProvider
+	}
+}
 func buildPlatformConfigPatch(base Config, platform PlatformID, region string, customBaseURL string, workspaceID string, selectedModel string) (Config, []ActivatedRoleCode, []string, error) {
 	spec, ok := LookupPlatform(platform)
 	if !ok {
@@ -946,6 +958,19 @@ func buildPlatformConfigPatch(base Config, platform PlatformID, region string, c
 			fmt.Sprintf("Primary Vision/Chat (OpenAI-compat HTTP): %s", primaryModel),
 			fmt.Sprintf("L1 Fast Decision (Structured HTTP): %s", spec.DecisionModel),
 			fmt.Sprintf("L3 Planner (OpenAI-compat HTTP): %s", plannerModel),
+		}
+		keepLocalVoice(&cfg, base)
+		// The default planner (v4-pro) reads text only. When one vision model is chosen for
+		// both roles, it plans and locates elements from the screenshot.
+		if !IsKnownTextOnlyModel(plannerModel) && !IsKnownTextOnlyModel(primaryModel) {
+			cfg.Planner.SendImage = true
+			cfg.Grounding.Enabled = true
+			cfg.Grounding.Mode = GroundingModeVLMOnly
+			cfg.Grounding.Protocol = CustomProtocolOpenAI
+			cfg.Grounding.BaseURL = spec.DefaultBaseURL
+			cfg.Grounding.Model = primaryModel
+			roleCodes = append([]ActivatedRoleCode{RoleCodeVisionGrounding}, roleCodes...)
+			roles = append(roles, fmt.Sprintf("L2 Visual Grounding (OpenAI-compat HTTP): %s", primaryModel))
 		}
 
 	case PlatformOpenRouter:

@@ -507,8 +507,8 @@ func TestQuickSettingsEightRowsAndAllSevenSubpages(t *testing.T) {
 	if !tt.HasText("Google · Gemini 4 Live") || tt.HasText("Google AI Studio · Gemini 4 Live") {
 		t.Fatalf("Your AI should show concise single-line Google model title; texts=%v", tt.Texts())
 	}
-	if gotH := QuickSettingsDesiredHeight(QSYourAI); gotH != 456 {
-		t.Fatalf("QuickSettingsDesiredHeight(QSYourAI)=%d, want 456", gotH)
+	if gotH := QuickSettingsDesiredHeight(QSYourAI); gotH != 540 {
+		t.Fatalf("QuickSettingsDesiredHeight(QSYourAI)=%d, want 540", gotH)
 	}
 	_ = tt.Click("极速")
 	_ = tt.Click("阿里云百炼 · Qwen3.8")

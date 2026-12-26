@@ -269,12 +269,20 @@ func defaultQuickSettingsAIModelCards(lang Language) []QuickSettingsAIModelCard 
 		Provider: "OpenAI",
 		Subtitle: v.QSCardOpenAISub,
 	}
-	if defaultMultiPlatform(lang) == config.PlatformBailian {
-		bailianCard.Recommended = true
-		return []QuickSettingsAIModelCard{bailianCard, geminiCard, openaiCard}
+	// Recommended for operating the computer: the MiniSkydive results favour a turn-based
+	// vision model over native realtime voice models. It has no voice of its own, which the
+	// subtitle says, and the realtime cards stay for spoken conversations.
+	deepseekCard := QuickSettingsAIModelCard{
+		ID:          "deepseek_flash",
+		Title:       "DeepSeek · V4.1 Flash",
+		Provider:    "DeepSeek",
+		Subtitle:    v.QSCardDeepSeekSub,
+		Recommended: true,
 	}
-	geminiCard.Recommended = true
-	return []QuickSettingsAIModelCard{geminiCard, bailianCard, openaiCard}
+	if defaultMultiPlatform(lang) == config.PlatformBailian {
+		return []QuickSettingsAIModelCard{deepseekCard, bailianCard, geminiCard, openaiCard}
+	}
+	return []QuickSettingsAIModelCard{deepseekCard, geminiCard, bailianCard, openaiCard}
 }
 
 func (st *QuickSettingsState) effectiveLang() Language {
@@ -401,7 +409,7 @@ func (st *QuickSettingsState) accessPageIdle(reactive bool) bool {
 func QuickSettingsDesiredHeightWithConfirm(page QuickSettingsPage, masReadOnly bool, showExecPermRows bool, hasPermNeeded bool, confirmingFullAuto bool) int {
 	switch page {
 	case QSYourAI:
-		return 456
+		return 540
 	case QSSkills:
 		return 370
 	case QSVoice:
@@ -758,7 +766,7 @@ func renderQSYourAI(state *QuickSettingsState, rad RadiusSpec) {
 	recLabel := v.QSAISuggested
 	renderQSSubHeader(state, title, rad)
 
-	ui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(396)).Children(func() {
+	ui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(480)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(s.Pad(8, 6)), s.Gap(8)).Children(func() {
 			// Speed / routing preset row.
 			presetLbl := v.QSResponseStyle

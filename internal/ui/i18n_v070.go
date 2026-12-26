@@ -219,6 +219,7 @@ type v070Copy struct {
 	QSCardBailianSub    string
 	QSCardGeminiSub     string
 	QSCardOpenAISub     string
+	QSCardDeepSeekSub   string
 	QSSkillsRecordBtn   string
 	QSSkillsManagerBtn  string
 	QSSkillsEmpty       string
@@ -442,6 +443,7 @@ var v070Catalog = map[Language]v070Copy{
 		QSCardBailianSub:          "Low-latency live voice & screen guidance",
 		QSCardGeminiSub:           "Live voice & screen with free tier",
 		QSCardOpenAISub:           "Natural voice interaction & crisp planning",
+		QSCardDeepSeekSub:         "Strong at on-screen tasks. Voice is set up separately.",
 		QSSkillsRecordBtn:         "Record New Skill",
 		QSSkillsManagerBtn:        "Open Skills Manager",
 		QSSkillsEmpty:             "No skills loaded yet.",
@@ -659,6 +661,7 @@ var v070Catalog = map[Language]v070Copy{
 		QSCardBailianSub:          "实时语音与屏幕理解，国内低延迟",
 		QSCardGeminiSub:           "实时屏幕对话，提供免费额度",
 		QSCardOpenAISub:           "自然语音交互与精准规划",
+		QSCardDeepSeekSub:         "看屏和操作任务表现好，语音需另行配置",
 		QSSkillsRecordBtn:         "录制新技能",
 		QSSkillsManagerBtn:        "打开技能管理",
 		QSSkillsEmpty:             "暂无可用技能。",
@@ -876,6 +879,7 @@ var v070Catalog = map[Language]v070Copy{
 		QSCardBailianSub:          "即時語音與螢幕理解，低延遲",
 		QSCardGeminiSub:           "即時螢幕對話，提供免費額度",
 		QSCardOpenAISub:           "自然語音互動與精準規劃",
+		QSCardDeepSeekSub:         "看畫面和操作任務表現好，語音需另行設定",
 		QSSkillsRecordBtn:         "錄製新技能",
 		QSSkillsManagerBtn:        "開啟技能管理",
 		QSSkillsEmpty:             "暫無可用技能。",
@@ -1093,6 +1097,7 @@ var v070Catalog = map[Language]v070Copy{
 		QSCardBailianSub:          "低遅延のライブ音声と画面案内",
 		QSCardGeminiSub:           "無料枠付きライブ音声と画面案内",
 		QSCardOpenAISub:           "自然な音声対話と的確な計画",
+		QSCardDeepSeekSub:         "画面操作が得意。音声は別途設定が必要",
 		QSSkillsRecordBtn:         "新しいスキルを録画",
 		QSSkillsManagerBtn:        "スキル管理を開く",
 		QSSkillsEmpty:             "スキルはまだありません。",
@@ -1310,6 +1315,7 @@ var v070Catalog = map[Language]v070Copy{
 		QSCardBailianSub:          "Echtzeit-Sprache & Bildschirmhilfe mit geringer Latenz",
 		QSCardGeminiSub:           "Live-Sprache & Bildschirm mit Gratis-Kontingent",
 		QSCardOpenAISub:           "Natürliche Sprachinteraktion & klare Planung",
+		QSCardDeepSeekSub:         "Stark am Bildschirm. Sprache extra einrichten.",
 		QSSkillsRecordBtn:         "Neuen Skill aufnehmen",
 		QSSkillsManagerBtn:        "Skill-Verwaltung öffnen",
 		QSSkillsEmpty:             "Noch keine Skills geladen.",
@@ -1527,6 +1533,7 @@ var v070Catalog = map[Language]v070Copy{
 		QSCardBailianSub:          "저지연 실시간 음성 및 화면 안내",
 		QSCardGeminiSub:           "무료 한도 포함 실시간 음성 및 화면 안내",
 		QSCardOpenAISub:           "자연스러운 음성 대화와 정확한 계획",
+		QSCardDeepSeekSub:         "화면 작업에 강합니다. 음성은 별도 설정이 필요합니다.",
 		QSSkillsRecordBtn:         "새 스킬 녹화",
 		QSSkillsManagerBtn:        "스킬 관리자 열기",
 		QSSkillsEmpty:             "로드된 스킬이 없습니다.",
@@ -1744,6 +1751,7 @@ var v070Catalog = map[Language]v070Copy{
 		QSCardBailianSub:          "Voz y guía en pantalla de baja latencia",
 		QSCardGeminiSub:           "Voz y pantalla en vivo con nivel gratuito",
 		QSCardOpenAISub:           "Interacción por voz natural y planificación clara",
+		QSCardDeepSeekSub:         "Bueno en tareas en pantalla. La voz se configura aparte.",
 		QSSkillsRecordBtn:         "Grabar nuevo Skill",
 		QSSkillsManagerBtn:        "Abrir gestor de Skills",
 		QSSkillsEmpty:             "Aún no hay Skills cargados.",
@@ -1961,6 +1969,7 @@ var v070Catalog = map[Language]v070Copy{
 		QSCardBailianSub:          "Voix et guidage écran à faible latence",
 		QSCardGeminiSub:           "Voix et écran en direct avec offre gratuite",
 		QSCardOpenAISub:           "Interaction vocale naturelle et planification précise",
+		QSCardDeepSeekSub:         "Efficace à l’écran. La voix se configure à part.",
 		QSSkillsRecordBtn:         "Enregistrer un Skill",
 		QSSkillsManagerBtn:        "Ouvrir le gestionnaire",
 		QSSkillsEmpty:             "Aucun Skill chargé.",
