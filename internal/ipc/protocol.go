@@ -368,6 +368,9 @@ type BrokerObserveResponse struct {
 	ActiveWindowID    string `json:"active_window_id,omitempty"`
 	ActiveWindowApp   string `json:"active_window_app,omitempty"`
 	ActiveWindowTitle string `json:"active_window_title,omitempty"`
+	WindowLockEnabled bool   `json:"window_lock_enabled,omitempty"`
+	LockedWindowID    string `json:"locked_window_id,omitempty"`
+	LockedAppLabel    string `json:"locked_app_label,omitempty"`
 	Redacted          bool   `json:"redacted,omitempty"`
 	RedactionReason   string `json:"redaction_reason,omitempty"`
 	JPEGBase64        string `json:"jpeg_base64,omitempty"`

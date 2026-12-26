@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"image/jpeg"
+	"log/slog"
 	"math"
 	"slices"
 	"strings"
@@ -1913,6 +1914,18 @@ func (e *TutorEngine) projectCommand(
 
 func (e *TutorEngine) emitDegraded(ev realtime.Event, code, detail string) {
 	e.annotationsDegraded.Add(1)
+	var curDispRev, curTargetRev uint64
+	if e.revisions != nil {
+		curDispRev, curTargetRev = e.revisions.CurrentRevisions()
+	}
+	slog.Warn("tutor: annotation degraded",
+		"code", code,
+		"epoch", ev.Epoch,
+		"turn", ev.TurnID,
+		"obs_id", ev.AnnotationEnv.ObservationID,
+		"cur_disp_rev", curDispRev,
+		"cur_target_rev", curTargetRev,
+	)
 	if e.callbacks.OnDegradedNotice != nil {
 		cb := e.callbacks.OnDegradedNotice
 		notice := DegradedNotice{

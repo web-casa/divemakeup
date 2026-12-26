@@ -3261,6 +3261,9 @@ func (c *SessionCore) SubmitTextTurnWithCursor(
 		return turnID, nil
 	}
 
+	if sandboxID == "" && c.overlays != nil {
+		c.overlays.NotifyNewTurnStarted()
+	}
 	var obsPtr *domain.ObservationSnapshot
 	var src tutor.ObservationSource
 	if pol.ScreenSharingAllowed() && c.observer != nil {
@@ -3270,9 +3273,6 @@ func (c *SessionCore) SubmitTextTurnWithCursor(
 		}
 		obsPtr = &obs
 		src = tutor.SourcePhysicalCapture
-	}
-	if sandboxID == "" && c.overlays != nil {
-		c.overlays.NotifyNewTurnStarted()
 	}
 	turnID, err := eng.SubmitTurn(ctx, tutor.TurnRequest{
 		Text:              effectiveText,
@@ -3791,6 +3791,9 @@ func (c *SessionCore) CommitPTT(ctx context.Context, source PTTSource, token uin
 	}
 	c.voiceRetry.RecordPending(frames, 16000)
 
+	if sandbox == "" && c.overlays != nil {
+		c.overlays.NotifyNewTurnStarted()
+	}
 	var obsPtr *domain.ObservationSnapshot
 	var obsSrc tutor.ObservationSource
 	startedSpec := false
@@ -3809,10 +3812,6 @@ func (c *SessionCore) CommitPTT(ctx context.Context, source PTTSource, token uin
 		}
 		obsPtr = &obs
 		obsSrc = tutor.SourcePhysicalCapture
-	}
-
-	if sandbox == "" && c.overlays != nil {
-		c.overlays.NotifyNewTurnStarted()
 	}
 	if c.cb.OnLocalSTTInFlight != nil && c.IsStandaloneSTTSession() {
 		c.cb.OnLocalSTTInFlight(true)
@@ -4574,6 +4573,9 @@ func (c *SessionCore) FeedHandsFreeFrame(ctx context.Context, epoch uint64, pcm1
 		if len(frames) == 0 {
 			return dec, "", nil
 		}
+		if sandbox == "" && c.overlays != nil {
+			c.overlays.NotifyNewTurnStarted()
+		}
 		var obsPtr *domain.ObservationSnapshot
 		var obsSrc tutor.ObservationSource
 		startedSpec := false
@@ -4591,9 +4593,6 @@ func (c *SessionCore) FeedHandsFreeFrame(ctx context.Context, epoch uint64, pcm1
 			}
 			obsPtr = &obs
 			obsSrc = tutor.SourcePhysicalCapture
-		}
-		if sandbox == "" && c.overlays != nil {
-			c.overlays.NotifyNewTurnStarted()
 		}
 		c.voiceRetry.RecordPending(frames, 16000)
 		if c.cb.OnLocalSTTInFlight != nil && c.IsStandaloneSTTSession() {

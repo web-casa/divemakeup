@@ -9,6 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/color"
+	"image/draw"
 	"image/jpeg"
 	"math"
 	"strings"
@@ -251,6 +253,26 @@ func (b *SafetyBroker) Observe(ctx context.Context, caller ipc.VerifiedPrincipal
 	if !redacted {
 		redacted, redactionReason = classifyObserveRedaction(snap)
 	}
+	lock := b.WindowLock()
+	if !redacted && lock.Enabled {
+		if isWindowLockTargetAllowed(lock, domain.Action{Kind: domain.ActionClick}, snap) != nil {
+			redacted = true
+			redactionReason = "window_lock_focus_drifted"
+		} else if req.IncludeImage && len(snap.EncodedJPEG) > 0 && !snap.ActiveWindow.Bounds.Valid() {
+			redacted = true
+			redactionReason = "window_lock_bounds_unverified"
+		}
+	}
+
+	var maskedJPEG []byte
+	if !redacted && lock.Enabled && req.IncludeImage && len(snap.EncodedJPEG) > 0 {
+		var ok bool
+		maskedJPEG, ok = maskObserveJPEGToWindowScope(snap.EncodedJPEG, snap.Layout, snap.ActiveWindow.Bounds, snap.WindowBoundsInPhysical, req.MaxEdge)
+		if !ok {
+			redacted = true
+			redactionReason = "window_lock_out_of_view"
+		}
+	}
 
 	if b.draining.Load() {
 		return ipc.BrokerObserveResponse{}, ErrBrokerDraining
@@ -268,26 +290,42 @@ func (b *SafetyBroker) Observe(ctx context.Context, caller ipc.VerifiedPrincipal
 
 	appLabel := sanitizeBadgeString(snap.ActiveWindow.AppID, 128)
 	resp := ipc.BrokerObserveResponse{
-		ObservationID:   tokenID,
-		SessionID:       b.sessionID,
-		Epoch:           epoch,
-		DisplayRevision: snap.DisplayRevision,
-		TargetRevision:  snap.TargetRevision,
-		ActiveWindowID:  sanitizeBadgeString(snap.ActiveWindow.WindowID, 128),
-		ActiveWindowApp: appLabel,
-		Redacted:        redacted,
-		RedactionReason: redactionReason,
+		ObservationID:     tokenID,
+		SessionID:         b.sessionID,
+		Epoch:             epoch,
+		DisplayRevision:   snap.DisplayRevision,
+		TargetRevision:    snap.TargetRevision,
+		ActiveWindowID:    sanitizeBadgeString(snap.ActiveWindow.WindowID, 128),
+		ActiveWindowApp:   appLabel,
+		WindowLockEnabled: lock.Enabled,
+		Redacted:          redacted,
+		RedactionReason:   redactionReason,
+	}
+	if lock.Enabled {
+		resp.LockedWindowID = lock.WindowID
+		resp.LockedAppLabel = lock.AppLabel
 	}
 
 	if redacted {
 		resp.ActiveWindowTitle = "[REDACTED]"
 		resp.JPEGBase64 = ""
+		if redactionReason == "window_lock_focus_drifted" ||
+			redactionReason == "window_lock_bounds_unverified" ||
+			redactionReason == "window_lock_out_of_view" {
+			resp.ActiveWindowID = ""
+			resp.ActiveWindowApp = ""
+		}
 		return resp, nil
 	}
 
 	resp.ActiveWindowTitle = sanitizeBadgeString(telemetry.RedactString(snap.ActiveWindow.Title), 256)
 	if req.IncludeImage && len(snap.EncodedJPEG) > 0 {
-		imgBytes := encodeBoundedObserveJPEG(snap.EncodedJPEG, req.MaxEdge)
+		var imgBytes []byte
+		if lock.Enabled {
+			imgBytes = maskedJPEG
+		} else {
+			imgBytes = encodeBoundedObserveJPEG(snap.EncodedJPEG, req.MaxEdge)
+		}
 		if len(imgBytes) > 0 && len(imgBytes) <= maxObserveJPEGBytes {
 			resp.JPEGBase64 = base64.StdEncoding.EncodeToString(imgBytes)
 		}
@@ -313,6 +351,194 @@ func classifyObserveRedaction(snap domain.ObservationSnapshot) (bool, string) {
 		return true, "sensitive_modal"
 	}
 	return false, ""
+}
+
+var windowLockMaskColor = color.RGBA{R: 15, G: 23, B: 42, A: 255} // #0F172A
+
+// maskObserveJPEGToWindowScope masks every pixel outside winBounds to #0F172A across all
+// matching tiles in layout (respecting boundsInPhysical, CropRect, and 0/90/180/270 rotations).
+// Fails closed (returns nil, false) when decoding fails, bounds are invalid/off-screen, or the
+// resulting JPEG exceeds maxObserveJPEGBytes.
+func maskObserveJPEGToWindowScope(raw []byte, layout domain.CompositionLayout, winBounds domain.Rect, boundsInPhysical bool, maxEdge int) ([]byte, bool) {
+	if len(raw) == 0 || !winBounds.Valid() {
+		return nil, false
+	}
+	img, err := jpeg.Decode(bytes.NewReader(raw))
+	if err != nil || img == nil {
+		return nil, false
+	}
+	imgB := img.Bounds()
+	imgW, imgH := imgB.Dx(), imgB.Dy()
+	if imgW <= 0 || imgH <= 0 {
+		return nil, false
+	}
+
+	keepRects := projectWindowBoundsToImageRects(imgB, layout, winBounds, boundsInPhysical)
+	if len(keepRects) == 0 {
+		return nil, false
+	}
+
+	masked := image.NewRGBA(imgB)
+	// Fill entire canvas with #0F172A, then copy back only the verified locked-window regions.
+	for y := imgB.Min.Y; y < imgB.Max.Y; y++ {
+		off := masked.PixOffset(imgB.Min.X, y)
+		for x := 0; x < imgW; x++ {
+			i := off + x*4
+			masked.Pix[i] = windowLockMaskColor.R
+			masked.Pix[i+1] = windowLockMaskColor.G
+			masked.Pix[i+2] = windowLockMaskColor.B
+			masked.Pix[i+3] = windowLockMaskColor.A
+		}
+	}
+	for _, r := range keepRects {
+		draw.Draw(masked, r, img, r.Min, draw.Src)
+	}
+
+	var outImg image.Image = masked
+	if maxEdge > maxObserveEdgePx {
+		maxEdge = maxObserveEdgePx
+	}
+	if maxEdge > 0 && maxEdge < minObserveEdgePx {
+		maxEdge = minObserveEdgePx
+	}
+	if maxEdge > 0 && max(imgW, imgH) > maxEdge {
+		outImg = downscaleImageNearest(outImg, maxEdge)
+	}
+	for _, q := range []int{78, 60, 45} {
+		var buf bytes.Buffer
+		if err := jpeg.Encode(&buf, outImg, &jpeg.Options{Quality: q}); err == nil && buf.Len() <= maxObserveJPEGBytes {
+			return buf.Bytes(), true
+		}
+	}
+	return nil, false
+}
+
+func projectWindowBoundsToImageRects(imgB image.Rectangle, layout domain.CompositionLayout, winBounds domain.Rect, boundsInPhysical bool) []image.Rectangle {
+	if len(layout.Tiles) == 0 {
+		x0 := imgB.Min.X + int(math.Floor(winBounds.X))
+		y0 := imgB.Min.Y + int(math.Floor(winBounds.Y))
+		x1 := imgB.Min.X + int(math.Ceil(winBounds.X+winBounds.Width))
+		y1 := imgB.Min.Y + int(math.Ceil(winBounds.Y+winBounds.Height))
+		r := image.Rect(x0, y0, x1, y1).Intersect(imgB)
+		if r.Empty() {
+			return nil
+		}
+		return []image.Rectangle{r}
+	}
+	if !layout.EncodedSize.Valid() {
+		return nil
+	}
+
+	imgW, imgH := imgB.Dx(), imgB.Dy()
+	sx := float64(imgW) / layout.EncodedSize.Width
+	sy := float64(imgH) / layout.EncodedSize.Height
+	var keep []image.Rectangle
+
+	for _, tile := range layout.Tiles {
+		space := tile.LogicalBounds
+		if boundsInPhysical {
+			space = tile.PhysicalBounds
+		}
+		if !space.Valid() {
+			continue
+		}
+		content := tile.ContentTileRect()
+		if !content.Valid() {
+			continue
+		}
+		ix0 := max(winBounds.X, space.X)
+		iy0 := max(winBounds.Y, space.Y)
+		ix1 := min(winBounds.X+winBounds.Width, space.X+space.Width)
+		iy1 := min(winBounds.Y+winBounds.Height, space.Y+space.Height)
+		if ix1 <= ix0 || iy1 <= iy0 {
+			continue
+		}
+
+		du0 := (ix0 - space.X) / space.Width
+		dv0 := (iy0 - space.Y) / space.Height
+		du1 := (ix1 - space.X) / space.Width
+		dv1 := (iy1 - space.Y) / space.Height
+
+		u0, v0, u1, v1, ok := projectDisplayNormRectToTileUV(tile, du0, dv0, du1, dv1)
+		if !ok {
+			continue
+		}
+
+		mx0 := content.X + u0*content.Width
+		my0 := content.Y + v0*content.Height
+		mx1 := content.X + u1*content.Width
+		my1 := content.Y + v1*content.Height
+
+		x0 := imgB.Min.X + int(math.Floor(mx0*sx))
+		y0 := imgB.Min.Y + int(math.Floor(my0*sy))
+		x1 := imgB.Min.X + int(math.Ceil(mx1*sx))
+		y1 := imgB.Min.Y + int(math.Ceil(my1*sy))
+		r := image.Rect(x0, y0, x1, y1).Intersect(imgB)
+		if !r.Empty() {
+			keep = append(keep, r)
+		}
+	}
+	return keep
+}
+
+func projectDisplayNormRectToTileUV(tile domain.DisplayTransform, du0, dv0, du1, dv1 float64) (u0, v0, u1, v1 float64, ok bool) {
+	switch tile.RotationDegrees {
+	case 0, 90, 180, 270:
+	default:
+		return 0, 0, 0, 0, false
+	}
+
+	panel := tile.EffectivePanelSize()
+	if !tile.CropRect.Valid() || !panel.Valid() {
+		return du0, dv0, du1, dv1, true
+	}
+
+	// Transform normalized rotated-display rect into unrotated panel space (matching domain.displayToPanel).
+	var px0, py0, px1, py1 float64
+	switch tile.RotationDegrees {
+	case 0:
+		px0, px1 = du0*panel.Width, du1*panel.Width
+		py0, py1 = dv0*panel.Height, dv1*panel.Height
+	case 90:
+		px0, px1 = dv0*panel.Width, dv1*panel.Width
+		py0, py1 = (1.0-du1)*panel.Height, (1.0-du0)*panel.Height
+	case 180:
+		px0, px1 = (1.0-du1)*panel.Width, (1.0-du0)*panel.Width
+		py0, py1 = (1.0-dv1)*panel.Height, (1.0-dv0)*panel.Height
+	case 270:
+		px0, px1 = (1.0-dv1)*panel.Width, (1.0-dv0)*panel.Width
+		py0, py1 = du0*panel.Height, du1*panel.Height
+	}
+
+	cx0 := max(px0, tile.CropRect.X)
+	cy0 := max(py0, tile.CropRect.Y)
+	cx1 := min(px1, tile.CropRect.X+tile.CropRect.Width)
+	cy1 := min(py1, tile.CropRect.Y+tile.CropRect.Height)
+	if cx1 <= cx0 || cy1 <= cy0 {
+		return 0, 0, 0, 0, false
+	}
+
+	ur0 := (cx0 - tile.CropRect.X) / tile.CropRect.Width
+	ur1 := (cx1 - tile.CropRect.X) / tile.CropRect.Width
+	vr0 := (cy0 - tile.CropRect.Y) / tile.CropRect.Height
+	vr1 := (cy1 - tile.CropRect.Y) / tile.CropRect.Height
+
+	// Inverse rotation from unrotated CropRect back into model ContentTileRect (matching domain.PanelPhysicalToModel).
+	switch tile.RotationDegrees {
+	case 0:
+		u0, u1 = ur0, ur1
+		v0, v1 = vr0, vr1
+	case 90:
+		u0, u1 = 1.0-vr1, 1.0-vr0
+		v0, v1 = ur0, ur1
+	case 180:
+		u0, u1 = 1.0-ur1, 1.0-ur0
+		v0, v1 = 1.0-vr1, 1.0-vr0
+	case 270:
+		u0, u1 = vr0, vr1
+		v0, v1 = 1.0-ur1, 1.0-ur0
+	}
+	return u0, v0, u1, v1, true
 }
 
 func encodeBoundedObserveJPEG(raw []byte, maxEdge int) []byte {

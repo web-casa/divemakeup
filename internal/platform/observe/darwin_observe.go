@@ -740,16 +740,26 @@ func (b *darwinBackend) CaptureDisplays(
 		bounds domain.Rect
 	}
 	var ownVisible []ownWindowRec
-	var sensitiveGlobal []domain.Rect
+	preZ := make([]ZWindowLayer, 0, len(visibleWins))
+	sensitiveWinIDs := make(map[uint64]struct{})
 	for _, e := range visibleWins {
 		wid, _ := strconv.ParseUint(e.ident.WindowID, 10, 64)
-		if slices.Contains(excludePIDs, e.ident.PID) || slices.Contains(excludeWindowIDs, wid) {
+		isOwn := slices.Contains(excludePIDs, e.ident.PID) || slices.Contains(excludeWindowIDs, wid)
+		sens := !isOwn && isSensitive != nil && isSensitive(e.ident)
+		if isOwn {
 			ownVisible = append(ownVisible, ownWindowRec{id: wid, pid: e.ident.PID, bounds: e.ident.Bounds})
-			continue
 		}
-		if isSensitive != nil && isSensitive(e.ident) {
-			sensitiveGlobal = append(sensitiveGlobal, e.ident.Bounds)
+		if sens && wid > 0 {
+			sensitiveWinIDs[wid] = struct{}{}
 		}
+		preZ = append(preZ, ZWindowLayer{
+			WindowID:    wid,
+			PID:         e.ident.PID,
+			Layer:       e.layer,
+			Bounds:      e.ident.Bounds,
+			IsOwn:       isOwn,
+			IsSensitive: sens,
+		})
 	}
 
 	var out []privacy.RawDisplayFrame
@@ -762,7 +772,7 @@ func (b *darwinBackend) CaptureDisplays(
 
 		var exclApps objc.ID
 		excludedAppPIDs := make(map[int]struct{}, len(excludePIDs))
-		if len(excludeWindowIDs) == 0 && len(excludePIDs) > 0 {
+		if len(sensitiveWinIDs) == 0 && len(excludeWindowIDs) == 0 && len(excludePIDs) > 0 {
 			if scApps := content.Send(b.syms.selApplications); scApps != 0 {
 				exclApps = objc.ID(b.syms.clsMutableArray).Send(b.syms.selAlloc).Send(b.syms.selInit)
 				if exclApps == 0 {
@@ -788,16 +798,21 @@ func (b *darwinBackend) CaptureDisplays(
 		for i, ow := range ownVisible {
 			ownVisiblePIDs[i] = ow.pid
 		}
-		useAppExclusion := canUseDarwinAppExclusion(
-			excludePIDs,
-			excludeWindowIDs,
-			excludedAppPIDs,
-			ownVisiblePIDs,
-			func(pid int) bool {
-				_, _, ok := darwinProcessMeta(pid)
-				return ok
-			},
-		)
+		// Force window-level exclusion whenever sensitive windows are present so SCContentFilter
+		// can exclude individual sensitive SCWindows alongside own windows via exclArr.
+		useAppExclusion := false
+		if len(sensitiveWinIDs) == 0 {
+			useAppExclusion = canUseDarwinAppExclusion(
+				excludePIDs,
+				excludeWindowIDs,
+				excludedAppPIDs,
+				ownVisiblePIDs,
+				func(pid int) bool {
+					_, _, ok := darwinProcessMeta(pid)
+					return ok
+				},
+			)
+		}
 
 		var emptyExceptWins objc.ID
 		if useAppExclusion {
@@ -817,6 +832,7 @@ func (b *darwinBackend) CaptureDisplays(
 		scWindows := content.Send(b.syms.selWindows)
 		winCount := objc.Send[uint64](scWindows, b.syms.selCount)
 		excludedWinIDs := make(map[uint64]struct{}, len(ownVisible))
+		excludedSensitiveIDs := make(map[uint64]struct{}, len(sensitiveWinIDs))
 		for i := uint64(0); i < winCount; i++ {
 			scWin := objc.Send[objc.ID](scWindows, b.syms.selObjectAtIndex, i)
 			if scWin == 0 {
@@ -831,6 +847,13 @@ func (b *darwinBackend) CaptureDisplays(
 				exclArr.Send(b.syms.selAddObject, scWin)
 				if wid > 0 {
 					excludedWinIDs[wid] = struct{}{}
+				}
+				continue
+			}
+			if wid > 0 {
+				if _, sens := sensitiveWinIDs[wid]; sens {
+					exclArr.Send(b.syms.selAddObject, scWin)
+					excludedSensitiveIDs[wid] = struct{}{}
 				}
 			}
 		}
@@ -847,6 +870,8 @@ func (b *darwinBackend) CaptureDisplays(
 				}
 			}
 		}
+		const darwinOcclusionCornerInset = 14.0
+		preSens := ComputeVisibleSensitiveRegions(preZ, excludedSensitiveIDs, darwinOcclusionCornerInset)
 
 		scDisplays := content.Send(b.syms.selDisplays)
 		dispCount := objc.Send[uint64](scDisplays, b.syms.selCount)
@@ -876,16 +901,18 @@ func (b *darwinBackend) CaptureDisplays(
 			// Re-enumerate on-screen windows immediately after capture and union any newly appeared
 			// or moved sensitive window bounds (plus any newly opened own window whose PID was not in
 			// excludedAppPIDs) before privacy masking (fail-closed if listing fails).
-			postSensitive := sensitiveGlobal
 			postUnmatchedOwn := slices.Clone(unmatchedOwnGlobal)
 			postSecure := b.syms.isSecureEventInputEnabled()
 			postVisibleWins, postErr := b.listOnScreenWindows(postSecure)
 			if postErr != nil {
 				return postErr
 			}
+			postZ := make([]ZWindowLayer, 0, len(postVisibleWins))
 			for _, e := range postVisibleWins {
 				wid, _ := strconv.ParseUint(e.ident.WindowID, 10, 64)
-				if slices.Contains(excludePIDs, e.ident.PID) || slices.Contains(excludeWindowIDs, wid) {
+				isOwn := slices.Contains(excludePIDs, e.ident.PID) || slices.Contains(excludeWindowIDs, wid)
+				sens := !isOwn && isSensitive != nil && isSensitive(e.ident)
+				if isOwn {
 					stillExcluded := false
 					if useAppExclusion {
 						_, stillExcluded = excludedAppPIDs[e.ident.PID]
@@ -895,10 +922,22 @@ func (b *darwinBackend) CaptureDisplays(
 					if !stillExcluded && !slices.Contains(postUnmatchedOwn, e.ident.Bounds) {
 						postUnmatchedOwn = append(postUnmatchedOwn, e.ident.Bounds)
 					}
-					continue
 				}
-				if isSensitive != nil && isSensitive(e.ident) && !slices.Contains(postSensitive, e.ident.Bounds) {
-					postSensitive = append(postSensitive, e.ident.Bounds)
+				postZ = append(postZ, ZWindowLayer{
+					WindowID:    wid,
+					PID:         e.ident.PID,
+					Layer:       e.layer,
+					Bounds:      e.ident.Bounds,
+					IsOwn:       isOwn,
+					IsSensitive: sens,
+				})
+			}
+			postSens := ComputeVisibleSensitiveRegions(postZ, excludedSensitiveIDs, darwinOcclusionCornerInset)
+			mergedSens := make([]domain.Rect, 0, len(preSens)+len(postSens))
+			mergedSens = append(mergedSens, preSens...)
+			for _, r := range postSens {
+				if !slices.Contains(mergedSens, r) {
+					mergedSens = append(mergedSens, r)
 				}
 			}
 			ib := img.Bounds()
@@ -919,7 +958,7 @@ func (b *darwinBackend) CaptureDisplays(
 			out = append(out, privacy.RawDisplayFrame{
 				Display:                disp,
 				Image:                  img,
-				SensitiveRegions:       projectLogicalRectsToImage(postSensitive, disp, ib.Dx(), ib.Dy()),
+				SensitiveRegions:       projectLogicalRectsToImage(mergedSens, disp, ib.Dx(), ib.Dy()),
 				OwnWindowRegions:       ownMaskRects,
 				WindowBoundsInPhysical: false,
 				Exclusion:              dispExcl,

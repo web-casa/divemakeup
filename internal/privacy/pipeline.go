@@ -631,15 +631,20 @@ func (p Policy) FilterAndCompose(
 	// (binding displayID, window instance, targetRevision, and exact patch geometry).
 	var regionDigest string
 	activeDisplayShared := false
+	windowBoundsInPhysical := false
 	for _, pt := range prepared {
 		if !pt.frame.IsActiveDisplay {
 			continue
 		}
 		activeDisplayShared = true
+		windowBoundsInPhysical = pt.frame.WindowBoundsInPhysical
 		if centerPx, ok := windowCenterInFrame(activeWindow.Bounds, pt.frame.Display, pt.w, pt.h, pt.frame.WindowBoundsInPhysical); ok {
 			regionDigest = ComputeScopedTargetDigest(pt.rgba, pt.frame.Display.ID, activeWindow, targetRevision, centerPx, 24)
 		}
 		break
+	}
+	if !activeDisplayShared && len(prepared) > 0 {
+		windowBoundsInPhysical = prepared[0].frame.WindowBoundsInPhysical
 	}
 
 	// Never leak active window or modal metadata from an UNSHARED display into the outbound snapshot
@@ -656,18 +661,19 @@ func (p Policy) FilterAndCompose(
 
 	obsID := fmt.Sprintf("obs-%d-%d", req.Epoch, capturedAt.UTC().UnixNano())
 	return domain.ObservationSnapshot{
-		ObservationID:      obsID,
-		SessionID:          req.SessionID,
-		Epoch:              req.Epoch,
-		DisplayRevision:    displayRevision,
-		TargetRevision:     targetRevision,
-		CapturedAt:         capturedAt,
-		Layout:             layout,
-		ActiveWindow:       outboundActiveWindow,
-		TopModalWindow:     outboundTopModal,
-		TargetRegionDigest: regionDigest,
-		EncodedJPEG:        encoded,
-		SelfPolluted:       false,
+		ObservationID:          obsID,
+		SessionID:              req.SessionID,
+		Epoch:                  req.Epoch,
+		DisplayRevision:        displayRevision,
+		TargetRevision:         targetRevision,
+		CapturedAt:             capturedAt,
+		Layout:                 layout,
+		ActiveWindow:           outboundActiveWindow,
+		TopModalWindow:         outboundTopModal,
+		TargetRegionDigest:     regionDigest,
+		EncodedJPEG:            encoded,
+		SelfPolluted:           false,
+		WindowBoundsInPhysical: windowBoundsInPhysical,
 	}, worstPollution, nil
 }
 

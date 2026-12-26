@@ -171,6 +171,7 @@ type DesktopAppOptions struct {
 	LauncherTicketPath        string // Optional one-shot RoleUI launcher control ticket (ADR-0004).
 	LauncherTicketPointer     string // Optional non-secret pointer file to RoleUI launcher control ticket (zero-race).
 	Logger                    *slog.Logger
+	secretsOverride           config.SecretStore // Optional test-only override; ignored when SmokeExit is true.
 }
 
 // mygoPermissionAdapter narrows mygoadapter M1-only permission queries to SessionCore's interface.
@@ -1093,6 +1094,8 @@ func NewDesktopAppWithOptions(opts DesktopAppOptions) *DesktopApp {
 	var secrets config.SecretStore
 	if opts.SmokeExit {
 		secrets = config.NewMemorySecretStore()
+	} else if opts.secretsOverride != nil {
+		secrets = opts.secretsOverride
 	} else {
 		secrets = mygoadapter.NewSecretStore(config.DefaultServiceID)
 	}
@@ -1826,10 +1829,8 @@ func NewDesktopAppWithOptions(opts DesktopAppOptions) *DesktopApp {
 	}
 
 	keyConfigured := false
-	if sk := initCfg.Provider.ActiveSecretKey(); sk != "" {
-		if has, err := core.HasAPIKey(sk); err == nil {
-			keyConfigured = has
-		}
+	if has, err := core.HasPrimaryAPIKey(initCfg.Provider); err == nil {
+		keyConfigured = has
 	}
 	perms := control.PermissionSnapshot{
 		ScreenRecording: string(mygoadapter.PermissionUnknown),
@@ -12007,10 +12008,8 @@ func (a *DesktopApp) currentTrayState(lang Language) TrayState {
 	}
 	hasActiveKey := false
 	if a.Core != nil {
-		if sk := cfg.Provider.ActiveSecretKey(); sk != "" {
-			if has, err := a.Core.HasAPIKey(sk); err == nil {
-				hasActiveKey = has
-			}
+		if has, err := a.Core.HasPrimaryAPIKey(cfg.Provider); err == nil {
+			hasActiveKey = has
 		}
 	}
 	perms := control.PermissionSnapshot{
@@ -15224,10 +15223,8 @@ func (a *DesktopApp) Run() error {
 			}
 			cfg := a.Core.Config()
 			hasActiveKey := false
-			if sk := cfg.Provider.ActiveSecretKey(); sk != "" {
-				if has, err := a.Core.HasAPIKey(sk); err == nil {
-					hasActiveKey = has
-				}
+			if has, err := a.Core.HasPrimaryAPIKey(cfg.Provider); err == nil {
+				hasActiveKey = has
 			}
 			ready := isProviderReadyForConfig(cfg, hasActiveKey)
 			summary := ""

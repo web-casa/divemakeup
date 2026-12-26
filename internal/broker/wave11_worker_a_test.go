@@ -422,6 +422,7 @@ func TestWave11WindowLockIPCStatusAndRoleEnforcement(t *testing.T) {
 						AppID:                "com.example.Editor",
 						Title:                "TOP-SECRET-FILE.key",
 						Integrity:            domain.IntegrityMedium,
+						Bounds:               domain.Rect{X: 20, Y: 20, Width: 200, Height: 140},
 					},
 				}, nil
 			},
