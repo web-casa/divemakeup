@@ -402,7 +402,7 @@ func (b *x11TestBackend) scroll(dx, dy float64) error {
 		}
 		return nil
 	}
-	if steps := int(math.Round(dy)); steps != 0 {
+	if steps := normalizeLinuxX11ScrollSteps(dy); steps != 0 {
 		btn := byte(4) // scroll up
 		if steps < 0 {
 			btn = 5 // scroll down
@@ -412,7 +412,7 @@ func (b *x11TestBackend) scroll(dx, dy float64) error {
 			return err
 		}
 	}
-	if steps := int(math.Round(dx)); steps != 0 {
+	if steps := normalizeLinuxX11ScrollSteps(dx); steps != 0 {
 		btn := byte(7) // scroll right
 		if steps < 0 {
 			btn = 6 // scroll left

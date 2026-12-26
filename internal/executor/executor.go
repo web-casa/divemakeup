@@ -3,7 +3,11 @@ package executor
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"math"
+	"os"
+	"os/exec"
 	"strings"
 	"time"
 	"unicode"
@@ -15,9 +19,81 @@ import (
 )
 
 const (
-	mouseHeldPollInterval = 25 * time.Millisecond
-	mouseHeldMaxWait      = 1500 * time.Millisecond
+	mouseHeldPollInterval       = 25 * time.Millisecond
+	mouseHeldMaxWait            = 1500 * time.Millisecond
+	openAppLaunchAttemptTimeout = 5 * time.Second
 )
+
+// runCommandNoPipeOutput runs an external command without allocating os.Pipe() for stdout/stderr.
+// Using *os.File targets (/dev/null or a 0600 temp file) ensures cmd.Run() returns as soon as the
+// direct child process exits, even when a detached GUI grandchild (e.g. spawned by gtk-launch)
+// inherits stdout/stderr descriptors and keeps them open.
+// Tradeoff: Stdout is always bound to /dev/null when captureStdout is false so GUI apps never write
+// stdout logs to /tmp; Stderr uses an unlinked 0600 temp file so startup errors (e.g. not-found)
+// remain readable without ever triggering SIGPIPE on the launched app.
+func runCommandNoPipeOutput(parentCtx context.Context, timeout time.Duration, captureStdout bool, name string, args ...string) (string, error) {
+	if parentCtx == nil {
+		parentCtx = context.Background()
+	}
+	if err := parentCtx.Err(); err != nil {
+		return "", err
+	}
+	runCtx := parentCtx
+	var cancel context.CancelFunc
+	if timeout > 0 {
+		runCtx, cancel = context.WithTimeout(parentCtx, timeout)
+		defer cancel()
+	}
+	wrapCtxErr := func(runErr error) error {
+		// Go's os/exec.Cmd.Wait returns *exec.ExitError ("signal: killed") instead of ctx.Err()
+		// when CommandContext kills a hung child; preserve parent/timeout context semantics explicitly.
+		if pErr := parentCtx.Err(); pErr != nil {
+			if runErr != nil && !errors.Is(runErr, pErr) {
+				return fmt.Errorf("%w: %v", pErr, runErr)
+			}
+			return pErr
+		}
+		if rErr := runCtx.Err(); rErr != nil {
+			if runErr != nil && !errors.Is(runErr, rErr) {
+				return fmt.Errorf("%w: %v", rErr, runErr)
+			}
+			return rErr
+		}
+		return runErr
+	}
+	tmpFile, err := os.CreateTemp("", "dive-open-app-*.log")
+	if err != nil {
+		// Fallback when $TMPDIR is unavailable/read-only: Go binds /dev/null directly (zero pipe).
+		// Empty stderr intentionally fails closed as a generic error rather than guessing not-found.
+		cmd := exec.CommandContext(runCtx, name, args...)
+		cmd.Stdin = nil
+		cmd.Stdout = nil
+		cmd.Stderr = nil
+		return "", wrapCtxErr(cmd.Run())
+	}
+	defer func() {
+		_ = tmpFile.Close()
+		_ = os.Remove(tmpFile.Name())
+	}()
+	cmd := exec.CommandContext(runCtx, name, args...)
+	cmd.Stdin = nil
+	if captureStdout {
+		cmd.Stdout = tmpFile
+	} else {
+		cmd.Stdout = nil
+	}
+	cmd.Stderr = tmpFile
+	runErr := cmd.Run()
+	if runErr == nil {
+		return "", nil
+	}
+	if ctxErr := wrapCtxErr(runErr); errors.Is(ctxErr, context.DeadlineExceeded) || errors.Is(ctxErr, context.Canceled) {
+		return "", ctxErr
+	}
+	_, _ = tmpFile.Seek(0, io.SeekStart)
+	raw, _ := io.ReadAll(io.LimitReader(tmpFile, 4096))
+	return string(raw), runErr
+}
 
 var (
 	// ErrExecutorUnsupported indicates native OS input injection is unavailable on this OS.
@@ -480,4 +556,98 @@ func normalizeDarwinScrollAxis(delta float64) (lineDelta int64, pointDelta int64
 		}
 	}
 	return lineDelta, pointDelta
+}
+
+// normalizeDarwinScrollDeltas maps planner/MCP (dx, dy) into CoreGraphics Axis 2 (horizontal)
+// and Axis 1 (vertical) line/point deltas. CoreGraphics Axis 2 uses positive = scroll left /
+// negative = scroll right, so dx is negated to match Windows, Linux, and scroll_verify.go.
+func normalizeDarwinScrollDeltas(dx, dy float64) (lineDX, ptDX, lineDY, ptDY int64) {
+	lineDY, ptDY = normalizeDarwinScrollAxis(dy)
+	lineDX, ptDX = normalizeDarwinScrollAxis(-dx)
+	return lineDX, ptDX, lineDY, ptDY
+}
+
+// normalizeWindowsScrollWheelData maps planner/MCP scroll deltas into Win32 WHEEL_DELTA units (120 per notch).
+// Magnitudes within [-24, 24] are treated as wheel notches; larger magnitudes are treated as pixel-scale
+// deltas (36px per notch, clamped to +-960px) to match normalizeDarwinScrollAxis.
+func normalizeWindowsScrollWheelData(delta float64) int32 {
+	if math.IsNaN(delta) || math.IsInf(delta, 0) || delta == 0 {
+		return 0
+	}
+	const (
+		wheelUnitsPerNotch = 120.0
+		pxPerWheelLine     = 36.0
+		maxPointDelta      = 960.0
+	)
+	if math.Abs(delta) <= 24.0 {
+		units := int32(math.Round(delta * wheelUnitsPerNotch))
+		if units == 0 {
+			if delta > 0 {
+				return 1
+			}
+			return -1
+		}
+		return units
+	}
+	clamped := delta
+	if clamped > maxPointDelta {
+		clamped = maxPointDelta
+	} else if clamped < -maxPointDelta {
+		clamped = -maxPointDelta
+	}
+	return int32(math.Round(clamped * (wheelUnitsPerNotch / pxPerWheelLine)))
+}
+
+// normalizeLinuxX11ScrollSteps converts planner/MCP scroll deltas into bounded X11 wheel-button click counts.
+func normalizeLinuxX11ScrollSteps(delta float64) int {
+	lineDelta, _ := normalizeDarwinScrollAxis(delta)
+	return int(lineDelta)
+}
+
+// normalizeWaylandVirtualScrollAxis converts planner/MCP scroll deltas into Wayland wl_pointer.axis
+// surface-coordinate units (15.0 units per wheel notch; pixel-scale |delta| > 24 normalized at 36px/notch
+// and clamped to +-960px).
+func normalizeWaylandVirtualScrollAxis(delta float64) float64 {
+	if math.IsNaN(delta) || math.IsInf(delta, 0) || delta == 0 {
+		return 0
+	}
+	const (
+		waylandUnitsPerNotch = 15.0
+		pxPerWheelLine       = 36.0
+		maxPointDelta        = 960.0
+	)
+	if math.Abs(delta) <= 24.0 {
+		return delta * waylandUnitsPerNotch
+	}
+	clamped := delta
+	if clamped > maxPointDelta {
+		clamped = maxPointDelta
+	} else if clamped < -maxPointDelta {
+		clamped = -maxPointDelta
+	}
+	return clamped * (waylandUnitsPerNotch / pxPerWheelLine)
+}
+
+// normalizePortalDiscreteScrollSteps preserves XDG RemoteDesktop Portal discrete step values across
+// [-240, 240] (e.g. KDE Plasma 6 maps -5 to ~1 line and -50 to ~15 lines), clamps extreme values,
+// and ensures small non-zero fractions round to +-1 rather than 0.
+func normalizePortalDiscreteScrollSteps(delta float64) int32 {
+	if math.IsNaN(delta) || math.IsInf(delta, 0) || delta == 0 {
+		return 0
+	}
+	const maxPortalDiscreteSteps = 240.0
+	clamped := delta
+	if clamped > maxPortalDiscreteSteps {
+		clamped = maxPortalDiscreteSteps
+	} else if clamped < -maxPortalDiscreteSteps {
+		clamped = -maxPortalDiscreteSteps
+	}
+	steps := int32(math.Round(clamped))
+	if steps == 0 {
+		if clamped > 0 {
+			return 1
+		}
+		return -1
+	}
+	return steps
 }

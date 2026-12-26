@@ -1174,18 +1174,24 @@ func (e *darwinExecutor) ExecuteWithProgress(ctx context.Context, act domain.Act
 		}
 		e.setAutomation(true)
 		defer e.setAutomation(false)
+		cands := darwinOpenAppArgs(cleanApp)
 		var lastErr error
-		allNotFound := false
-		for _, args := range darwinOpenAppArgs(cleanApp) {
-			out, err := exec.CommandContext(ctx, "/usr/bin/open", args...).CombinedOutput()
+		allNotFound := ctx.Err() == nil && len(cands) > 0
+		for _, args := range cands {
+			out, err := runCommandNoPipeOutput(ctx, openAppLaunchAttemptTimeout, true, "/usr/bin/open", args...)
 			if err == nil {
 				return domain.OutcomeSubmitted, broker.ExecProgress{}, nil
 			}
 			lastErr = err
-			lowOut := strings.ToLower(string(out))
-			if strings.Contains(lowOut, "unable to find application") || strings.Contains(lowOut, "cannot find application") {
-				allNotFound = true
-			} else {
+			if ctx.Err() != nil || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+				return domain.OutcomeUnknown, broker.ExecProgress{}, fmt.Errorf("darwin open_app timed out or canceled for %q: %w", cleanApp, err)
+			}
+			if errors.Is(err, exec.ErrNotFound) {
+				allNotFound = false
+				continue
+			}
+			lowOut := strings.ToLower(out)
+			if !strings.Contains(lowOut, "unable to find application") && !strings.Contains(lowOut, "cannot find application") {
 				allNotFound = false
 			}
 		}
@@ -1328,8 +1334,7 @@ func (e *darwinExecutor) ExecuteWithProgress(ctx context.Context, act domain.Act
 		if act.TargetPoint.Valid() && (act.TargetPoint.X != 0 || act.TargetPoint.Y != 0) && globalDarwinExec.cgEventSetLocation != nil {
 			globalDarwinExec.cgEventSetLocation(ev, cgPoint{X: act.TargetPoint.X, Y: act.TargetPoint.Y})
 		}
-		lineDY, ptDY := normalizeDarwinScrollAxis(act.DeltaY)
-		lineDX, ptDX := normalizeDarwinScrollAxis(act.DeltaX)
+		lineDX, ptDX, lineDY, ptDY := normalizeDarwinScrollDeltas(act.DeltaX, act.DeltaY)
 		// Set line-axis deltas BEFORE IsContinuous + PointDelta so CoreGraphics does not clobber PointDelta.
 		globalDarwinExec.cgEventSetIntegerValueField(ev, kCGScrollWheelEventDeltaAxis1, lineDY)
 		globalDarwinExec.cgEventSetIntegerValueField(ev, kCGScrollWheelEventDeltaAxis2, lineDX)

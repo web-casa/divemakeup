@@ -605,21 +605,21 @@ func (b *waylandVirtualBackend) scroll(dx, dy float64) error {
 	defer b.mu.Unlock()
 	sent := false
 	// Match macOS/Windows sign convention: positive DeltaY scrolls UP (Wayland negative vertical axis).
-	if dy != 0 {
+	if v := normalizeWaylandVirtualScrollAxis(dy); v != 0 {
 		var payload [12]byte
 		binary.LittleEndian.PutUint32(payload[0:4], b.timeMS())
 		binary.LittleEndian.PutUint32(payload[4:8], wlAxisVertical)
-		binary.LittleEndian.PutUint32(payload[8:12], uint32(wlFixedFromFloat(-dy*15.0)))
+		binary.LittleEndian.PutUint32(payload[8:12], uint32(wlFixedFromFloat(-v)))
 		if err := wlSendMsg(b.conn, b.vPtrID, zwlrVPtrOpAxis, payload[:]); err != nil {
 			return err
 		}
 		sent = true
 	}
-	if dx != 0 {
+	if h := normalizeWaylandVirtualScrollAxis(dx); h != 0 {
 		var payload [12]byte
 		binary.LittleEndian.PutUint32(payload[0:4], b.timeMS())
 		binary.LittleEndian.PutUint32(payload[4:8], wlAxisHorizontal)
-		binary.LittleEndian.PutUint32(payload[8:12], uint32(wlFixedFromFloat(dx*15.0)))
+		binary.LittleEndian.PutUint32(payload[8:12], uint32(wlFixedFromFloat(h)))
 		if err := wlSendMsg(b.conn, b.vPtrID, zwlrVPtrOpAxis, payload[:]); err != nil {
 			return err
 		}

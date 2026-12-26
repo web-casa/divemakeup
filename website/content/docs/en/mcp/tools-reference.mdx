@@ -4,7 +4,7 @@ description: Complete input and output schema reference for all 9 official Dive 
 icon: widget
 ---
 
-The Dive Makeup MCP server (`divemakeup-mcp`, updated for `v0.7.12`) exposes **9 tools** strictly routed through authenticated local IPC to `SafetyBroker`.
+The Dive Makeup MCP server (`divemakeup-mcp`, updated for `v0.10.0`) exposes **9 tools** strictly routed through authenticated local IPC to `SafetyBroker`.
 
 <Callout type="info" title="Server-Side Authority">
   MCP `ToolAnnotations` (`ReadOnlyHint`, `DestructiveHint`, `IdempotentHint`) are UX hints for clients only. `SafetyBroker` always stamps `VerifiedPrincipal` from OS peer credentials and enforces risk classification, approval challenges, and VFS ACLs authoritatively on the server side.
@@ -33,17 +33,22 @@ Explicitly release the active desktop write lease and revoke any pending proposa
 
 ---
 
-### `divemakeup_observe` (`v0.7.10`)
+### `divemakeup_observe` (`v0.10.0`)
 Capture a fresh desktop observation and mint an authoritative **`SafetyBroker` single-use 30s observation token** (`observation_id`) to ground subsequent actions without relying on client-supplied frame IDs.
 - **Annotations**: `ReadOnlyHint: true`, `OpenWorldHint: false`
-- **Input**: Optional target/display filters
+- **Input**:
+
+| Field | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `include_image` | `bool` | Optional | Include a privacy-filtered base64 JPEG snapshot when permitted |
+| `max_edge` | `integer` | Optional | Maximum image edge in pixels (`64–2560`) when `include_image` is `true` |
 
 ---
 
 ## Controlled Desktop Execution
 
 ### `divemakeup_propose_action`
-Submit one versioned, bounded desktop action proposal to `SafetyBroker`. High-risk actions pause for isolated user approval in `cmd/dive-approval`; responses **never** include `ChallengeNonce`. Supports optional inline **`observe: true`** (`v0.7.10`) to mint and attach a fresh single-use 30s `observation_id` inside the same call.
+Submit one versioned, bounded desktop action proposal to `SafetyBroker`. High-risk actions pause for isolated user approval in `cmd/dive-approval`; responses **never** include `ChallengeNonce`. Setting optional **`observe: true`** attaches a fresh post-action `next_observation` when the action succeeds without an approval pause (it does not replace the required `observation_id` for the current action).
 - **Annotations**: `ReadOnlyHint: false`, `DestructiveHint: true`, `OpenWorldHint: true`
 - **Input**:
 
@@ -52,18 +57,27 @@ Submit one versioned, bounded desktop action proposal to `SafetyBroker`. High-ri
 | `action_id` | `string` | **Yes** | Globally unique idempotency ID for this action |
 | `session_id` | `string` | **Yes** | Active broker session ID from `divemakeup_status` or `divemakeup_acquire_lease` |
 | `epoch` | `uint64` | **Yes** | Current monotonic `SafetyBroker` epoch |
-| `observation_id` | `string` | **Yes** (or `observe: true`) | Fresh single-use 30s observation token from `divemakeup_observe` grounding this action |
-| `observe` | `bool` | Optional | Inline `v0.7.10` flag to capture and mint a fresh single-use 30s `observation_id` server-side |
-| `kind` | `string` | **Yes** | One of: `move`, `click`, `double_click`, `right_click`, `drag`, `scroll`, `text`, `press`, `hotkey`, `release`, `focus_window` |
+| `observation_id` | `string` | **Yes** | Fresh single-use 30s observation token from `divemakeup_observe` grounding this action |
+| `observe` | `bool` | Optional | When `true` and the action succeeds without an approval pause, attach a fresh post-action `next_observation` |
+| `include_image` | `bool` | Optional | When `observe` is `true`, request a privacy-filtered base64 JPEG inside `next_observation` |
+| `kind` | `string` | **Yes** | One of: `open_url`, `open_app`, `move`, `click`, `double_click`, `right_click`, `drag`, `scroll`, `text`, `press`, `hotkey`, `release`, `focus_window` |
 | `x`, `y` | `number` | Optional | Target point in desktop logical coordinates |
 | `end_x`, `end_y` | `number` | Optional | Drag destination coordinates |
-| `delta_x`, `delta_y` | `number` | Optional | Horizontal / vertical scroll deltas |
-| `text` | `string` | Optional | UTF-8 text to type when `kind="text"` |
+| `delta_x`, `delta_y` | `number` | Optional | Scroll deltas: `delta_x > 0` scrolls right / `delta_x < 0` scrolls left; `delta_y > 0` scrolls up / `delta_y < 0` scrolls down |
+| `text` | `string` | Optional | Full `http`/`https` URL for `kind="open_url"`, application name or desktop ID for `kind="open_app"`, or UTF-8 text to type for `kind="text"` |
+| `app` | `string` | Optional | Optional target browser name strictly for `kind="open_url"` (e.g. `Safari`, `Google Chrome`, `Brave Browser`, `Firefox`, `Microsoft Edge`) |
 | `keys` | `string[]` | Optional | Key tokens for `kind="press"` or `kind="hotkey"` |
 | `mouse_button` | `string` | Optional | `"left"`, `"right"`, or `"middle"` |
 | `target_window_id` | `string` | Optional | Expected active window ID for TOCTOU verification |
 | `display_id` | `string` | Optional | Authorized display ID |
 | `summary` | `string` | Optional | Short human-readable summary shown in the isolated approval dialog |
+
+<Callout type="info" title="Scroll Direction & Step Size">
+  Across macOS, Windows, and Linux, `delta_y > 0` scrolls **up** (page content shifts down), `delta_y < 0` scrolls **down** (page content shifts up), `delta_x > 0` scrolls **right**, and `delta_x < 0` scrolls **left**.
+
+  - On macOS, Windows, Linux X11, and Linux Wayland virtual pointer, values with `|delta| <= 24` are treated as wheel steps/notches (~`36px` each), while `|delta| > 24` are treated as pixel-scale deltas normalized at `36px`/notch and clamped to `±960px` (e.g., `-360` produces roughly 10 wheel notches down).
+  - On Linux Wayland XDG RemoteDesktop Portal, `steps` are passed through directly as discrete compositor steps (clamped to `±240`), whose distance depends on the desktop compositor (for example, on KDE Plasma 6 with Kate, `-5` moved ~1 line and `-50` moved ~15 lines).
+</Callout>
 
 - **Output (`ProposeActionOutput`)**:
 

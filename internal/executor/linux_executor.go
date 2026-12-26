@@ -253,16 +253,19 @@ func (e *linuxExecutor) ExecuteWithProgress(ctx context.Context, act domain.Acti
 		var lastErr error
 		allExplicitNotFound := ctx.Err() == nil && len(candidates) > 0
 		for _, id := range candidates {
-			out, err := exec.CommandContext(ctx, "gtk-launch", id).CombinedOutput()
+			out, err := runCommandNoPipeOutput(ctx, openAppLaunchAttemptTimeout, false, "gtk-launch", id)
 			if err == nil {
 				return domain.OutcomeSubmitted, broker.ExecProgress{}, nil
 			}
 			lastErr = err
-			if ctx.Err() != nil || errors.Is(err, exec.ErrNotFound) {
+			if ctx.Err() != nil || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+				return domain.OutcomeUnknown, broker.ExecProgress{}, fmt.Errorf("linux open_app timed out or canceled for %q: %w", cleanApp, err)
+			}
+			if errors.Is(err, exec.ErrNotFound) {
 				allExplicitNotFound = false
 				continue
 			}
-			lowOut := strings.ToLower(strings.TrimSpace(string(out)))
+			lowOut := strings.ToLower(strings.TrimSpace(out))
 			if lowOut == "" ||
 				(!strings.Contains(lowOut, "no such application") &&
 					!strings.Contains(lowOut, "unable to find") &&

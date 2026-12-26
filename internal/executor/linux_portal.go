@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -633,7 +632,7 @@ func (b *portalRemoteDesktopBackend) scroll(dx, dy float64) error {
 		return errors.New("executor: portal session closed")
 	}
 	// Match macOS/Windows sign convention: positive DeltaY scrolls UP (Portal negative vertical steps).
-	if steps := int32(math.Round(-dy)); steps != 0 {
+	if steps := normalizePortalDiscreteScrollSteps(-dy); steps != 0 {
 		if err := b.obj.Call(
 			portalRemoteDesktopIf+".NotifyPointerAxisDiscrete",
 			0,
@@ -645,7 +644,7 @@ func (b *portalRemoteDesktopBackend) scroll(dx, dy float64) error {
 			return err
 		}
 	}
-	if steps := int32(math.Round(dx)); steps != 0 {
+	if steps := normalizePortalDiscreteScrollSteps(dx); steps != 0 {
 		if err := b.obj.Call(
 			portalRemoteDesktopIf+".NotifyPointerAxisDiscrete",
 			0,

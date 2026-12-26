@@ -63,8 +63,6 @@ const (
 	winCrossMonitorWaitTimeout  = 120 * time.Millisecond
 	winCrossMonitorPumpSettle   = 25 * time.Millisecond
 
-	wheelDelta int32 = 120
-
 	cfBitmap      uint32  = 2
 	cfDIB         uint32  = 8
 	cfUnicodeText uint32  = 13
@@ -775,14 +773,16 @@ func (e *windowsExecutor) ExecuteWithProgress(ctx context.Context, act domain.Ac
 			}
 		}
 		var batch []winInput
-		if dy := int32(math.Round(act.DeltaY)); dy != 0 {
-			batch = append(batch, makeMouseInput(0, 0, uint32(dy*wheelDelta), mouseEventfWheel, extra))
+		if dy := normalizeWindowsScrollWheelData(act.DeltaY); dy != 0 {
+			batch = append(batch, makeMouseInput(0, 0, uint32(dy), mouseEventfWheel, extra))
 		}
-		if dx := int32(math.Round(act.DeltaX)); dx != 0 {
-			batch = append(batch, makeMouseInput(0, 0, uint32(dx*wheelDelta), mouseEventfHWheel, extra))
+		if dx := normalizeWindowsScrollWheelData(act.DeltaX); dx != 0 {
+			batch = append(batch, makeMouseInput(0, 0, uint32(dx), mouseEventfHWheel, extra))
 		}
-		if err := e.sendInputs(batch); err != nil {
-			return domain.OutcomeFailed, broker.ExecProgress{}, err
+		if len(batch) > 0 {
+			if err := e.sendInputs(batch); err != nil {
+				return domain.OutcomeFailed, broker.ExecProgress{}, err
+			}
 		}
 		return domain.OutcomeSubmitted, broker.ExecProgress{}, nil
 

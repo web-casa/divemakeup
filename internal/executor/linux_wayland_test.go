@@ -562,3 +562,51 @@ func TestLinuxWaylandVirtualInputXdgFractional125Extent(t *testing.T) {
 		t.Fatal("did not observe zwlr_virtual_pointer_v1.motion_absolute event")
 	}
 }
+
+func TestLinuxWaylandVirtualScrollSignAndNormalization(t *testing.T) {
+	srv := startFakeWaylandServer(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	wl, err := dialWaylandVirtualBackend(ctx, srv.sock)
+	if err != nil {
+		t.Fatalf("dialWaylandVirtualBackend: %v", err)
+	}
+	defer func() { _ = wl.close() }()
+
+	exec := newLinuxExecutorWithBackend(Options{StepIntervalOverride: time.Millisecond}, wl)
+	out, err := exec.Execute(ctx, domain.Action{
+		Kind:   domain.ActionScroll,
+		DeltaX: 120,
+		DeltaY: -360,
+	})
+	if err != nil || out != domain.OutcomeSubmitted {
+		t.Fatalf("scroll failed: out=%v err=%v", out, err)
+	}
+	if err := wl.roundtrip(ctx); err != nil {
+		t.Fatalf("roundtrip failed: %v", err)
+	}
+
+	srv.mu.Lock()
+	msgs := append([]recordedWLMsg(nil), srv.msgs...)
+	srv.mu.Unlock()
+
+	var sawVert, sawHoriz bool
+	wantVert := wlFixedFromFloat(150.0) // DeltaY=-360 -> -150 -> negated +150 (Wayland down)
+	wantHoriz := wlFixedFromFloat(50.0) // DeltaX=+120 -> +50 (Wayland right)
+	for _, m := range msgs {
+		if m.objID == wl.vPtrID && m.opcode == zwlrVPtrOpAxis && len(m.payload) == 12 {
+			axis := binary.LittleEndian.Uint32(m.payload[4:8])
+			val := int32(binary.LittleEndian.Uint32(m.payload[8:12]))
+			if axis == wlAxisVertical && val == wantVert {
+				sawVert = true
+			}
+			if axis == wlAxisHorizontal && val == wantHoriz {
+				sawHoriz = true
+			}
+		}
+	}
+	if !sawVert || !sawHoriz {
+		t.Fatalf("missing normalized Wayland axis events: vert=%v (want %d) horiz=%v (want %d)", sawVert, wantVert, sawHoriz, wantHoriz)
+	}
+}

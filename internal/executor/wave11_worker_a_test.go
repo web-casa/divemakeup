@@ -3,6 +3,7 @@ package executor
 import (
 	"context"
 	"errors"
+	"math"
 	"strings"
 	"testing"
 	"unicode/utf16"
@@ -120,5 +121,95 @@ func TestNormalizeDarwinScrollAxis(t *testing.T) {
 	// Extreme pixel delta clamped to ±960pt.
 	if l, p := normalizeDarwinScrollAxis(5000); l <= 0 || p != 960 {
 		t.Fatalf("extreme delta 5000 got (%d,%d), want (>0, 960)", l, p)
+	}
+}
+
+func TestCrossPlatformScrollNormalizers(t *testing.T) {
+	// Windows WHEEL_DELTA (120 per notch; |delta| > 24 treated as pixels at 36px/notch, clamped +-960px).
+	for _, tc := range []struct {
+		in   float64
+		want int32
+	}{
+		{0, 0},
+		{math.NaN(), 0},
+		{math.Inf(1), 0},
+		{math.Inf(-1), 0},
+		{-3, -360},
+		{3, 360},
+		{0.5, 60},
+		{0.001, 1},
+		{-0.001, -1},
+		{-120, -400},
+		{-360, -1200},
+		{5000, 3200},
+		{-5000, -3200},
+	} {
+		if got := normalizeWindowsScrollWheelData(tc.in); got != tc.want {
+			t.Errorf("normalizeWindowsScrollWheelData(%v) = %d, want %d", tc.in, got, tc.want)
+		}
+	}
+
+	// Linux X11 wheel-button click count.
+	for _, tc := range []struct {
+		in   float64
+		want int
+	}{
+		{0, 0},
+		{math.NaN(), 0},
+		{math.Inf(1), 0},
+		{-3, -3},
+		{0.3, 1},
+		{-360, -10},
+		{-5000, -27},
+	} {
+		if got := normalizeLinuxX11ScrollSteps(tc.in); got != tc.want {
+			t.Errorf("normalizeLinuxX11ScrollSteps(%v) = %d, want %d", tc.in, got, tc.want)
+		}
+	}
+
+	// Linux Wayland virtual pointer surface units (15.0 per notch; |delta| > 24 normalized at 36px/notch, clamped +-960px).
+	for _, tc := range []struct {
+		in   float64
+		want float64
+	}{
+		{0, 0},
+		{math.NaN(), 0},
+		{math.Inf(-1), 0},
+		{-3, -45},
+		{-360, -150},
+		{120, 50},
+		{5000, 400},
+		{-5000, -400},
+	} {
+		if got := normalizeWaylandVirtualScrollAxis(tc.in); math.Abs(got-tc.want) > 1e-9 {
+			t.Errorf("normalizeWaylandVirtualScrollAxis(%v) = %v, want %v", tc.in, got, tc.want)
+		}
+	}
+
+	// Linux Wayland XDG RemoteDesktop Portal discrete steps (preserve [-240, 240] for KDE Plasma 6).
+	for _, tc := range []struct {
+		in   float64
+		want int32
+	}{
+		{0, 0},
+		{math.NaN(), 0},
+		{math.Inf(1), 0},
+		{-5, -5},
+		{-50, -50},
+		{-0.3, -1},
+		{0.3, 1},
+		{-5000, -240},
+		{5000, 240},
+	} {
+		if got := normalizePortalDiscreteScrollSteps(tc.in); got != tc.want {
+			t.Errorf("normalizePortalDiscreteScrollSteps(%v) = %d, want %d", tc.in, got, tc.want)
+		}
+	}
+
+	// macOS horizontal scroll negation contract exercised through normalizeDarwinScrollDeltas:
+	// DeltaX=+120 (scroll right) negates to negative CoreGraphics Axis 2; DeltaY=-360 stays negative.
+	lineDX, ptDX, lineDY, ptDY := normalizeDarwinScrollDeltas(120, -360)
+	if lineDX >= 0 || ptDX != -120 || lineDY >= 0 || ptDY != -360 {
+		t.Errorf("normalizeDarwinScrollDeltas(120, -360) = (%d,%d,%d,%d), want (<0,-120,<0,-360)", lineDX, ptDX, lineDY, ptDY)
 	}
 }

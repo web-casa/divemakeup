@@ -105,6 +105,66 @@ func TestMCPServerVersionAndOpenURLAppField(t *testing.T) {
 	}
 }
 
+func TestMCPProposeActionScrollSchemaDocumentsDirection(t *testing.T) {
+	srv, err := mcpserver.NewServer(&recordingMCPBackend{})
+	if err != nil {
+		t.Fatalf("NewServer: %v", err)
+	}
+	ctx := context.Background()
+	stT, clT := mcp.NewInMemoryTransports()
+	srvCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- srv.Run(srvCtx, stT) }()
+
+	cli := mcp.NewClient(&mcp.Implementation{Name: "test-host", Version: "1.0.0"}, nil)
+	session, err := cli.Connect(ctx, clT, nil)
+	if err != nil {
+		t.Fatalf("Connect: %v", err)
+	}
+	defer func() {
+		_ = session.Close()
+		cancel()
+		<-done
+	}()
+
+	listed, err := session.ListTools(ctx, nil)
+	if err != nil {
+		t.Fatalf("ListTools: %v", err)
+	}
+	var propSchema map[string]any
+	for _, tool := range listed.Tools {
+		if tool.Name != "divemakeup_propose_action" {
+			continue
+		}
+		raw, mErr := json.Marshal(tool.InputSchema)
+		if mErr != nil {
+			t.Fatalf("marshal InputSchema: %v", mErr)
+		}
+		if uErr := json.Unmarshal(raw, &propSchema); uErr != nil {
+			t.Fatalf("unmarshal InputSchema: %v", uErr)
+		}
+		break
+	}
+	if propSchema == nil {
+		t.Fatal("divemakeup_propose_action tool not found in ListTools")
+	}
+	props, ok := propSchema["properties"].(map[string]any)
+	if !ok {
+		t.Fatalf("unexpected InputSchema properties: %+v", propSchema)
+	}
+	dxMap, _ := props["delta_x"].(map[string]any)
+	dyMap, _ := props["delta_y"].(map[string]any)
+	dxDesc, _ := dxMap["description"].(string)
+	dyDesc, _ := dyMap["description"].(string)
+	if !strings.Contains(strings.ToLower(dxDesc), "positive scrolls right, negative scrolls left") {
+		t.Fatalf("delta_x schema description missing direction convention: %q", dxDesc)
+	}
+	if !strings.Contains(strings.ToLower(dyDesc), "positive scrolls up, negative scrolls down") {
+		t.Fatalf("delta_y schema description missing direction convention: %q", dyDesc)
+	}
+}
+
 type recordingMCPBackend struct {
 	onPropose func(domain.ActionProposal) (domain.ActionResult, error)
 }

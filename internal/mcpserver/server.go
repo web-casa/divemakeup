@@ -57,8 +57,8 @@ type ProposeActionInput struct {
 	Y              float64  `json:"y,omitempty" jsonschema:"Target point Y in desktop logical coordinates"`
 	EndX           float64  `json:"end_x,omitempty" jsonschema:"Drag end point X"`
 	EndY           float64  `json:"end_y,omitempty" jsonschema:"Drag end point Y"`
-	DeltaX         float64  `json:"delta_x,omitempty" jsonschema:"Horizontal scroll delta"`
-	DeltaY         float64  `json:"delta_y,omitempty" jsonschema:"Vertical scroll delta"`
+	DeltaX         float64  `json:"delta_x,omitempty" jsonschema:"Horizontal scroll delta: positive scrolls right, negative scrolls left. Values within [-24, 24] are wheel steps/notches (~36px each); larger values are pixel-scale deltas (clamped to +-960px, or compositor discrete steps on Linux Wayland XDG Portal)"`
+	DeltaY         float64  `json:"delta_y,omitempty" jsonschema:"Vertical scroll delta: positive scrolls up, negative scrolls down. Values within [-24, 24] are wheel steps/notches (~36px each); larger values are pixel-scale deltas (clamped to +-960px, or compositor discrete steps on Linux Wayland XDG Portal)"`
 	Text           string   `json:"text,omitempty" jsonschema:"Payload text: full http/https URL for kind=open_url, application name for kind=open_app, or UTF-8 text to type for kind=text"`
 	App            string   `json:"app,omitempty" jsonschema:"Optional target browser name strictly for kind=open_url (e.g. Safari, Google Chrome, Brave Browser, Firefox, Microsoft Edge)"`
 	Keys           []string `json:"keys,omitempty" jsonschema:"Key tokens for kind=press or kind=hotkey"`

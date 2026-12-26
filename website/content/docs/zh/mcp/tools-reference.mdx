@@ -4,7 +4,7 @@ description: Dive Makeup MCP 服务端（divemakeup-mcp）全部 9 个标准工�
 icon: widget
 ---
 
-Dive Makeup MCP 服务端（`divemakeup-mcp`，已更新至 `v0.7.12`）共暴露 **9 个工具**，全部经由认证本地 IPC 转发给 `SafetyBroker` 统一裁决。
+Dive Makeup MCP 服务端（`divemakeup-mcp`，已更新至 `v0.10.0`）共暴露 **9 个工具**，全部经由认证本地 IPC 转发给 `SafetyBroker` 统一裁决。
 
 <Callout type="info" title="服务端权威裁决原则">
   MCP `ToolAnnotations`（`ReadOnlyHint`、`DestructiveHint`、`IdempotentHint`）仅作为客户端交互提示。`SafetyBroker` 始终根据操作系统对等进程凭证盖章 `VerifiedPrincipal`，并在服务端强制执行风险评级、隔离审批与 VFS ACL。
@@ -33,17 +33,22 @@ Dive Makeup MCP 服务端（`divemakeup-mcp`，已更新至 `v0.7.12`）共暴�
 
 ---
 
-### `divemakeup_observe`（`v0.7.10`）
+### `divemakeup_observe`（`v0.10.0`）
 采集最新桌面观察帧，并由 **`SafetyBroker` 权威签发单次 30 秒有效观察令牌**（`observation_id`），用于安全锚定后续动作，杜绝客户端伪造帧 ID。
 - **注解**：`ReadOnlyHint: true`、`OpenWorldHint: false`
-- **入参**：可选的目标/显示器筛选参数
+- **入参**：
+
+| 字段 | 类型 | 必填 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `include_image` | `bool` | 否 | 允许时附带隐私脱敏后的 base64 JPEG 截图 |
+| `max_edge` | `integer` | 否 | `include_image` 为 `true` 时的最大边长像素上限（`64–2560`） |
 
 ---
 
 ## 受控桌面动作提议
 
 ### `divemakeup_propose_action`
-向 `SafetyBroker` 提交一条带版本号的有界桌面动作提议。高风险动作会暂停等待 `cmd/dive-approval` 独立弹窗确认；返回结果**绝不包含 `ChallengeNonce`**。`v0.7.10` 支持可选内联 **`observe: true`**，在同一次调用中完成采集并签发单次 30 秒观察令牌。
+向 `SafetyBroker` 提交一条带版本号的有界桌面动作提议。高风险动作会暂停等待 `cmd/dive-approval` 独立弹窗确认；返回结果**绝不包含 `ChallengeNonce`**。传可选 **`observe: true`** 可在动作无需审批并执行成功时附带动作后的新观察结果 `next_observation`（该字段不能替代当前动作必填的 `observation_id`）。
 - **注解**：`ReadOnlyHint: false`、`DestructiveHint: true`、`OpenWorldHint: true`
 - **入参**：
 
@@ -52,18 +57,27 @@ Dive Makeup MCP 服务端（`divemakeup-mcp`，已更新至 `v0.7.12`）共暴�
 | `action_id` | `string` | **是** | 全局唯一幂等动作 ID |
 | `session_id` | `string` | **是** | 来自 `divemakeup_status` 或 `divemakeup_acquire_lease` 的活动会话 ID |
 | `epoch` | `uint64` | **是** | 当前 `SafetyBroker` 单调 Epoch |
-| `observation_id` | `string` | **是**（或传 `observe: true`） | 来自 `divemakeup_observe` 的单次 30 秒观察令牌，用于锚定本次动作 |
-| `observe` | `bool` | 否 | `v0.7.10` 内联参数：由服务端即时采集并签发单次 30 秒 `observation_id` |
-| `kind` | `string` | **是** | 支持：`move`、`click`、`double_click`、`right_click`、`drag`、`scroll`、`text`、`press`、`hotkey`、`release`、`focus_window` |
+| `observation_id` | `string` | **是** | 来自 `divemakeup_observe` 的单次 30 秒观察令牌，用于锚定本次动作 |
+| `observe` | `bool` | 否 | 为 `true` 且动作无需审批并执行成功时，在返回体中附带动作后的新观察结果 `next_observation` |
+| `include_image` | `bool` | 否 | `observe` 为 `true` 时，在 `next_observation` 中附带隐私脱敏后的 base64 JPEG 截图 |
+| `kind` | `string` | **是** | 支持：`open_url`、`open_app`、`move`、`click`、`double_click`、`right_click`、`drag`、`scroll`、`text`、`press`、`hotkey`、`release`、`focus_window` |
 | `x`、`y` | `number` | 否 | 桌面逻辑坐标目标点 |
 | `end_x`、`end_y` | `number` | 否 | 拖拽终点坐标 |
-| `delta_x`、`delta_y` | `number` | 否 | 水平 / 垂直滚动增量 |
-| `text` | `string` | 否 | `kind="text"` 时要输入的 UTF-8 文本 |
+| `delta_x`、`delta_y` | `number` | 否 | 滚动增量：`delta_x > 0` 向右滚 / `delta_x < 0` 向左滚；`delta_y > 0` 向上滚 / `delta_y < 0` 向下滚 |
+| `text` | `string` | 否 | `kind="open_url"` 时传完整 `http`/`https` URL，`kind="open_app"` 时传应用名或 desktop ID，`kind="text"` 时传要输入的 UTF-8 文本 |
+| `app` | `string` | 否 | 仅限 `kind="open_url"` 使用的可选目标浏览器名称（如 `Safari`、`Google Chrome`、`Brave Browser`、`Firefox`、`Microsoft Edge`） |
 | `keys` | `string[]` | 否 | `kind="press"` 或 `kind="hotkey"` 的键名列表 |
 | `mouse_button` | `string` | 否 | `"left"`、`"right"` 或 `"middle"` |
 | `target_window_id` | `string` | 否 | 预期活动窗口 ID（用于防 TOCTOU 焦点漂移校验） |
 | `display_id` | `string` | 否 | 已授权显示器 ID |
 | `summary` | `string` | 否 | 展示在隔离审批窗中的简明人类可读摘要 |
+
+<Callout type="info" title="滚动方向与步长说明">
+  macOS、Windows 与 Linux 三端已统一符号约定：`delta_y > 0` 表示**向上**滚动（页面内容下移），`delta_y < 0` 表示**向下**滚动（页面内容上移）；`delta_x > 0` 表示**向右**滚动，`delta_x < 0` 表示**向左**滚动。
+
+  - 在 macOS、Windows、Linux X11 与 Linux Wayland 虚拟指针后端上，`|delta| <= 24` 视为滚轮刻度（约 `36px`/格）；`|delta| > 24` 视为像素级增量，按 `36px`/格折算并限幅在 `±960px` 内（例如 `-360` 约等于向下滚动 10 格）。
+  - 在 Linux Wayland XDG RemoteDesktop Portal 后端上，`steps` 会直接作为离散步数透传给合成器（限幅在 `±240` 内），实际滚动距离取决于桌面合成器解释（例如 KDE Plasma 6 下的 Kate 实测 `-5` 约滚 1 行、`-50` 约滚 15 行）。
+</Callout>
 
 - **返回结构（`ProposeActionOutput`）**：
 

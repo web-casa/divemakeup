@@ -62,6 +62,10 @@ func TestV0711WireAliasNormalizationAndRawSecurityPreservation(t *testing.T) {
 	if !strings.Contains(classicSystemPrompt, `kind="open_url"`) || !strings.Contains(classicSystemPrompt, `kind="open_app"`) || !strings.Contains(classicSystemPrompt, `"text"`) {
 		t.Fatal("classicSystemPrompt must document open_url/open_app text payload requirements")
 	}
+	if !strings.Contains(strings.ToLower(classicSystemPrompt), "positive scrolls up, negative scrolls down") ||
+		!strings.Contains(strings.ToLower(classicSystemPrompt), "positive scrolls right, negative scrolls left") {
+		t.Fatal("classicSystemPrompt must document scroll sign conventions for delta_y and delta_x")
+	}
 
 	// OpenAICompatPlanner
 	openAICli := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
@@ -118,6 +122,11 @@ func TestV0711WireAliasNormalizationAndRawSecurityPreservation(t *testing.T) {
 	}
 	if !strings.Contains(sawAnthropicSchema, `open_url`) || !strings.Contains(sawAnthropicSchema, `open_app`) || !strings.Contains(sawAnthropicSchema, `https://...`) {
 		t.Fatalf("Anthropic desktop_action schema missing explicit open_url/open_app descriptions: %s", sawAnthropicSchema)
+	}
+	lowAntSchema := strings.ToLower(sawAnthropicSchema)
+	if !strings.Contains(lowAntSchema, "positive scrolls up, negative scrolls down") ||
+		!strings.Contains(lowAntSchema, "positive scrolls right, negative scrolls left") {
+		t.Fatalf("Anthropic desktop_action schema missing scroll sign conventions: %s", sawAnthropicSchema)
 	}
 }
 
