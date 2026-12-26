@@ -45,7 +45,9 @@ Clicking 小潜 collapses the island to a 44×44 drop. Drag dots show on hover.
 1. **Task Panel (`quickinput.go`)**: command bar, live step list with an accent bar on the current step, recent tasks, compact footer.
 2. **Control Center (`settings.go`)**: three sections, `AI 与语音`, `安全与权限`, `通用`.
 3. **Onboarding (`onboarding.go`, `onboarding_sea.go`)**: `1 授权` → `2 连接 AI` → `3 试一句`, told as a dive.
-   - A painted water band tops the welcome, permission, practice and finish pages: the surface (sun, waves, 小潜 half in the water) on welcome, deeper water with light rays after that, the seabed at the end. It carries no text, is hidden from accessibility and stands still under Reduce Motion. The four-row permission page drops it.
+   - A painted water scene tops the welcome, permission, practice and finish pages (`onboarding_sea.go`). Welcome is the surface: sun by day, moon and stars in the dark theme, an island, a boat, three swells and 小潜 half in the water. Permission and practice are under water with light rays, fish and kelp; the last page reaches the seabed. The scene takes the height the page below leaves free, between a floor and a cap per step, so it never causes scrolling. It carries no text, is hidden from accessibility and stands still under Reduce Motion. The four-row permission page drops it.
+   - The page below the scene is sized from its content first (`Basis(MaxContent)`); without that a flex item with `Grow` starts from zero and the scene takes its space.
+   - Practice rows carry an icon that becomes a check once tried.
    - Choose AI: one recommended card, then three rows. Its pages show 小潜 beside the heading; the face follows the verification (thinking, worried, happy) and the status line says the same in words.
    - The verification result sits directly under the key field.
 4. **Isolated Approval (`cmd/dive-approval`)**: keeps its own dark slate and amber identity, on purpose, so overlays can never spoof it.

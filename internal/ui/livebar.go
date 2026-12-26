@@ -1462,7 +1462,13 @@ func RenderLiveBar(state *LiveBarState) {
 						}
 					})
 					execWater := capsuleWater
-					execWater.Mood = func() seaMood { return seaThinking }
+					// Reads the signal it depends on: ui.Watch rejects a constant.
+					execWater.Mood = func() seaMood {
+						if execBandFn() {
+							return seaThinking
+						}
+						return seaIdle
+					}
 					AttachDiveWater(execCapsule, execWater).Children(func() {
 						renderGrip()
 						renderMascotTarget()

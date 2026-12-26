@@ -769,6 +769,14 @@ func TestOnboardingV070_Step4ShortcutAndPracticeCoachTasks(t *testing.T) {
 			t.Fatalf("missing coach task %q, texts=%v", task, tt.Texts())
 		}
 	}
+	// The check replaces the task icon; screen readers need the finished state in words.
+	done := " · " + copyFor(LangZH).OnbSandboxPassed
+	if _, ok := tt.AccessNamed("试着让 Dive Makeup 圈出目标并跟随引导" + done); !ok {
+		t.Fatal("finished coach task must be announced as completed")
+	}
+	if _, ok := tt.AccessNamed("预览只读安全边界与审批说明" + done); ok {
+		t.Fatal("unfinished coach task must not be announced as completed")
+	}
 	if err := tt.Click("开始体验"); err != nil {
 		t.Fatalf("click first coach task button: %v", err)
 	}

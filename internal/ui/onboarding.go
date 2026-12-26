@@ -734,8 +734,11 @@ var (
 		s.BorderWidth(0, 1, 0, 0),
 		s.BorderColor(tokBorderDivider),
 	)
+	// The page column starts from its content's height (a bare Grow would start it from nothing), so
+	// the water band above only takes what the page leaves free.
 	onbMainColumn = s.Of(
 		s.Width(s.Fill),
+		s.Basis(s.MaxContent),
 		s.Grow(1),
 		s.MinHeight(0),
 		s.Padding(s.Pad(6, 22, 10, 22)),
@@ -744,6 +747,7 @@ var (
 	)
 	onbStepScroll = s.Of(
 		s.Width(s.Fill),
+		s.Basis(s.MaxContent),
 		s.Grow(1),
 		s.MinHeight(0),
 	)
@@ -1087,10 +1091,10 @@ func renderChooseAIMainGrid(state *OnboardingUIState, lang Language, ctx *ui.Con
 			})
 			ui.Row().Style(
 				s.Padding(s.Pad(3, 10)), s.Radius(999), s.NoShrink(true),
-				s.Background(s.RGBA(3, 32, 48, 0.45)),
+				s.Background(s.Hex("#FFFFFF")),
 			).Children(func() {
 				ui.Text(v.OnbHeroBadge).Style(
-					s.FontSize(MinBodyFontSize), s.FontWeight(s.Semibold), s.TextColor(s.Hex("#FFFFFF")), s.NoWrap(true),
+					s.FontSize(MinBodyFontSize), s.FontWeight(s.Semibold), s.TextColor(s.Hex("#064B5E")), s.NoWrap(true),
 				)
 			})
 		})
@@ -1171,17 +1175,16 @@ func renderChooseAIMainGrid(state *OnboardingUIState, lang Language, ctx *ui.Con
 	ui.Row().Style(
 		s.Width(s.Fill), s.MaxWidth(580),
 		s.Padding(s.Pad(7, 12)), s.Radius(r.Card),
-		s.Background(tokStatusOKBg),
-		s.BorderWidth(1), s.BorderColor(s.LightDark(s.Hex("#A7F3D0"), s.RGBA(16, 185, 129, 0.35))),
+		s.Background(tokSurfaceSubtle),
 		s.Align(s.Center), s.Gap(8),
 	).Children(func() {
 		ui.Text(v050Label(lang, "onb_beginner_free_tip")).Style(
-			s.FontSize(MinBodyFontSize), s.TextColor(tokStatusOKFg), s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"),
+			s.FontSize(MinBodyFontSize), s.TextColor(tokInkSecondary), s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"),
 		)
 		ui.Row().Style(
 			s.Padding(s.Pad(4, 10)), s.Radius(999),
-			s.Background(tokSurface), s.BorderWidth(1),
-			s.BorderColor(s.LightDark(s.Hex("#A7F3D0"), s.RGBA(16, 185, 129, 0.45))),
+			s.Background(tokSurface), s.BorderWidth(1), s.BorderColor(tokBorder),
+			motionState, s.Hover(s.Background(tokSurfaceHover)),
 			s.NoShrink(true), s.Cursor(s.CursorPointer),
 		).Label(v050Label(lang, "free_guide_btn")).OnClick(func() {
 			target := config.FreeTierGuideURL(string(lang))
@@ -1191,7 +1194,7 @@ func renderChooseAIMainGrid(state *OnboardingUIState, lang Language, ctx *ui.Con
 				ctx.OpenURL(target)
 			}
 		}).Children(func() {
-			ui.Text(v050Label(lang, "free_guide_btn")).Style(s.FontSize(MinBodyFontSize), s.FontWeight(s.Semibold), s.TextColor(tokStatusOKFg), s.NoWrap(true))
+			ui.Text(v050Label(lang, "free_guide_btn")).Style(s.FontSize(MinBodyFontSize), s.FontWeight(s.Semibold), s.TextColor(tokAccentInk), s.NoWrap(true))
 		})
 	})
 }
@@ -2761,32 +2764,27 @@ func renderChooseAIAPIKeyFooter(state *OnboardingUIState, lang Language, forcedP
 	})
 }
 
-func renderPracticeCoachTaskRow(done bool, title, btnLabel string, onRun func()) {
+// doneLabel names a finished task for screen readers, which do not see the check.
+func renderPracticeCoachTaskRow(icon *ui.SVG, done bool, title, doneLabel, btnLabel string, onRun func()) {
 	ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
-		circleBg := tokSurfaceSubtle
-		circleBorder := tokBorder
+		tileBg, mark, ink := tokAccentSoft, icon, tokAccentInk
 		if done {
-			circleBg = tokStatusOKBg
-			circleBorder = tokStatusOKFg
+			tileBg, mark, ink = tokStatusOKBg, iconCheck, tokStatusOKFg
 		}
-		ui.Box().Style(
-			s.Width(26), s.Height(26), s.Radius(13), s.NoShrink(true),
-			s.Align(s.Center), s.Justify(s.Center),
-			s.Background(circleBg), s.BorderWidth(1), s.BorderColor(circleBorder),
-		).Children(func() {
-			if done {
-				ui.Icon(iconCheck).Style(s.Width(14), s.Height(14), s.TextColor(tokStatusOKFg))
-			} else {
-				ui.Icon(iconOnbChevronRight).Style(s.Width(13), s.Height(13), s.TextColor(tokInkMuted))
-			}
+		tile := ui.Box().Style(
+			s.Width(30), s.Height(30), s.Radius(10), s.NoShrink(true),
+			s.Align(s.Center), s.Justify(s.Center), s.Background(tileBg),
+		)
+		if done {
+			tile = tile.Label(title + " · " + doneLabel)
+		}
+		tile.Children(func() {
+			ui.Icon(mark).Style(s.Width(16), s.Height(16), s.TextColor(ink))
 		})
 		ui.Text(title).Style(
 			styleBodyLabel,
 			s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"),
 		)
-		if done {
-			renderStatusPill(func() string { return "✓" }, func() statusTone { return toneOK })
-		}
 		ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(6, 14))).Label(btnLabel).OnClick(func() {
 			if onRun != nil {
 				onRun()
@@ -3199,22 +3197,25 @@ func RenderOnboarding(state *OnboardingUIState) {
 										}
 									}
 									renderPracticeCoachTaskRow(
-										circleDone,
+										iconMonitor, circleDone,
 										v.OnbCoachTaskCircle,
+										c.OnbSandboxPassed,
 										runLbl,
 										func() { runTask("circle", tutor.SandboxFlyerAnnotateID) },
 									)
 									renderGlacierDivider()
 									renderPracticeCoachTaskRow(
-										skillDone,
+										iconSparkles, skillDone,
 										v.OnbCoachTaskSkill,
+										c.OnbSandboxPassed,
 										runLbl,
 										func() { runTask("skill", tutor.SandboxGuideFinderID) },
 									)
 									renderGlacierDivider()
 									renderPracticeCoachTaskRow(
-										safetyDone,
+										iconShield, safetyDone,
 										v.OnbCoachTaskSafety,
+										c.OnbSandboxPassed,
 										runLbl,
 										func() { runTask("safety", tutor.SandboxMockFormID) },
 									)

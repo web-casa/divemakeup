@@ -110,37 +110,38 @@ func TestExportDesignReviewShots(t *testing.T) {
 			onb.ProbeStatusText.Set("401 Unauthorized")
 			save("onb-3-apikey-error", ttOnb, 680, 600)
 
-			// Issue cards.
+			// Floating island as the app builds it (NewCompactLiveBarStateWithLang), one window per state.
+			island := func(name string, set func(lb *LiveBarState)) {
+				lb := NewCompactLiveBarStateWithLang(langSig, 1)
+				lb.Theme.Set(mode)
+				lb.OnQuit = func() {} // production wires Quit, which adds a menu row and height
+				set(lb)
+				w, h := lb.DesiredSize()
+				save(name, newVisualTester(t, func() { RenderLiveBar(lb) }, float32(w), float32(h)), w, h)
+			}
+			island("island-idle", func(*LiveBarState) {})
+			island("island-hover", func(lb *LiveBarState) { lb.Hovered.Set(true) })
+			island("island-listening", func(lb *LiveBarState) {
+				lb.Listening.Set(true)
+				lb.MicRMS.Set(0.7)
+				lb.SetHeard("t1", "Click the blue Export button")
+			})
+			island("island-thinking", func(lb *LiveBarState) { lb.AwaitingReply.Set(true) })
+			island("island-working", func(lb *LiveBarState) {
+				lb.ExecTaskActive.Set(true)
+				lb.ExecStepNumber.Set(2)
+				lb.ExecTaskStage.Set("打开下载文件夹")
+			})
+			island("island-paused", func(lb *LiveBarState) { lb.SetPhase(control.SessionPhasePaused) })
+			island("island-reply", func(lb *LiveBarState) { lb.SetTranscript("Click the blue Export button in the top-right corner.") })
+			island("island-mini", func(lb *LiveBarState) { lb.CollapsedMini.Set(true) })
+			island("island-menu", func(lb *LiveBarState) { lb.MenuOpen.Set(true) })
 			for _, code := range []control.IssueCode{control.IssueAPIKeyRejected, control.IssueMicPermissionDenied} {
-				card := NewLiveBarStateWithLang(langSig, 1)
-				card.Theme.Set(mode)
-				iss := control.NewIssue(code)
-				card.SetIssue(&iss)
-				h := card.DesiredHeight()
-				save("issue-"+string(code), newVisualTester(t, func() { RenderLiveBar(card) }, float32(liveBarWindowWidth), float32(h)), liveBarWindowWidth, h)
+				island("issue-"+string(code), func(lb *LiveBarState) {
+					iss := control.NewIssue(code)
+					lb.SetIssue(&iss)
+				})
 			}
-
-			// LiveBar idle / listening / menu.
-			lb := NewLiveBarStateWithLang(langSig, 1)
-			lb.Theme.Set(mode)
-			lb.OnQuit = func() {} // production wires Quit, which adds a menu row and height
-			ttLB := newVisualTester(t, func() { RenderLiveBar(lb) }, float32(liveBarWindowWidth), float32(lb.DesiredHeight()))
-			saveLB := func(name string) {
-				// Mirror production: the LiveBar window always tracks DesiredHeight().
-				h := lb.DesiredHeight()
-				ttLB.Resize(float32(liveBarWindowWidth), float32(h))
-				save(name, ttLB, liveBarWindowWidth, h)
-			}
-			saveLB("livebar-idle")
-			lb.Listening.Set(true)
-			lb.SetTranscript("Click the blue Export button in the top-right corner.")
-			saveLB("livebar-listening")
-			lb.Listening.Set(false)
-			lb.SetTranscript("")
-			lb.MenuOpen.Set(true)
-			saveLB("livebar-menu")
-			lb.MenuOpen.Set(false)
-
 			// QuickInput.
 			qi := NewQuickInputState(lang)
 			qi.Theme.Set(mode)
