@@ -11945,12 +11945,14 @@ func buildQuickSettingsAIModelCards(lang Language, cfg config.Config, hasKeyFn f
 		switch cards[i].ID {
 		case "deepseek_flash":
 			cards[i].Configured = hasKey(config.SecretKeyDeepSeekAPIKey)
-			// Active means the whole setup the card applies, not only the chat model.
+			// Match the official DeepSeek Flash endpoint; if planner/grounding are enabled, keep them on the same host.
 			model := deepSeekCardModel()
-			cards[i].Active = cfg.Provider.Active == config.ProviderCustom && normalizedHostFromURL(cfg.Provider.CustomBaseURL) == "api.deepseek.com" &&
+			plannerOK := !cfg.Planner.Enabled || normalizedHostFromURL(cfg.Planner.BaseURL) == "api.deepseek.com"
+			groundingOK := !cfg.Grounding.Enabled || normalizedHostFromURL(cfg.Grounding.BaseURL) == "api.deepseek.com"
+			cards[i].Active = cfg.Provider.Active == config.ProviderCustom &&
+				normalizedHostFromURL(cfg.Provider.CustomBaseURL) == "api.deepseek.com" &&
 				cfg.Provider.CustomModel == model &&
-				cfg.Planner.Enabled && cfg.Planner.Model == model && cfg.Planner.SendImage && cfg.Planner.BaseURL == cfg.Provider.CustomBaseURL &&
-				cfg.Grounding.Enabled && cfg.Grounding.Model == model && cfg.Grounding.BaseURL == cfg.Provider.CustomBaseURL
+				plannerOK && groundingOK
 		case "bailian_qwen38":
 			cards[i].Configured = hasKey(config.SecretKeyQwenAPIKey)
 			cards[i].Active = cfg.Provider.Active == config.ProviderQwen
@@ -11979,16 +11981,6 @@ func quickSettingsCardConfig(base config.Config, platform config.PlatformID) (co
 	}
 	next, _, err := config.BuildPlatformConfigPatchWithModel(base, platform, "", "", base.Provider.WorkspaceID, model)
 	return next, err
-}
-
-// quickSettingsStaleKeys lists stored keys a card switch must neither probe with nor keep.
-// The custom protocol reads custom.api_key ahead of a platform's own slot, so a key left
-// over from another endpoint would otherwise be sent to DeepSeek.
-func quickSettingsStaleKeys(platform config.PlatformID) []config.SecretKey {
-	if platform == config.PlatformDeepSeek {
-		return []config.SecretKey{config.SecretKeyCustomAPIKey}
-	}
-	return nil
 }
 
 func quickSettingsSkillsFromRegistry(reg *skills.Registry) []QuickSettingsSkillItem {
@@ -12215,9 +12207,10 @@ func (a *DesktopApp) switchAIModel(cardID string, openSetup func(config.Platform
 	// Validate and probe target candidate config BEFORE mutating persisted config or tearing down any live session.
 	probeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	staleKeys := quickSettingsStaleKeys(targetPlatform)
-	// For a custom-protocol card, excluding the dedicated slot keeps custom.api_key out of the probe.
-	if _, probeErr := a.Core.testProviderConnection(probeCtx, nextCfg, spec.PrimaryKey, nil, len(staleKeys) > 0); probeErr != nil {
+	// For a dedicated vendor card running over ProviderCustom, exclude custom.api_key during probing
+	// without ever deleting the user's stored custom.api_key from the OS Keychain.
+	excludeCustomKey := nextCfg.Provider.Active == config.ProviderCustom && spec.PrimaryKey != config.SecretKeyCustomAPIKey
+	if _, probeErr := a.Core.testProviderConnection(probeCtx, nextCfg, spec.PrimaryKey, nil, excludeCustomKey); probeErr != nil {
 		postLocalizedNotice(func(lang Language) string {
 			sanitized := localizedSettingsError(lang, probeErr)
 			return fmt.Sprintf(v071Label(lang, "err_switch_failed_fmt"), sanitized)
@@ -12232,7 +12225,7 @@ func (a *DesktopApp) switchAIModel(cardID string, openSetup func(config.Platform
 			return latest, patchErr
 		}
 		return patched, nil
-	}, nil, staleKeys)
+	}, nil, nil)
 	if saveErr != nil {
 		postLocalizedNotice(func(lang Language) string {
 			sanitized := localizedSettingsError(lang, saveErr)
@@ -15400,7 +15393,9 @@ func (a *DesktopApp) Run() error {
 							c.Decision.VerifyMode = config.VerifyModeOSOnly
 						case "smart":
 							c.Audio.TurnStyle = config.TurnStyleTutorPatient
-							c.Decision.VerifyMode = config.VerifyModeOSThenVLM
+							if c.Decision.VerifyMode != config.VerifyModeDualBrainBlind {
+								c.Decision.VerifyMode = config.VerifyModeOSThenVLM
+							}
 						default:
 							c.Audio.TurnStyle = config.TurnStyleTutorPatient
 							c.Decision.VerifyMode = config.VerifyModeOSOnly

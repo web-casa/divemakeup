@@ -299,6 +299,17 @@ func FallbackSecretKeyForCustomPrimary(p ProviderConfig) SecretKey {
 	return VendorFallbackSecretKeyForURL(u)
 }
 
+// CustomEndpointSecretKeys returns the credential lookup order for a ProviderCustom HTTPS
+// endpoint. Verified official vendor hosts prefer their dedicated vendor slot first and fall
+// back to SecretKeyCustomAPIKey only when the vendor slot is absent, so an unrelated custom key
+// never overrides a vendor's own key (and never needs to be deleted from the OS Keychain).
+func CustomEndpointSecretKeys(rawURL string) (primary SecretKey, fallbacks []SecretKey) {
+	if vf := VendorFallbackSecretKeyForURL(rawURL); vf != "" {
+		return vf, []SecretKey{SecretKeyCustomAPIKey}
+	}
+	return SecretKeyCustomAPIKey, nil
+}
+
 // FallbackSecretKeysForPrimary returns strictly origin-verified same-vendor fallback secret slots
 // for the active primary provider configuration. Never allows cross-vendor, plain-HTTP, loopback,
 // empty-URL, or unverified-host fallback.

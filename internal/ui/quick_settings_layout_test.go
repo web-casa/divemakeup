@@ -89,13 +89,21 @@ func TestStyleSessionNoticeLeavesOtherNoticesAlone(t *testing.T) {
 	}
 }
 
-// DeepSeek is the recommended card in every language, and it reads as active only when the
-// configured endpoint is DeepSeek's own.
-func TestQuickSettingsRecommendsDeepSeekForScreenTasks(t *testing.T) {
+// The locale's live voice+screen companion is the #1 Recommended card in every language,
+// while DeepSeek · Flash sits directly below with honest api.deepseek.com naming and never
+// deletes custom.api_key from the OS Keychain.
+func TestQuickSettingsDeepSeekCardAndVoiceDefault(t *testing.T) {
 	for _, lang := range AllConcreteLanguages() {
 		cards := defaultQuickSettingsAIModelCards(lang)
-		if cards[0].ID != "deepseek_flash" || !cards[0].Recommended || cards[0].Subtitle == "" {
-			t.Fatalf("%s: first card = %+v", lang, cards[0])
+		wantRec := "gemini_4_live"
+		if defaultMultiPlatform(lang) == config.PlatformBailian {
+			wantRec = "bailian_qwen38"
+		}
+		if cards[0].ID != wantRec || !cards[0].Recommended {
+			t.Fatalf("%s: first card = %+v, want recommended %s", lang, cards[0], wantRec)
+		}
+		if cards[1].ID != "deepseek_flash" || cards[1].Title != "DeepSeek · Flash" || cards[1].Recommended || cards[1].Subtitle == "" {
+			t.Fatalf("%s: second card = %+v", lang, cards[1])
 		}
 		for _, c := range cards[1:] {
 			if c.Recommended {
@@ -103,7 +111,7 @@ func TestQuickSettingsRecommendsDeepSeekForScreenTasks(t *testing.T) {
 			}
 		}
 	}
-	// The card switches to one vision model for chat, planning and grounding, and keeps
+	// The DeepSeek card switches to one vision model for chat, planning and grounding, and keeps
 	// voice that runs on this machine.
 	base := config.DefaultConfig()
 	base.Speech.STTEnabled = true
@@ -123,18 +131,20 @@ func TestQuickSettingsRecommendsDeepSeekForScreenTasks(t *testing.T) {
 	if cfg.Speech.STTBaseURL != base.Speech.STTBaseURL || !cfg.Speech.STTEnabled {
 		t.Fatalf("local voice setup was dropped: %+v", cfg.Speech)
 	}
-	if !buildQuickSettingsAIModelCards(LangEN, cfg, nil)[0].Active {
+	if !buildQuickSettingsAIModelCards(LangEN, cfg, nil)[1].Active {
 		t.Fatal("DeepSeek card should be active after switching to DeepSeek")
 	}
+	// Official DeepSeek preset with deepseek-v4-pro planner on api.deepseek.com still activates the card.
 	planner := cfg
 	planner.Planner.Model, planner.Planner.SendImage = "deepseek-v4-pro", false
-	if buildQuickSettingsAIModelCards(LangEN, planner, nil)[0].Active {
-		t.Fatal("a text-only planner is not the card's setup")
+	if !buildQuickSettingsAIModelCards(LangEN, planner, nil)[1].Active {
+		t.Fatal("official DeepSeek planner on api.deepseek.com should keep DeepSeek card active")
 	}
 
-	// Another endpoint's custom key is never used for, or kept after, the DeepSeek switch.
-	if got := quickSettingsStaleKeys(config.PlatformDeepSeek); len(got) != 1 || got[0] != config.SecretKeyCustomAPIKey {
-		t.Fatalf("stale keys = %v", got)
+	// CustomEndpointSecretKeys prefers dedicated vendor key over custom.api_key without deleting custom.api_key.
+	primary, fallbacks := config.CustomEndpointSecretKeys("https://api.deepseek.com/v1")
+	if primary != config.SecretKeyDeepSeekAPIKey || len(fallbacks) != 1 || fallbacks[0] != config.SecretKeyCustomAPIKey {
+		t.Fatalf("CustomEndpointSecretKeys(deepseek) = %q, %v", primary, fallbacks)
 	}
 	// Cloud voice never follows the switch, whichever platform configured it.
 	for _, url := range []string{"https://api.openai.com/v1", "https://stt.example.com/v1"} {
@@ -149,16 +159,16 @@ func TestQuickSettingsRecommendsDeepSeekForScreenTasks(t *testing.T) {
 	}
 	moved := cfg
 	moved.Grounding.BaseURL = "https://openrouter.ai/api/v1"
-	if buildQuickSettingsAIModelCards(LangEN, moved, nil)[0].Active {
+	if buildQuickSettingsAIModelCards(LangEN, moved, nil)[1].Active {
 		t.Fatal("grounding on another endpoint is not the card's setup")
 	}
 	cfg.Provider.CustomModel = "deepseek-v4-pro"
-	if buildQuickSettingsAIModelCards(LangEN, cfg, nil)[0].Active {
-		t.Fatal("another DeepSeek model must not light up the V4.1 Flash card")
+	if buildQuickSettingsAIModelCards(LangEN, cfg, nil)[1].Active {
+		t.Fatal("another DeepSeek model must not light up the DeepSeek · Flash card")
 	}
 	cfg.Provider.CustomModel = "deepseek-flash"
 	cfg.Provider.CustomBaseURL = "https://openrouter.ai/api/v1"
-	if buildQuickSettingsAIModelCards(LangEN, cfg, nil)[0].Active {
+	if buildQuickSettingsAIModelCards(LangEN, cfg, nil)[1].Active {
 		t.Fatal("another custom endpoint must not light up the DeepSeek card")
 	}
 }

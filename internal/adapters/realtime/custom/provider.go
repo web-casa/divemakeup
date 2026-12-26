@@ -242,10 +242,11 @@ func (p *Provider) Connect(_ context.Context, policy config.SessionPolicy) error
 		return fmt.Errorf("%w: model is required", ErrInvalidPolicy)
 	}
 	if !config.IsKeylessLocalEndpoint(baseURL, policy.AllowLANPlaintextHTTP()) {
+		primarySlot, fallbackSlots := config.CustomEndpointSecretKeys(baseURL)
 		has, _, err := config.HasSecretWithFallback(
 			p.opts.Secrets,
-			config.SecretKeyCustomAPIKey,
-			config.VendorFallbackSecretKeyForURL(baseURL),
+			primarySlot,
+			fallbackSlots...,
 		)
 		if err != nil {
 			p.closeEvents()
@@ -360,10 +361,11 @@ func (p *Provider) runTurn(turnCtx, parentCtx context.Context, sid string, turnS
 		}
 		apiKey = localTok
 	} else {
+		primarySlot, fallbackSlots := config.CustomEndpointSecretKeys(baseURL)
 		apiKey, _, err = config.ResolveSecretWithFallback(
 			p.opts.Secrets,
-			config.SecretKeyCustomAPIKey,
-			config.VendorFallbackSecretKeyForURL(baseURL),
+			primarySlot,
+			fallbackSlots...,
 		)
 		if err != nil {
 			if (config.IsSecretMissing(err) || errors.Is(err, config.ErrSecretStoreUnsupported)) &&
@@ -753,6 +755,9 @@ func (p *Provider) callOpenAI(ctx context.Context, sessionID, baseURL, model str
 	// the quick style would fall back to the model's slower default.
 	if eff := strings.ToLower(strings.TrimSpace(p.opts.ReasoningEffort)); eff != "" && !(quick && thinkingInjected) {
 		payloadObj["reasoning_effort"] = eff
+	} else if quick && rejected && config.IsOpenCodeEndpoint(endpoint) {
+		// Preserve low-thinking mode on OpenCode endpoints after an earlier turn rejected thinking:disabled.
+		payloadObj["reasoning_effort"] = "low"
 	}
 
 	doRequest := func(obj map[string]any) (int, []byte, error) {

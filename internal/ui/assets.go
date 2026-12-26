@@ -21,16 +21,6 @@ var assetFS embed.FS
 
 // Asset names (file stem inside internal/ui/assets).
 const (
-	artOnbWelcome     = "onb-welcome"
-	artOnbPermissions = "onb-permissions"
-	artOnbProvider    = "onb-provider"
-	artOnbPractice    = "onb-practice"
-	artOnbComplete    = "onb-complete"
-	artEmptyReplay    = "empty-replay"
-	artEmptyKey       = "empty-key"
-	artEmptyScreen    = "empty-screen"
-	artEmptyTasks     = "empty-tasks"
-
 	icoNavGeneral  = "nav-general"
 	icoNavModels   = "nav-models"
 	icoNavScreen   = "nav-screen"
@@ -70,15 +60,6 @@ func assetBitmap(name string) *ui.Bitmap {
 	}
 	assetCache[name] = bm
 	return bm
-}
-
-// renderArt places an embedded illustration at the given display size (DIPs), contained.
-func renderArt(name string, w, h float32) {
-	bm := assetBitmap(name)
-	if bm == nil {
-		return
-	}
-	ui.Image(bm).Fit(ui.Contain).Style(s.Width(w), s.Height(h), s.NoShrink(true))
 }
 
 // Terminal Wayfinding monochrome vector icons replacing legacy glossy 3D nav bitmaps.

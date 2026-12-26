@@ -43,10 +43,10 @@ type xiaoqianArt struct {
 	line ui.Path
 }
 
-// xiaoqianLively reports whether the mood moves on its own. Paused, stopped and finished moods rest.
+// xiaoqianLively reports whether the mood moves on its own. Idle, paused, stopped and finished moods rest at 0fps.
 func xiaoqianLively(st OrbState) bool {
 	switch st {
-	case OrbIdle, OrbListening, OrbExec, OrbThinking, OrbSpeaking:
+	case OrbListening, OrbExec, OrbThinking, OrbSpeaking:
 		return true
 	}
 	return false

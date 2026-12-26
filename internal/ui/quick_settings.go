@@ -273,20 +273,20 @@ func defaultQuickSettingsAIModelCards(lang Language) []QuickSettingsAIModelCard 
 		Provider: "OpenAI",
 		Subtitle: v.QSCardOpenAISub,
 	}
-	// Recommended for operating the computer: the MiniSkydive results favour a turn-based
-	// vision model over native realtime voice models. It has no voice of its own, which the
-	// subtitle says, and the realtime cards stay for spoken conversations.
+	// Place the locale's live voice+screen companion first as Recommended (matching Onboarding
+	// and the Floating Island mic flow), with DeepSeek · Flash (api.deepseek.com) right below.
 	deepseekCard := QuickSettingsAIModelCard{
-		ID:          "deepseek_flash",
-		Title:       "DeepSeek · V4.1 Flash",
-		Provider:    "DeepSeek",
-		Subtitle:    v.QSCardDeepSeekSub,
-		Recommended: true,
+		ID:       "deepseek_flash",
+		Title:    "DeepSeek · Flash",
+		Provider: "DeepSeek",
+		Subtitle: v.QSCardDeepSeekSub,
 	}
 	if defaultMultiPlatform(lang) == config.PlatformBailian {
-		return []QuickSettingsAIModelCard{deepseekCard, bailianCard, geminiCard, openaiCard}
+		bailianCard.Recommended = true
+		return []QuickSettingsAIModelCard{bailianCard, deepseekCard, geminiCard, openaiCard}
 	}
-	return []QuickSettingsAIModelCard{deepseekCard, geminiCard, bailianCard, openaiCard}
+	geminiCard.Recommended = true
+	return []QuickSettingsAIModelCard{geminiCard, deepseekCard, bailianCard, openaiCard}
 }
 
 func (st *QuickSettingsState) effectiveLang() Language {
@@ -444,9 +444,9 @@ func QuickSettingsDesiredHeightWithConfirm(page QuickSettingsPage, masReadOnly b
 		return 560
 	default:
 		if masReadOnly {
-			return 448 // one line per setting; safety is a single read-only line
+			return 476 // one line per setting; safety is a single read-only line (CJK Linux metrics headroom)
 		}
-		h := 560 // the four cards, with two lines kept for the safety mode description
+		h := 596 // the four cards, with headroom for wrapped safety/permission rows on Linux CJK fonts
 		if confirmingFullAuto {
 			h += 108
 		}
@@ -568,7 +568,7 @@ var (
 		s.Width(s.Fill),
 		s.MinHeight(36),
 		s.Padding(s.Pad(3, 9)),
-		s.Gap(10),
+		s.Gap(12),
 		s.Align(s.Center),
 	)
 	qsTitleStyle = s.Of(
@@ -1087,7 +1087,8 @@ var (
 	qsMenuStyle = s.Of(
 		s.Padding(4),
 		s.Radius(10),
-		s.MinWidth(160),
+		s.MinWidth(144),
+		s.MaxWidth(156),
 		s.Overflow(s.Scroll),
 		s.Background(tokSurface),
 		s.BorderWidth(1),

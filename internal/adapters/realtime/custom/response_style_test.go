@@ -3,6 +3,7 @@ package custom
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -108,5 +109,149 @@ func TestResponseStyleChangesRequest(t *testing.T) {
 	_, again := turn("turn-strict-2", config.ResponseStyleFast)
 	if _, has := again["think"]; has || len(bodies) != 0 {
 		t.Fatalf("the rejected switch was sent again: %v (extra requests: %d)", again, len(bodies))
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestCustomEndpointPrefersVendorKeyOverCustomSlot(t *testing.T) {
+	secrets := config.NewMemorySecretStore()
+	if err := secrets.Set(config.SecretKeyCustomAPIKey, []byte("sk-other-gateway")); err != nil {
+		t.Fatal(err)
+	}
+	if err := secrets.Set(config.SecretKeyDeepSeekAPIKey, []byte("sk-deepseek-real")); err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.DefaultConfig()
+	cfg.Provider.Active = config.ProviderCustom
+	cfg.Provider.CustomProtocol = config.CustomProtocolOpenAI
+	cfg.Provider.CustomBaseURL = "https://api.deepseek.com/v1"
+	cfg.Provider.CustomModel = "deepseek-flash"
+	pol, err := config.BuildSessionPolicy(config.SessionPolicyInput{Config: cfg, SessionID: "sess-ds-key", Epoch: 1, PinnedDisplayID: "disp-1"})
+	if err != nil {
+		t.Fatalf("BuildSessionPolicy: %v", err)
+	}
+	prov, err := NewProvider(Options{Secrets: secrets, LanguageDirective: "Reply in English."})
+	if err != nil {
+		t.Fatalf("NewProvider: %v", err)
+	}
+	defer func() { _ = prov.Close() }()
+
+	authCh := make(chan string, 1)
+	prov.httpClient = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		authCh <- r.Header.Get("Authorization")
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(`{"choices":[{"message":{"role":"assistant","content":"ok"}}]}`)),
+		}, nil
+	})}
+	if err := prov.Connect(context.Background(), pol); err != nil {
+		t.Fatalf("Connect: %v", err)
+	}
+	if err := prov.SubmitTurn(context.Background(), realtime.TurnInput{SessionID: pol.SessionID(), Epoch: 1, TurnID: "t1", Text: "hi"}); err != nil {
+		t.Fatalf("SubmitTurn: %v", err)
+	}
+	deadline := time.After(3 * time.Second)
+	for done := false; !done; {
+		select {
+		case ev := <-prov.Events():
+			if ev.Kind == realtime.EventError {
+				t.Fatalf("turn error: %v", ev.Err)
+			}
+			done = ev.Kind == realtime.EventTurnComplete
+		case <-deadline:
+			t.Fatal("turn timed out")
+		}
+	}
+	if got := <-authCh; got != "Bearer sk-deepseek-real" {
+		t.Fatalf("expected dedicated DeepSeek key, got Authorization=%q", got)
+	}
+	other, err := secrets.Get(config.SecretKeyCustomAPIKey)
+	if err != nil || string(other) != "sk-other-gateway" {
+		t.Fatalf("expected custom.api_key to remain untouched, got %q err=%v", string(other), err)
+	}
+	config.ZeroBytes(other)
+}
+
+func TestOpenCodeQuickStyleKeepsLowReasoningAfterReject(t *testing.T) {
+	secrets := config.NewMemorySecretStore()
+	if err := secrets.Set(config.SecretKeyOpenCodeGoAPIKey, []byte("sk-opencode-test")); err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.DefaultConfig()
+	cfg.Provider.Active = config.ProviderCustom
+	cfg.Provider.CustomProtocol = config.CustomProtocolOpenAI
+	cfg.Provider.CustomBaseURL = "https://opencode.ai/inference/go/v1"
+	cfg.Provider.CustomModel = "deepseek-v4.1-flash"
+	pol, err := config.BuildSessionPolicy(config.SessionPolicyInput{Config: cfg, SessionID: "sess-oc-style", Epoch: 1, PinnedDisplayID: "disp-1"})
+	if err != nil {
+		t.Fatalf("BuildSessionPolicy: %v", err)
+	}
+	prov, err := NewProvider(Options{Secrets: secrets, LanguageDirective: "Reply in English."})
+	if err != nil {
+		t.Fatalf("NewProvider: %v", err)
+	}
+	defer func() { _ = prov.Close() }()
+
+	bodies := make(chan map[string]any, 4)
+	prov.httpClient = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		bodies <- body
+		if _, has := body["thinking"]; has {
+			return &http.Response{
+				StatusCode: http.StatusBadRequest,
+				Header:     http.Header{"Content-Type": []string{"application/json"}},
+				Body:       io.NopCloser(strings.NewReader(`{"error":"unsupported"}`)),
+			}, nil
+		}
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(`{"choices":[{"message":{"role":"assistant","content":"ok"}}]}`)),
+		}, nil
+	})}
+	if err := prov.Connect(context.Background(), pol); err != nil {
+		t.Fatalf("Connect: %v", err)
+	}
+	runQuick := func(id string) {
+		t.Helper()
+		if err := prov.SubmitTurn(context.Background(), realtime.TurnInput{SessionID: pol.SessionID(), Epoch: 1, TurnID: id, Text: "where", Style: config.ResponseStyleFast}); err != nil {
+			t.Fatalf("SubmitTurn %s: %v", id, err)
+		}
+		deadline := time.After(3 * time.Second)
+		for done := false; !done; {
+			select {
+			case ev := <-prov.Events():
+				if ev.Kind == realtime.EventError {
+					t.Fatalf("turn %s: %v", id, ev.Err)
+				}
+				done = ev.Kind == realtime.EventTurnComplete
+			case <-deadline:
+				t.Fatalf("turn %s timed out", id)
+			}
+		}
+	}
+
+	runQuick("oc-1")
+	first := <-bodies
+	retry := <-bodies
+	if _, has := first["thinking"]; !has {
+		t.Fatalf("first quick turn should try disabling thinking: %v", first)
+	}
+	if retry["reasoning_effort"] != "low" {
+		t.Fatalf("retry should fall back to reasoning_effort=low: %v", retry)
+	}
+
+	runQuick("oc-2")
+	second := <-bodies
+	if _, has := second["thinking"]; has || len(bodies) != 0 {
+		t.Fatalf("second quick turn should skip thinking in a single request: %v (extra=%d)", second, len(bodies))
+	}
+	if second["reasoning_effort"] != "low" {
+		t.Fatalf("second quick turn lost reasoning_effort=low: %v", second)
 	}
 }

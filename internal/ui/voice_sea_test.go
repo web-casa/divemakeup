@@ -40,6 +40,9 @@ func TestVoiceSeaRisesFastFallsSlowAndGoesIdle(t *testing.T) {
 	if v.presence != 0 || v.level != 0 {
 		t.Fatalf("sea must drain completely, presence=%v level=%v", v.presence, v.level)
 	}
+	if xiaoqianLively(OrbIdle) {
+		t.Fatal("idle mascot must rest at 0fps once the sea has settled")
+	}
 }
 
 func TestVoiceSeaSurvivesInvalidLevelsAndClockJumps(t *testing.T) {

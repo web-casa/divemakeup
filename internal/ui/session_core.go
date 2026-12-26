@@ -1800,10 +1800,11 @@ func (c *SessionCore) testProviderConnection(ctx context.Context, cfg config.Con
 				return 0, lErr
 			}
 		} else {
+			primarySlot, fallbackSlots := config.CustomEndpointSecretKeys(clean.Provider.CustomBaseURL)
 			if k, _, err := config.ResolveSecretWithFallback(
 				reader,
-				config.SecretKeyCustomAPIKey,
-				config.FallbackSecretKeyForCustomPrimary(clean.Provider),
+				primarySlot,
+				fallbackSlots...,
 			); err == nil {
 				keyBytes = k
 			} else if !config.IsSecretMissing(err) && !config.IsKeylessLocalEndpoint(clean.Provider.CustomBaseURL, clean.Privacy.AllowLANPlaintextHTTP) {

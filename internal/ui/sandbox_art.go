@@ -166,6 +166,25 @@ func (c *practiceSheet) field(tr ui.Rect, textX float32, caption, value string, 
 	c.p.Text(valLay, tr.X+textX, top+capLay.Height, valCol)
 }
 
+// fieldFlankingRing lays out the middle target around a centered badge/knob so the spotlight
+// ring frames the center concentrically while caption (left) and value (right) stay clear of it.
+func (c *practiceSheet) fieldFlankingRing(tr ui.Rect, caption, value string, capCol, valCol s.Color, drawCenter func(cx, cy, r float32)) {
+	cx, cy := tr.X+tr.W/2, tr.Y+tr.H/2
+	badgeR := min(tr.H*0.24, 13)
+	if drawCenter != nil {
+		drawCenter(cx, cy, badgeR)
+	}
+	clear := max(tr.H*0.58, badgeR+18)
+	leftW := max(cx-clear-tr.X-8, 0)
+	rightW := max(tr.X+tr.W-8-(cx+clear), 0)
+	if capLay := c.shape(caption, 9.5, s.Medium, leftW); capLay != nil {
+		c.p.Text(capLay, tr.X+8, cy-capLay.Height/2, capCol)
+	}
+	if valLay := c.shape(value, 11, s.Semibold, rightW); valLay != nil {
+		c.p.Text(valLay, tr.X+tr.W-8-valLay.Width, cy-valLay.Height/2, valCol)
+	}
+}
+
 // targetRect is a graded target on the preview, in DIPs.
 func (c *practiceSheet) targetRect(t tutor.SandboxTarget) ui.Rect {
 	return c.rect(float32(t.LogicalRect.X), float32(t.LogicalRect.Y), float32(t.LogicalRect.Width), float32(t.LogicalRect.Height))
@@ -231,11 +250,20 @@ func paintFlyerSheet(c *practiceSheet, spec tutor.SandboxSpec, headline string, 
 		tr := c.targetRect(tgt)
 		c.p.Fill(tr, posterWhite, 10)
 		c.p.Border(tr, posterRule, 1.5, 10)
+		caption := localizedSandboxTargetLabel(tgt.ID, i, lang)
+		value := sheetFieldValue(tgt.PosterText)
+		if i == 1 {
+			c.fieldFlankingRing(tr, caption, value, posterBrown, posterCoffee, func(cx, cy, r float32) {
+				c.p.Fill(ui.Rect{X: cx - r, Y: cy - r, W: r * 2, H: r * 2}, posterCream, r)
+				paintPosterGlyph(c, tgt.ID, cx, cy, r)
+			})
+			continue
+		}
 		badge := min(tr.H-12, 26)
 		bx, by := tr.X+8, tr.Y+(tr.H-badge)/2
 		c.p.Fill(ui.Rect{X: bx, Y: by, W: badge, H: badge}, posterCream, badge/2)
 		paintPosterGlyph(c, tgt.ID, bx+badge/2, by+badge/2, badge/2)
-		c.field(tr, badge+16, localizedSandboxTargetLabel(tgt.ID, i, lang), sheetFieldValue(tgt.PosterText), posterBrown, posterCoffee)
+		c.field(tr, badge+16, caption, value, posterBrown, posterCoffee)
 	}
 }
 
@@ -307,12 +335,12 @@ func paintDeskSheet(c *practiceSheet, spec tutor.SandboxSpec, headline string, l
 		c.stroke(4, deskBlue, x, y+15, x+36, y+15)
 	}
 
-	// Recorded waveform.
-	c.fill(860, 362, 310, 138, deskWell, 10)
+	// Recorded waveform (kept well above ctrl-export-wav callout pill).
+	c.fill(860, 342, 310, 86, deskWell, 10)
 	for i := range 36 {
 		t := float64(i)
-		h := 10 + 86*float32(math.Abs(math.Sin(t*0.53)*math.Sin(t*0.17+0.8)))
-		c.fill(876+float32(i)*7.8, 431-h/2, 4.5, h, s.Hex("#38BDF8"), 2)
+		h := 8 + 56*float32(math.Abs(math.Sin(t*0.53)*math.Sin(t*0.17+0.8)))
+		c.fill(876+float32(i)*7.8, 385-h/2, 4.5, h, s.Hex("#38BDF8"), 2)
 	}
 
 	// 小潜 on air, in headphones, with the mic.
@@ -340,6 +368,13 @@ func paintDeskSheet(c *practiceSheet, spec tutor.SandboxSpec, headline string, l
 		}
 		c.p.Fill(tr, deskModule, 10)
 		c.p.Border(tr, deskEdge, 1.5, 10)
+		if i == 1 {
+			c.fieldFlankingRing(tr, caption, value, deskDim, posterWhite, func(cx, cy, r float32) {
+				c.p.Fill(ui.Rect{X: cx - r, Y: cy - r, W: r * 2, H: r * 2}, deskCap, r)
+				c.p.Line(cx, cy, cx+r*0.56, cy-r*0.56, 2.5, deskPanel)
+			})
+			continue
+		}
 		d := min(tr.H-12, 28)
 		cx, cy := tr.X+8+d/2, tr.Y+tr.H/2
 		c.p.Fill(ui.Rect{X: cx - d/2, Y: cy - d/2, W: d, H: d}, deskCap, d/2)
@@ -412,6 +447,16 @@ func paintExpenseSheet(c *practiceSheet, spec tutor.SandboxSpec, headline string
 		tr := c.targetRect(tgt)
 		c.p.Fill(tr, posterWhite, 8)
 		c.p.Border(tr, formEdge, 1.5, 8)
+		caption := localizedSandboxTargetLabel(tgt.ID, i, lang)
+		value := sheetFieldValue(tgt.PosterText)
+		if i == 1 {
+			c.fieldFlankingRing(tr, caption, value, formLabel, formInk, func(cx, cy, r float32) {
+				c.p.Fill(ui.Rect{X: cx - r, Y: cy - r, W: r * 2, H: r * 2}, s.Hex("#FEE4E2"), r)
+				c.p.Line(cx, cy-r*0.42, cx, cy+r*0.14, 2, s.Hex("#B42318"))
+				c.p.Fill(ui.Rect{X: cx - 1.5, Y: cy + r*0.36, W: 3, H: 3}, s.Hex("#B42318"), 1.5)
+			})
+			continue
+		}
 		indent := float32(12)
 		if tgt.ID == "form-receipt" {
 			// The missing attachment: an empty dashed drop slot.
@@ -422,6 +467,6 @@ func paintExpenseSheet(c *practiceSheet, spec tutor.SandboxSpec, headline string
 			c.p.Line(mx, my-5, mx, my+5, 1.5, formLabel)
 			indent = slot.W + 18
 		}
-		c.field(tr, indent, localizedSandboxTargetLabel(tgt.ID, i, lang), sheetFieldValue(tgt.PosterText), formLabel, formInk)
+		c.field(tr, indent, caption, value, formLabel, formInk)
 	}
 }

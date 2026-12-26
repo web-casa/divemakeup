@@ -59,7 +59,7 @@ Clicking 小潜 collapses the island to a 44×44 drop. Drag dots show on hover.
 
 ## 5. Assets (`internal/ui/assets`)
 
-The three practice sheets (coffee workshop poster, podcast desk, travel expense form) are original vector drawings with 小潜, painted on the sandbox's 1280×720 canvas so graded targets sit where annotations land (`sandbox_art.go`); they keep the same colors in both themes. Sheet fields are named, never diagnosed: the guidance says what is wrong. Headlines end above the label of the first target. Navigation icons are monochrome vector SVG (`assets.go`). The `onb-*` and `empty-*` 3D bitmaps from the v0.9.0 design are still embedded but no screen draws them.
+The three practice sheets (coffee workshop poster, podcast desk, travel expense form) are original vector drawings with 小潜, painted on the sandbox's 1280×720 canvas so graded targets sit where annotations land (`sandbox_art.go`); they keep the same colors in both themes. Sheet fields are named, never diagnosed: the guidance says what is wrong. Headlines end above the label of the first target. Navigation icons are monochrome vector SVG (`assets.go`). The unused v0.9.0 `onb-*` and `empty-*` bitmaps have been removed.
 
 **Brand mark.** The app icon is 小潜 half in shallow water with two bubbles (`scripts/gen_icons.go`, `packaging/assets/logo*.svg`); at 32 px and below it drops the water line and bubbles and draws a larger face. The tray glyph is the same head as a one-color silhouette with the mask cut out. `cmd/dive-approval` keeps the earlier ring-and-cursor icon on purpose.
 

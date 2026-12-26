@@ -1411,7 +1411,7 @@ func RenderLiveBar(state *LiveBarState) {
 				capsuleWater := diveWater{
 					Radius: liveBarCapsuleRadius, Mood: seaMoodFn, RMS: micRMSFn, Bands: micBandsFn,
 					Orb: state.currentOrbState, Reduce: reduceFn,
-					MascotX: 18, MascotY: 3 - liveBarHeadroom, MascotSize: 48,
+					MascotX: 23, MascotY: 3 - liveBarHeadroom, MascotSize: 48,
 				}
 				// 6-dot native window drag handle (pure .DragWindow(), zero click/pointer). The dots show on hover.
 				renderGrip := func() {
@@ -1440,7 +1440,7 @@ func RenderLiveBar(state *LiveBarState) {
 				// The mascot itself is painted by AttachDiveWater; this is its hit target (collapse to mini-orb).
 				renderMascotTarget := func() {
 					ui.Box().Style(
-						s.Width(40), s.Height(40), s.Radius(999), s.NoShrink(true), s.Cursor(s.CursorPointer),
+						s.Width(44), s.Height(40), s.Radius(999), s.NoShrink(true), s.Cursor(s.CursorPointer),
 					).Label(collapseLbl).OnClick(func() {
 						if state.CollapsedMini != nil {
 							state.CollapsedMini.Set(true)
