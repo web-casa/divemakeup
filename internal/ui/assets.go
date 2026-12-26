@@ -30,9 +30,6 @@ const (
 	artEmptyKey       = "empty-key"
 	artEmptyScreen    = "empty-screen"
 	artEmptyTasks     = "empty-tasks"
-	artSandboxFlyer   = "sb-flyer"
-	artSandboxConsole = "sb-console"
-	artSandboxForm    = "sb-form"
 
 	icoNavGeneral  = "nav-general"
 	icoNavModels   = "nav-models"
@@ -136,18 +133,6 @@ func renderNavIconTinted(name string, size float32, fg s.Color) {
 		return
 	}
 	ui.Image(bm).Fit(ui.Contain).Style(s.Width(size), s.Height(size), s.NoShrink(true))
-}
-
-// sandboxArtFor maps a practice sandbox ID to its illustration.
-func sandboxArtFor(id string) string {
-	switch id {
-	case tutor.SandboxGuideFinderID:
-		return artSandboxConsole
-	case tutor.SandboxMockFormID:
-		return artSandboxForm
-	default:
-		return artSandboxFlyer
-	}
 }
 
 // renderSandboxThumb draws a sandbox's icon inside a neutral Wayfinding tile.

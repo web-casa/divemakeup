@@ -52,7 +52,7 @@ Clicking 小潜 collapses the island to a 44×44 drop. Drag dots show on hover.
 
 ## 5. Assets (`internal/ui/assets`)
 
-12 original 3D illustrations from the v0.9.0 design (being replaced by 小潜; onboarding no longer uses the `onb-*` set) (`onb-*`, `empty-*`, `sb-*`, Apache-2.0, full-RGBA PNG with real alpha transparency) plus crisp monochrome vector SVG navigation icons (`assets.go`). Decoded lazily and never load-bearing for any control or safety path.
+The three practice sheets (coffee workshop poster, podcast desk, travel expense form) are original vector drawings with 小潜, painted on the sandbox's 1280×720 canvas so graded targets sit where annotations land (`sandbox_art.go`); they keep the same colors in both themes. Sheet fields are named, never diagnosed: the guidance says what is wrong. Headlines end above the label of the first target. Navigation icons are monochrome vector SVG (`assets.go`). The `onb-*` and `empty-*` 3D bitmaps from the v0.9.0 design are still embedded but no screen draws them.
 
 ## 6. Accessibility, Motion & Security Invariants
 

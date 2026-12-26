@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"image"
 	"os"
 	"path/filepath"
@@ -155,12 +156,43 @@ func TestExportDesignReviewShots(t *testing.T) {
 			ttRep := newVisualTester(t, func() { RenderReplay(rep) }, 640, 360)
 			save("replay-empty", ttRep, 640, 360)
 
-			// Sandbox preview.
-			sb := NewSandboxPreviewState(langSig, NewOverlayManager(1, false))
-			sb.Theme.Set(mode)
-			sb.SandboxID.Set(tutor.SandboxFlyerAnnotateID)
-			ttSB := newVisualTester(t, func() { RenderSandboxPreview(sb) }, 860, 580)
-			save("sandbox-flyer", ttSB, 860, 580)
+			// Sandbox preview: each practice sheet, then with the simulator's annotations on it.
+			for _, spec := range tutor.AllSandboxes() {
+				ovMgr := NewOverlayManager(1, false)
+				if _, err := ovMgr.BindDisplay(spec.DisplayID, spec.LogicalSize, domain.Point{}, 1); err != nil {
+					t.Fatal(err)
+				}
+				sb := NewSandboxPreviewState(langSig, ovMgr)
+				sb.Theme.Set(mode)
+				sb.ReduceMotion.Set(true)
+				sb.SandboxID.Set(spec.ID)
+				ttSB := newVisualTester(t, func() { RenderSandboxPreview(sb) }, 860, 580)
+				save("sandbox-"+spec.ID, ttSB, 860, 580)
+
+				onbStore, err := config.NewOnboardingStore(filepath.Join(t.TempDir(), "onb.json"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				core := NewSessionCore(SessionCoreOptions{OnboardingStore: onbStore, OverlayManager: ovMgr})
+				if err := core.StartSandboxSession(context.Background(), spec.ID); err != nil {
+					t.Fatal(err)
+				}
+				prompt := spec.PromptEN
+				if lang == LangZH {
+					prompt = spec.PromptZH
+				}
+				if _, err := core.SubmitTextTurn(context.Background(), prompt, domain.Point{}); err != nil {
+					t.Fatal(err)
+				}
+				for deadline := time.Now().Add(3 * time.Second); !core.GradeSandbox(spec.ID, domain.Point{}).Passed; {
+					if time.Now().After(deadline) {
+						t.Fatalf("%s: annotations did not arrive", spec.ID)
+					}
+					time.Sleep(10 * time.Millisecond)
+				}
+				save("sandbox-"+spec.ID+"-marked", ttSB, 860, 580)
+				core.Close()
+			}
 		}
 	}
 }
