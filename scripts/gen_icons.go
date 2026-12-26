@@ -1,9 +1,10 @@
 //go:build ignore
 
 // Pure-Go Apache-2.0 icon generator for Dive Makeup desktop packages.
-// Renders the exact vector geometry of packaging/assets/logo.svg (pearl-white continuous squircle,
-// sky-to-cobalt 270-degree open guidance ring with round caps, and circular-arc-filleted cursor dart)
-// into deterministic macOS AppIcon.icns (PNG-embedded icp4..ic10 chunks) and Windows MSIX / Linux assets.
+// Renders the geometry of packaging/assets/logo.svg (小潜 half in shallow water, on a continuous
+// squircle) into deterministic macOS AppIcon.icns (PNG-embedded icp4..ic10 chunks) and Windows MSIX /
+// Linux assets. cmd/dive-approval keeps the earlier ring-and-cursor mark on purpose: the isolated
+// approval process must not look like the assistant.
 package main
 
 import (
@@ -299,8 +300,161 @@ func sampleLogoPixel(u, v, pxScale float64, roundedFrame bool) color.NRGBA {
 	return out
 }
 
-// renderSquareIcon renders the canonical Dive Makeup logo at size x size with supersampled AA.
+// The mascot geometry below is in 小潜's own 118-unit square, as internal/ui/orb.go draws it.
+var (
+	brandSnorkel = append([]pt{{98, 60}}, sampleQuad(pt{98, 18}, pt{98, 10}, pt{90, 10}, 12)...)
+	brandBelly   = append(append(sampleCubic(pt{18, 88}, pt{27, 102}, pt{41, 110}, pt{56, 110}, 24),
+		sampleCubic(pt{56, 110}, pt{72, 110}, pt{87, 102}, pt{96, 89}, 24)...),
+		sampleQuad(pt{96, 89}, pt{58, 105}, pt{18, 88}, 24)...)
+	brandSmile = sampleQuad(pt{49, 80}, pt{56, 88}, pt{63, 80}, 16)
+
+	brandGear  = color.NRGBA{R: 255, G: 138, B: 31, A: 255}
+	brandLens  = color.NRGBA{R: 234, G: 250, B: 255, A: 255}
+	brandInk   = color.NRGBA{R: 16, G: 38, B: 77, A: 255}
+	brandWhite = color.NRGBA{R: 255, G: 255, B: 255, A: 255}
+)
+
+func sampleQuad(a, c, b pt, steps int) []pt {
+	out := make([]pt, 0, steps+1)
+	for i := 0; i <= steps; i++ {
+		t := float64(i) / float64(steps)
+		u := 1 - t
+		out = append(out, pt{u*u*a.x + 2*u*t*c.x + t*t*b.x, u*u*a.y + 2*u*t*c.y + t*t*b.y})
+	}
+	return out
+}
+
+func sampleCubic(a, c1, c2, b pt, steps int) []pt {
+	out := make([]pt, 0, steps+1)
+	for i := 0; i <= steps; i++ {
+		t := float64(i) / float64(steps)
+		u := 1 - t
+		out = append(out, pt{u*u*u*a.x + 3*u*u*t*c1.x + 3*u*t*t*c2.x + t*t*t*b.x, u*u*u*a.y + 3*u*u*t*c1.y + 3*u*t*t*c2.y + t*t*t*b.y})
+	}
+	return out
+}
+
+// sdPolyline is the distance from (px,py) to an open polyline.
+func sdPolyline(px, py float64, line []pt) float64 {
+	best := math.MaxFloat64
+	for i := 1; i < len(line); i++ {
+		a, b := line[i-1], line[i]
+		ex, ey := b.x-a.x, b.y-a.y
+		t := 0.0
+		if e2 := ex*ex + ey*ey; e2 > 0 {
+			t = clamp01(((px-a.x)*ex + (py-a.y)*ey) / e2)
+		}
+		best = math.Min(best, math.Hypot(px-a.x-ex*t, py-a.y-ey*t))
+	}
+	return best
+}
+
+// sdRoundRect is the signed distance to the rounded rectangle at (x,y) of size w×h.
+func sdRoundRect(px, py, x, y, w, h, r float64) float64 {
+	qx := math.Abs(px-x-w/2) - w/2 + r
+	qy := math.Abs(py-y-h/2) - h/2 + r
+	return math.Hypot(math.Max(qx, 0), math.Max(qy, 0)) + math.Min(math.Max(qx, qy), 0) - r
+}
+
+// sampleBrandPixel evaluates the Dive Makeup icon at (u, v) in 512x512 space. Small sizes drop the
+// water line, rays and bubbles and draw a larger face.
+func sampleBrandPixel(u, v, pxScale float64, roundedFrame, small bool) color.NRGBA {
+	aa := 0.75 * pxScale
+	frame, edge := 1.0, -math.MaxFloat64
+	if roundedFrame {
+		nx, ny := (u-256)/216, (v-256)/216
+		edge = (math.Pow(math.Pow(math.Abs(nx), 4.6)+math.Pow(math.Abs(ny), 4.6), 1/4.6) - 1) * 216
+		frame = 1 - smoothstep(-aa, aa, edge)
+		if frame <= 0 {
+			return color.NRGBA{}
+		}
+	}
+	r, g, b := lerpColor3([3]float64{190, 239, 242}, [3]float64{104, 204, 218}, [3]float64{24, 128, 156}, 0.5,
+		clamp01((v-40)/432*0.9+(u-40)/432*0.1))
+	out := color.NRGBA{R: r, G: g, B: b, A: uint8(math.Round(frame * 255))}
+
+	if !roundedFrame {
+		const zoom = 1.1
+		u, v, aa = 256+(u-256)/zoom, 256+(v-256)/zoom, aa/zoom
+	}
+	// paint composites c over the icon where the signed distance d is negative.
+	paint := func(d float64, c color.NRGBA, opacity float64) {
+		if a := (1 - smoothstep(-aa, aa, d)) * frame * opacity; a > 0 {
+			c.A = uint8(math.Round(a * 255))
+			out = blendOver(out, c)
+		}
+	}
+
+	if !small {
+		for _, ray := range [2][2]float64{{70, 26}, {190, 14}} {
+			paint(math.Abs(u+0.45*v-ray[0]-100)-ray[1], brandWhite, 0.16*clamp01(1-v/400))
+		}
+	}
+
+	k, cx, cy := 2.9, 250.0, 268.0
+	if small {
+		k, cx, cy = 3.45, 244.0, 270.0
+	}
+	// Unit coordinates of this sample, and the same distances back in icon pixels.
+	x, y := (u-cx)/k+56, (v-cy)/k+62
+	shape := func(d float64, c color.NRGBA) { paint(d*k, c, 1) }
+
+	eye, smile := 5.2, 2.4
+	if small {
+		eye, smile = 6.6, 3.4
+	}
+	shape(sdPolyline(x, y, brandSnorkel)-4.8, brandGear)
+	shape(math.Hypot(x-56, y-62)-48, color.NRGBA{R: 74, G: 148, B: 255, A: 255})
+	shape(sdPolygon(x, y, brandBelly), color.NRGBA{R: 47, G: 117, B: 230, A: 255})
+	shape(sdPolyline(x, y, []pt{{10, 50}, {20, 50}})-4, brandGear)
+	shape(sdPolyline(x, y, []pt{{92, 50}, {102, 50}})-4, brandGear)
+	shape(sdRoundRect(x, y, 19, 29, 74, 42, 20), brandGear)
+	shape(sdRoundRect(x, y, 25, 35, 62, 30, 14), brandLens)
+	for _, ex := range [2]float64{44, 68} {
+		shape(math.Hypot(x-ex, y-50)-eye, brandInk)
+		if !small {
+			shape(math.Hypot(x-ex-1.8, y-48)-1.7, brandWhite)
+		}
+	}
+	shape(sdPolyline(x, y, brandSmile)-smile, brandInk)
+
+	if !small {
+		// 小潜 floats half in the water, as on the island and the first-run page.
+		surface := 372 + 9*math.Sin(2*math.Pi*(u-40)/190+0.6)
+		paint(surface-v, color.NRGBA{R: 56, G: 176, B: 198, A: 255}, 0.86)
+		paint(math.Abs(v-surface)-3, brandWhite, 0.75)
+		deep := 414 + 7*math.Sin(2*math.Pi*u/150+2.4)
+		paint(deep-v, color.NRGBA{R: 22, G: 122, B: 150, A: 255}, 0.95)
+		for _, bubble := range [2][3]float64{{414, 134, 14}, {430, 100, 8}} {
+			d := math.Hypot(u-bubble[0], v-bubble[1]) - bubble[2]
+			paint(d, brandWhite, 0.25)
+			paint(math.Abs(d)-2.4, brandWhite, 0.9)
+		}
+	}
+	if roundedFrame {
+		if a := (1 - smoothstep(2-aa, 2+aa, math.Abs(edge+2))) * frame * 0.35; a > 0 {
+			out = blendOver(out, color.NRGBA{R: 255, G: 255, B: 255, A: uint8(math.Round(a * 255))})
+		}
+	}
+	return out
+}
+
+// renderBrandIcon renders the Dive Makeup icon at size x size.
+func renderBrandIcon(size int, roundedFrame bool) *image.NRGBA {
+	return renderSampled(size, func(u, v, pxScale float64) color.NRGBA {
+		return sampleBrandPixel(u, v, pxScale, roundedFrame, size <= 32)
+	})
+}
+
+// renderSquareIcon renders the approval process's ring-and-cursor mark at size x size.
 func renderSquareIcon(size int, roundedFrame bool) *image.NRGBA {
+	return renderSampled(size, func(u, v, pxScale float64) color.NRGBA {
+		return sampleLogoPixel(u, v, pxScale, roundedFrame)
+	})
+}
+
+// renderSampled rasterizes a 512-space sampler at size x size with supersampled AA.
+func renderSampled(size int, sample func(u, v, pxScale float64) color.NRGBA) *image.NRGBA {
 	img := image.NewNRGBA(image.Rect(0, 0, size, size))
 	fsize := float64(size)
 	pxScale := 512.0 / fsize
@@ -318,7 +472,7 @@ func renderSquareIcon(size int, roundedFrame bool) *image.NRGBA {
 			if ss == 1 {
 				u := (float64(x) + 0.5) * pxScale
 				v := (float64(y) + 0.5) * pxScale
-				img.SetNRGBA(x, y, sampleLogoPixel(u, v, pxScale, roundedFrame))
+				img.SetNRGBA(x, y, sample(u, v, pxScale))
 				continue
 			}
 			var rSum, gSum, bSum, aSum float64
@@ -327,7 +481,7 @@ func renderSquareIcon(size int, roundedFrame bool) *image.NRGBA {
 				for sx := 0; sx < ss; sx++ {
 					u := (float64(x) + (float64(sx)+0.5)*invSS) * pxScale
 					v := (float64(y) + (float64(sy)+0.5)*invSS) * pxScale
-					c := sampleLogoPixel(u, v, pxScale*invSS, roundedFrame)
+					c := sample(u, v, pxScale*invSS)
 					a := float64(c.A)
 					rSum += float64(c.R) * a
 					gSum += float64(c.G) * a
@@ -368,7 +522,7 @@ func renderWideTile(w, h int) *image.NRGBA {
 		}
 	}
 	markSize := int(math.Round(float64(h) * 0.84))
-	mark := renderSquareIcon(markSize, true)
+	mark := renderBrandIcon(markSize, true)
 	ox := (w - markSize) / 2
 	oy := (h - markSize) / 2
 	for y := 0; y < markSize; y++ {
@@ -421,7 +575,7 @@ func writeICNS(path string) error {
 
 	var body bytes.Buffer
 	for _, ch := range chunks {
-		pngBytes, err := encodePNG(renderSquareIcon(ch.size, true))
+		pngBytes, err := encodePNG(renderBrandIcon(ch.size, true))
 		if err != nil {
 			return fmt.Errorf("encode %s (%d): %w", string(ch.tag[:]), ch.size, err)
 		}
@@ -444,11 +598,11 @@ type icoImage struct {
 	png  []byte
 }
 
-func buildIconImages() ([]icoImage, error) {
+func buildIconImages(render func(int, bool) *image.NRGBA) ([]icoImage, error) {
 	sizes := []int{16, 24, 32, 48, 64, 128, 256}
 	out := make([]icoImage, 0, len(sizes))
 	for _, sz := range sizes {
-		raw, err := encodePNG(renderSquareIcon(sz, true))
+		raw, err := encodePNG(render(sz, true))
 		if err != nil {
 			return nil, fmt.Errorf("encode ico png %d: %w", sz, err)
 		}
@@ -741,46 +895,46 @@ func main() {
 		name string
 		img  image.Image
 	}{
-		{"icon-1024.png", renderSquareIcon(1024, true)},
+		{"icon-1024.png", renderBrandIcon(1024, true)},
 		// Base Windows MSIX tiles (1x fallbacks)
-		{"StoreLogo.png", renderSquareIcon(50, false)},
-		{"Square44x44Logo.png", renderSquareIcon(44, false)},
-		{"Square150x150Logo.png", renderSquareIcon(150, false)},
+		{"StoreLogo.png", renderBrandIcon(50, false)},
+		{"Square44x44Logo.png", renderBrandIcon(44, false)},
+		{"Square150x150Logo.png", renderBrandIcon(150, false)},
 		{"Wide310x150Logo.png", renderWideTile(310, 150)},
 		// Multi-scale StoreLogo (100/125/150/200/400)
-		{"StoreLogo.scale-100.png", renderSquareIcon(50, false)},
-		{"StoreLogo.scale-125.png", renderSquareIcon(63, false)},
-		{"StoreLogo.scale-150.png", renderSquareIcon(75, false)},
-		{"StoreLogo.scale-200.png", renderSquareIcon(100, false)},
-		{"StoreLogo.scale-400.png", renderSquareIcon(200, false)},
+		{"StoreLogo.scale-100.png", renderBrandIcon(50, false)},
+		{"StoreLogo.scale-125.png", renderBrandIcon(63, false)},
+		{"StoreLogo.scale-150.png", renderBrandIcon(75, false)},
+		{"StoreLogo.scale-200.png", renderBrandIcon(100, false)},
+		{"StoreLogo.scale-400.png", renderBrandIcon(200, false)},
 		// Multi-scale Square44x44Logo (100/125/150/200/400)
-		{"Square44x44Logo.scale-100.png", renderSquareIcon(44, false)},
-		{"Square44x44Logo.scale-125.png", renderSquareIcon(55, false)},
-		{"Square44x44Logo.scale-150.png", renderSquareIcon(66, false)},
-		{"Square44x44Logo.scale-200.png", renderSquareIcon(88, false)},
-		{"Square44x44Logo.scale-400.png", renderSquareIcon(176, false)},
+		{"Square44x44Logo.scale-100.png", renderBrandIcon(44, false)},
+		{"Square44x44Logo.scale-125.png", renderBrandIcon(55, false)},
+		{"Square44x44Logo.scale-150.png", renderBrandIcon(66, false)},
+		{"Square44x44Logo.scale-200.png", renderBrandIcon(88, false)},
+		{"Square44x44Logo.scale-400.png", renderBrandIcon(176, false)},
 		// Targetsize + altform-unplated + altform-lightunplated Windows 11 taskbar/Start icons
-		{"Square44x44Logo.targetsize-16.png", renderSquareIcon(16, false)},
-		{"Square44x44Logo.targetsize-24.png", renderSquareIcon(24, false)},
-		{"Square44x44Logo.targetsize-32.png", renderSquareIcon(32, false)},
-		{"Square44x44Logo.targetsize-48.png", renderSquareIcon(48, false)},
-		{"Square44x44Logo.targetsize-256.png", renderSquareIcon(256, false)},
-		{"Square44x44Logo.targetsize-16_altform-unplated.png", renderSquareIcon(16, true)},
-		{"Square44x44Logo.targetsize-24_altform-unplated.png", renderSquareIcon(24, true)},
-		{"Square44x44Logo.targetsize-32_altform-unplated.png", renderSquareIcon(32, true)},
-		{"Square44x44Logo.targetsize-48_altform-unplated.png", renderSquareIcon(48, true)},
-		{"Square44x44Logo.targetsize-256_altform-unplated.png", renderSquareIcon(256, true)},
-		{"Square44x44Logo.targetsize-16_altform-lightunplated.png", renderSquareIcon(16, true)},
-		{"Square44x44Logo.targetsize-24_altform-lightunplated.png", renderSquareIcon(24, true)},
-		{"Square44x44Logo.targetsize-32_altform-lightunplated.png", renderSquareIcon(32, true)},
-		{"Square44x44Logo.targetsize-48_altform-lightunplated.png", renderSquareIcon(48, true)},
-		{"Square44x44Logo.targetsize-256_altform-lightunplated.png", renderSquareIcon(256, true)},
+		{"Square44x44Logo.targetsize-16.png", renderBrandIcon(16, false)},
+		{"Square44x44Logo.targetsize-24.png", renderBrandIcon(24, false)},
+		{"Square44x44Logo.targetsize-32.png", renderBrandIcon(32, false)},
+		{"Square44x44Logo.targetsize-48.png", renderBrandIcon(48, false)},
+		{"Square44x44Logo.targetsize-256.png", renderBrandIcon(256, false)},
+		{"Square44x44Logo.targetsize-16_altform-unplated.png", renderBrandIcon(16, true)},
+		{"Square44x44Logo.targetsize-24_altform-unplated.png", renderBrandIcon(24, true)},
+		{"Square44x44Logo.targetsize-32_altform-unplated.png", renderBrandIcon(32, true)},
+		{"Square44x44Logo.targetsize-48_altform-unplated.png", renderBrandIcon(48, true)},
+		{"Square44x44Logo.targetsize-256_altform-unplated.png", renderBrandIcon(256, true)},
+		{"Square44x44Logo.targetsize-16_altform-lightunplated.png", renderBrandIcon(16, true)},
+		{"Square44x44Logo.targetsize-24_altform-lightunplated.png", renderBrandIcon(24, true)},
+		{"Square44x44Logo.targetsize-32_altform-lightunplated.png", renderBrandIcon(32, true)},
+		{"Square44x44Logo.targetsize-48_altform-lightunplated.png", renderBrandIcon(48, true)},
+		{"Square44x44Logo.targetsize-256_altform-lightunplated.png", renderBrandIcon(256, true)},
 		// Multi-scale Square150x150Logo (100/125/150/200/400)
-		{"Square150x150Logo.scale-100.png", renderSquareIcon(150, false)},
-		{"Square150x150Logo.scale-125.png", renderSquareIcon(188, false)},
-		{"Square150x150Logo.scale-150.png", renderSquareIcon(225, false)},
-		{"Square150x150Logo.scale-200.png", renderSquareIcon(300, false)},
-		{"Square150x150Logo.scale-400.png", renderSquareIcon(600, false)},
+		{"Square150x150Logo.scale-100.png", renderBrandIcon(150, false)},
+		{"Square150x150Logo.scale-125.png", renderBrandIcon(188, false)},
+		{"Square150x150Logo.scale-150.png", renderBrandIcon(225, false)},
+		{"Square150x150Logo.scale-200.png", renderBrandIcon(300, false)},
+		{"Square150x150Logo.scale-400.png", renderBrandIcon(600, false)},
 		// Multi-scale Wide310x150Logo (100/125/150/200/400)
 		{"Wide310x150Logo.scale-100.png", renderWideTile(310, 150)},
 		{"Wide310x150Logo.scale-125.png", renderWideTile(388, 188)},
@@ -806,7 +960,7 @@ func main() {
 	fi, _ := os.Stat(icnsPath)
 	fmt.Printf("generated %s (%d bytes)\n", icnsPath, fi.Size())
 
-	icoImgs, err := buildIconImages()
+	icoImgs, err := buildIconImages(renderBrandIcon)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "gen_icons: build ico images: %v\n", err)
 		os.Exit(1)
@@ -822,26 +976,31 @@ func main() {
 	// Also emit embedded runtime PNG icons and Windows PE RT_GROUP_ICON (.syso) resources
 	// when running against the repository default output directory.
 	if outDir == filepath.Join("packaging", "assets") {
-		appIcon256 := renderSquareIcon(256, true)
-		for _, pngDest := range []string{
-			filepath.Join("internal", "ui", "assets", "app-icon.png"),
-			filepath.Join("cmd", "dive-approval", "app-icon.png"),
-		} {
-			raw, err := writePNGFile(pngDest, appIcon256)
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "gen_icons: write %s: %v\n", pngDest, err)
-				os.Exit(1)
-			}
-			fmt.Printf("generated %s (%d bytes)\n", pngDest, len(raw))
+		approvalImgs, err := buildIconImages(renderSquareIcon)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "gen_icons: build approval images: %v\n", err)
+			os.Exit(1)
 		}
-		for _, cmdDir := range []string{
-			filepath.Join("cmd", "dive"),
-			filepath.Join("cmd", "dive-launcher"),
-			filepath.Join("cmd", "dive-approval"),
+		for _, app := range []struct {
+			dir, png string
+			icon     *image.NRGBA
+			ico      []icoImage
+		}{
+			{filepath.Join("cmd", "dive"), filepath.Join("internal", "ui", "assets", "app-icon.png"), renderBrandIcon(256, true), icoImgs},
+			{filepath.Join("cmd", "dive-launcher"), "", nil, icoImgs},
+			{filepath.Join("cmd", "dive-approval"), filepath.Join("cmd", "dive-approval", "app-icon.png"), renderSquareIcon(256, true), approvalImgs},
 		} {
+			if app.png != "" {
+				raw, err := writePNGFile(app.png, app.icon)
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "gen_icons: write %s: %v\n", app.png, err)
+					os.Exit(1)
+				}
+				fmt.Printf("generated %s (%d bytes)\n", app.png, len(raw))
+			}
 			for _, arch := range []string{"amd64", "arm64"} {
-				sysoPath := filepath.Join(cmdDir, "rsrc_windows_"+arch+".syso")
-				if err := writeWindowsSyso(sysoPath, arch, icoImgs); err != nil {
+				sysoPath := filepath.Join(app.dir, "rsrc_windows_"+arch+".syso")
+				if err := writeWindowsSyso(sysoPath, arch, app.ico); err != nil {
 					fmt.Fprintf(os.Stderr, "gen_icons: write %s: %v\n", sysoPath, err)
 					os.Exit(1)
 				}

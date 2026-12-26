@@ -1,17 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none" role="img" aria-label="Dive Makeup Mark">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 118 118" fill="none" role="img" aria-label="Dive Makeup Mark">
   <title>Dive Makeup Mark</title>
-  <defs>
-    <linearGradient id="dm-mark-ring" x1="64" y1="64" x2="404" y2="432" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#58C1F8"/>
-      <stop offset="48%" stop-color="#3C83F6"/>
-      <stop offset="100%" stop-color="#3052DF"/>
-    </linearGradient>
-    <linearGradient id="dm-mark-cursor" x1="244" y1="244" x2="454" y2="454" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#4CA9F6"/>
-      <stop offset="52%" stop-color="#3771EF"/>
-      <stop offset="100%" stop-color="#2E50DC"/>
-    </linearGradient>
-  </defs>
-  <path d="M 249.85 410.62 A 173.28 173.28 0 1 1 410.62 249.85" stroke="url(#dm-mark-ring)" stroke-width="43" stroke-linecap="round" fill="none"/>
-  <path d="M 272.88 250.49 A 17.48 17.48 0 0 0 250.49 272.88 L 312.71 444.51 A 17.48 17.48 0 0 0 344.49 446.92 L 377.64 386.13 A 21.28 21.28 0 0 1 386.13 377.64 L 446.92 344.49 A 17.48 17.48 0 0 0 444.51 312.71 Z" fill="url(#dm-mark-cursor)"/>
+    <path d="M98 60 V18 Q98 10 90 10" stroke="#FF8A1F" stroke-width="9.6" stroke-linecap="round" fill="none"/>
+    <circle cx="56" cy="62" r="48" fill="#4A94FF"/>
+    <path d="M18 88 C27 102 41 110 56 110 C72 110 87 102 96 89 Q58 105 18 88 Z" fill="#2F75E6"/>
+    <path d="M10 50 H20 M92 50 H102" stroke="#FF8A1F" stroke-width="8" stroke-linecap="round"/>
+    <rect x="19" y="29" width="74" height="42" rx="20" fill="#FF8A1F"/>
+    <rect x="25" y="35" width="62" height="30" rx="14" fill="#EAFAFF"/>
+    <circle cx="44" cy="50" r="5.2" fill="#10264D"/>
+    <circle cx="68" cy="50" r="5.2" fill="#10264D"/>
+    <circle cx="45.8" cy="48" r="1.7" fill="#FFFFFF"/>
+    <circle cx="69.8" cy="48" r="1.7" fill="#FFFFFF"/>
+    <path d="M49 80 Q56 88 63 80" stroke="#10264D" stroke-width="4.8" stroke-linecap="round" fill="none"/>
 </svg>

@@ -43,157 +43,64 @@ type TrayCallbacks struct {
 	OnQuit           func()
 }
 
-type trayPt struct{ x, y float64 }
+// The tray glyph is 小潜 as a silhouette, in the mascot's 118-unit square: round head and snorkel,
+// the mask cut out as a visor with two eyes (packaging/assets/logo-monochrome.svg).
+var traySnorkel = [][2]float64{{103, 62}, {103, 18}, {101, 12}, {97, 10}, {92, 9}}
 
-// trayCursorPoly samples the circular-arc-filleted Dive Makeup cursor dart in 512x512 glyph space
-// (matching packaging/assets/logo-monochrome.svg) for crisp 4x4 supersampled Retina rendering.
-var trayCursorPoly = buildTrayRoundedPoly(
-	[]trayPt{
-		{237.5, 237.5},
-		{326.8, 483.9},
-		{382.3, 382.3},
-		{483.9, 326.8},
-	},
-	[]float64{17.7, 17.7, 21.6, 17.7},
-	16,
-)
-
-func buildTrayRoundedPoly(verts []trayPt, radii []float64, steps int) []trayPt {
-	n := len(verts)
-	out := make([]trayPt, 0, n*(steps+2))
-	for i := 0; i < n; i++ {
-		prev := verts[(i-1+n)%n]
-		curr := verts[i]
-		next := verts[(i+1)%n]
-		rad := radii[i]
-
-		v1x, v1y := prev.x-curr.x, prev.y-curr.y
-		v2x, v2y := next.x-curr.x, next.y-curr.y
-		l1, l2 := math.Hypot(v1x, v1y), math.Hypot(v2x, v2y)
-		u1x, u1y := v1x/l1, v1y/l1
-		u2x, u2y := v2x/l2, v2y/l2
-
-		dot := math.Max(-1.0, math.Min(1.0, u1x*u2x+u1y*u2y))
-		theta := math.Acos(dot)
-		d := rad / math.Tan(theta/2.0)
-		if maxD := math.Min(l1, l2) * 0.42; d > maxD {
-			d = maxD
-		}
-		actualR := d * math.Tan(theta/2.0)
-		ax, ay := curr.x+u1x*d, curr.y+u1y*d
-		bx, by := curr.x+u2x*d, curr.y+u2y*d
-
-		bsx, bsy := u1x+u2x, u1y+u2y
-		bsl := math.Hypot(bsx, bsy)
-		bsx, bsy = bsx/bsl, bsy/bsl
-		cDist := actualR / math.Sin(theta/2.0)
-		cx, cy := curr.x+bsx*cDist, curr.y+bsy*cDist
-
-		angA := math.Atan2(ay-cy, ax-cx)
-		angB := math.Atan2(by-cy, bx-cx)
-		diff := angB - angA
-		for diff > math.Pi {
-			diff -= 2 * math.Pi
-		}
-		for diff < -math.Pi {
-			diff += 2 * math.Pi
-		}
-		for s := 0; s <= steps; s++ {
-			ang := angA + diff*float64(s)/float64(steps)
-			out = append(out, trayPt{cx + actualR*math.Cos(ang), cy + actualR*math.Sin(ang)})
+// trayGlyph reports whether the point (x, y) of the mascot square is inked.
+func trayGlyph(x, y float64) bool {
+	for _, eye := range [2]float64{42, 66} {
+		if math.Hypot(x-eye, y-50) <= 8.5 {
+			return true
 		}
 	}
-	return out
+	// Visor: a rounded rectangle from (20,32), 68×36, radius 18.
+	qx, qy := math.Abs(x-54)-34+18, math.Abs(y-50)-18+18
+	if math.Hypot(math.Max(qx, 0), math.Max(qy, 0))+math.Min(math.Max(qx, qy), 0)-18 <= 0 {
+		return false
+	}
+	if math.Hypot(x-54, y-62) <= 46 {
+		return true
+	}
+	for i := 1; i < len(traySnorkel); i++ {
+		a, b := traySnorkel[i-1], traySnorkel[i]
+		ex, ey := b[0]-a[0], b[1]-a[1]
+		t := clamp01(((x-a[0])*ex + (y-a[1])*ey) / (ex*ex + ey*ey))
+		if math.Hypot(x-a[0]-ex*t, y-a[1]-ey*t) <= 6 {
+			return true
+		}
+	}
+	return false
 }
 
-func traySDPolygon(px, py float64, poly []trayPt) float64 {
-	n := len(poly)
-	minD2 := math.MaxFloat64
-	inside := false
-	j := n - 1
-	for i := 0; i < n; i++ {
-		ai, aj := poly[i], poly[j]
-		ex, ey := aj.x-ai.x, aj.y-ai.y
-		wx, wy := px-ai.x, py-ai.y
-		e2 := ex*ex + ey*ey
-		t := 0.0
-		if e2 > 0 {
-			t = clamp01((wx*ex + wy*ey) / e2)
-		}
-		dx, dy := wx-ex*t, wy-ey*t
-		if d2 := dx*dx + dy*dy; d2 < minD2 {
-			minD2 = d2
-		}
-		if ((ai.y > py) != (aj.y > py)) &&
-			(px < (aj.x-ai.x)*(py-ai.y)/(aj.y-ai.y)+ai.x) {
-			inside = !inside
-		}
-		j = i
-	}
-	d := math.Sqrt(minD2)
-	if inside {
-		return -d
-	}
-	return d
-}
-
-// GenerateTrayIconPNG procedurally draws Dive Makeup's 32x32 Retina (16x16pt @2x)
-// monochrome template PNG icon (270-degree open guidance ring + rounded aerodynamic cursor dart,
-// matching packaging/assets/logo-monochrome.svg) suitable for MyGo TrayOptions{IconIsTemplate: true}
-// on macOS light/dark menu bars and Windows taskbars.
+// GenerateTrayIconPNG draws Dive Makeup's 32x32 Retina (16x16pt @2x) monochrome template PNG icon,
+// suitable for MyGo TrayOptions{IconIsTemplate: true} on macOS light/dark menu bars and Windows taskbars.
 func GenerateTrayIconPNG() ([]byte, error) {
 	const (
-		size     = 32
-		ss       = 4
-		arcCX    = 237.5
-		arcCY    = 237.5
-		arcR     = 175.6
-		arcHalfW = 26.0
-		startRad = 86.0 * math.Pi / 180.0
-		endRad   = 4.0 * math.Pi / 180.0
+		size  = 32
+		ss    = 4
+		scale = 106.0 / 31 // mascot units a pixel
 	)
 	img := image.NewNRGBA(image.Rect(0, 0, size, size))
-	pxScale := 512.0 / float64(size)
-	invSS := 1.0 / float64(ss)
-	s1x, s1y := arcCX+arcR*math.Cos(startRad), arcCY+arcR*math.Sin(startRad)
-	s2x, s2y := arcCX+arcR*math.Cos(endRad), arcCY+arcR*math.Sin(endRad)
 
 	for y := 0; y < size; y++ {
 		for x := 0; x < size; x++ {
 			cov := 0.0
 			for sy := 0; sy < ss; sy++ {
 				for sx := 0; sx < ss; sx++ {
-					u := (float64(x) + (float64(sx)+0.5)*invSS) * pxScale
-					v := (float64(y) + (float64(sy)+0.5)*invSS) * pxScale
-
-					// Open 270-degree arc with true round caps
-					ang := math.Atan2(v-arcCY, u-arcCX)
-					var dArc float64
-					if ang > endRad && ang < startRad {
-						dArc = math.Min(math.Hypot(u-s1x, v-s1y), math.Hypot(u-s2x, v-s2y)) - arcHalfW
-					} else {
-						dArc = math.Abs(math.Hypot(u-arcCX, v-arcCY)-arcR) - arcHalfW
-					}
-
-					// Circular-arc-filleted cursor dart
-					dCur := traySDPolygon(u, v, trayCursorPoly)
-					if math.Min(dArc, dCur) <= 0 {
-						cov += 1.0
+					u := 57 + (float64(x)+(float64(sx)+0.5)/ss-size/2)*scale
+					v := 57 + (float64(y)+(float64(sy)+0.5)/ss-size/2)*scale
+					if trayGlyph(u, v) {
+						cov++
 					}
 				}
 			}
 			alpha := cov / float64(ss*ss)
 			if alpha > 0 {
-				img.SetNRGBA(x, y, color.NRGBA{
-					R: 0,
-					G: 0,
-					B: 0,
-					A: uint8(math.Round(alpha * 255)),
-				})
+				img.SetNRGBA(x, y, color.NRGBA{A: uint8(math.Round(alpha * 255))})
 			}
 		}
 	}
-
 	var buf bytes.Buffer
 	if err := png.Encode(&buf, img); err != nil {
 		return nil, err
