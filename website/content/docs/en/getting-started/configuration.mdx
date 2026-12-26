@@ -1,6 +1,6 @@
 ---
 title: Configuration & Credential Store
-description: Secret-free config.json Schema v1 reference, 10-platform OS Keychain Vault, CLI bridge & local loopback fields, and privacy invariants.
+description: Secret-free config.json Schema v1 reference, 12-platform OS Keychain Vault, CLI bridge & local loopback fields, and privacy invariants.
 icon: settings
 ---
 
@@ -21,10 +21,10 @@ com.webcasa.divemakeup
 - **macOS**: Stored in **macOS Keychain**.
 - **Windows**: Stored in **Windows Credential Manager** (subject to the cross-platform 2,560-byte secret length cap).
 - **Linux**: Stored in **Secret Service** (GNOME Keyring / KWallet).
-- **10-Platform Unified Vault**: Save each vendor key once inside the unified OS Keychain vault—spanning **BigModel**, **ModelScope**, **Vercel AI Gateway**, **AMD Lemonade**, **Apple oMLX**, and major cloud providers—and share it cleanly across roles.
+- **12-Platform Unified Vault**: Save each vendor key once inside the unified OS Keychain vault—spanning **OpenCode Go**, **MOSS**, **BigModel / Zhipu**, **ModelScope**, **Vercel AI Gateway**, and major cloud providers—and share it cleanly across roles. Separate optional isolated loopback tokens are also supported for local **AMD Lemonade** and **Apple oMLX** instances.
 - **In-Memory Protection**: Runtime adapters receive a read-only `SecretReader` interface; secrets and home paths (`RedactUserHomePath`, zero-regex full-string redaction) are scrubbed from all logs, error strings, sanitized support reports, and `--doctor` output.
 
-![Dive Makeup 10-Platform OS Keychain Key Vault](/screenshots/en/control-center-grounding.png)
+![Dive Makeup 12-Platform OS Keychain Key Vault](/screenshots/en/control-center-grounding.png)
 
 ## `config.json` Schema (v1)
 

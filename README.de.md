@@ -59,7 +59,7 @@
 
 - **Deep-/Shallow-Water-Doppeltheme &amp; Maskottchen Xiaoqian** — `0fps`-Leerlauf-Energiesparmodus, neue App- und Tray-Symbole, mehrschichtiges Meeresoberflächen-Onboarding und 3 Vektor-Übungsszenen.
 - **Quick Settings mit 4 Karten &amp; einzelnem Scrollbalken** — Sprachauswahl-Dropdown, wirksamer **Response Style**, **DeepSeek · Flash**-Voreinstellung sowie Erhalt eigener Keychain-Zugangsdaten.
-- **Append-Only KV-Cache + System-1/2-Reflector mit gleichem Präfix** — `Skydive-Arena` Windows 11 Core 5 Real-OS-Blackbox-Bewertung: **`GLM-5.4` `443.0`**, **`DeepSeek-V4.1-Flash` R2 `416.6`**, **`MiniMax-M4` `319.2`**.
+- **Append-Only KV-Cache + System-1/2-Reflector mit gleichem Präfix** — `Skydive-Arena` Windows 11 Core 5 Real-OS-Blackbox-Bewertung: **`GLM-5.4` `443.0`**, **`DeepSeek-V4.1-Flash` `416.6` (2-Lauf-Mittel `342.1`)**, **`MiniMax-M4` `319.2`**.
 - **Ultraschnelle Sprache-zu-Aktion, Langstrecken-CUA &amp; Community-Fixes** — 48-Element-SoM, dynamisches `15→25`-Schrittlimit mit Ein-Klick-Fortsetzung, Scoped `WindowLock` MCP Observe (`#34`), Fixes für `#28`/`#32`–`#37` sowie [`SECURITY.md`](./SECURITY.md).
 
 Vollständiger Verlauf in **[`CHANGELOG.md`](./CHANGELOG.md)** oder unter **[GitHub Releases](https://github.com/web-casa/divemakeup/releases)**.
@@ -127,7 +127,7 @@ Vollständiger Verlauf in **[`CHANGELOG.md`](./CHANGELOG.md)** oder unter **[Git
 | :--- | :--- | :--- |
 | **Plattformen** | **macOS 14+**, **Windows 10/11**, **Linux (Wayland &amp; X11)** (`arm64` / `amd64`) | Einzel-OS / neueste Version |
 | **Ressourcen** | **100 % Pure Go + MyGo GPU** (~30 MB RAM, `CGO_ENABLED=0`) | Schweres Browser-Runtime |
-| **Modellfreiheit** | **BYOK + 5 kostenlose lokale Engines + CLI-Brücken** (Qwen, Gemini, OpenAI, MOSS, Ollama usw.) | Ein Anbieter-Abo |
+| **Modellfreiheit** | **BYOK + 12-Plattform-Tresor + 5 kostenlose lokale Engines + CLI-Brücken** (`Qwen3.8-Omni-Flash-Realtime`, `Qwen4-Max`, `Gemini 4 Live`, `OpenAI Realtime 2.1`, `GPT-6.3 Astra`, `Claude Sonnet 5.6`, `GLM-5.4`, `DeepSeek-V4.1-Flash`, `MOSS Nex-N2.6`, Ollama usw.) | Ein Anbieter-Abo |
 | **Sicherheit** | **4 Sicherheitsstufen**, isolierter Freigabeprozess, `&lt;15ms` Übernahme &amp; **0-LLM Rückgängig** | Intransparente Rechte |
 | **Ökosystem** | **13 signierte visuelle Skills** ([`dive.makeup/de/skills`](https://dive.makeup/de/skills)) + **MCP 2.0** | Geschlossen |
 | **Lizenz** | **`Apache-2.0`** | Proprietär |
@@ -139,16 +139,16 @@ Vollständiger Verlauf in **[`CHANGELOG.md`](./CHANGELOG.md)** oder unter **[Git
 End-to-End auf einem echten, isolierten **Windows 11 LTSC 2024 (`26100.1742`)** Desktop per reiner Bildschirmaufnahme, nativem `SendInput` und `SafetyBroker` gemessen (**null DOM/CDP-Injection**, Upstream `MiG-NJU/MiniSkydive` @ `ff8065f`):
 
 <p align="center">
-  <img src="./docs/assets/readme/en/benchmark.svg" width="100%" alt="Dive Makeup v0.9.3 Skydive-Arena Windows 11 Core 5 Benchmark" />
+  <img src="./docs/assets/readme/en/benchmark.svg" width="100%" alt="Dive Makeup v0.10.0 Skydive-Arena Windows 11 Core 5 Benchmark" />
 </p>
 
 | Lauf / Referenz | Kanal &amp; Modus | Core 5 Ø | vs `20.0` | KV-Cache-Treffer |
 | :--- | :--- | :---: | :---: | :---: |
 | **`GLM-5.4`** (`Sys12`) | OpenCode Go · `prefix_cache` (`64f`) | **`443.0`** | **`22.15×`** | `53.7%` |
-| **`DeepSeek-V4.1-Flash` R2** (`Sys12`) | OpenCode Go · `prefix_cache` (`64f`) | **`416.6`** | **`20.83×`** | `61.1%` |
+| **`DeepSeek-V4.1-Flash`** (`Sys12`, Spitze) | OpenCode Go · `prefix_cache` (`64f`) | **`416.6`** (2-Lauf-Mittel `342.1`) | **`20.83×`** | `61.1%` |
 | **`MiniMax-M4`** (`Sys12`) | OpenCode Go · `prefix_cache` (`64f`) | **`319.2`** | **`15.96×`** | **`67.8%`** |
 | `Baseline CUA` *(Paper Core 5)* | `arXiv:2612.35593` Referenz | `618.8` | — | — |
-| `v0.9.3 Frühe Baseline` | `deepseek-flash` · `single_turn + off` | `20.0` | `1.00×` | — |
+| `v0.9.3 Frühe Baseline` | `deepseek-v4.1-flash` · `single_turn + off` | `20.0` | `1.00×` | — |
 
 <sub>Einzelstrom-Vision (`0.1–0.5 Hz`) übertrifft in Core 5 die Echtzeit-CUAs `Open-Skydive` (`292.0`) und `Freefall` (`335.2`). Vollständige Ergebnisse, Screenshots &amp; `dive-eval`-Anleitung: **[`docs/SKYDIVE_ARENA_BENCHMARK.md`](./docs/SKYDIVE_ARENA_BENCHMARK.md)**.</sub>
 

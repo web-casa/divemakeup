@@ -332,7 +332,7 @@ func ApplyProfile(base Config, id ProfileID) Config {
 		cfg.Planner.Enabled = true
 		cfg.Planner.Protocol = CustomProtocolAnthropic
 		cfg.Planner.BaseURL = "https://api.anthropic.com/v1"
-		cfg.Planner.Model = "claude-sonnet-5-5"
+		cfg.Planner.Model = "claude-sonnet-5-6"
 		cfg.Fallback.Enabled = true
 		cfg.Fallback.FallbackProvider = ProviderGemini
 		cfg.Fallback.MaxRetries = 2

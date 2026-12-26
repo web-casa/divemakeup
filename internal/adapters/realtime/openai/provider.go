@@ -450,6 +450,9 @@ func (p *Provider) sendSessionUpdate(ctx context.Context, model string) error {
 					"type": "audio/pcm",
 					"rate": InputSampleRateHz,
 				},
+				// Keep gpt-4o-mini-transcribe for type="realtime" conversational sessions:
+				// gpt-transcribe targets standalone /v1/audio/transcriptions file uploads, and
+				// gpt-live-transcribe is restricted to intent=transcription sessions (no server_vad).
 				"transcription": map[string]any{
 					"model": "gpt-4o-mini-transcribe",
 				},

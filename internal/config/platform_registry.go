@@ -13,7 +13,7 @@ import (
 // snapshot -> mutate -> save -> rollback cannot interleave and clobber newly committed credentials.
 var platformBundleTxMu sync.Mutex
 
-// PlatformID identifies one of Dive Makeup's 11 canonical BYOK API Key platforms.
+// PlatformID identifies one of Dive Makeup's 12 canonical BYOK API Key platforms.
 type PlatformID string
 
 const (
@@ -117,9 +117,9 @@ var platformRegistry = []PlatformSpec{
 		DecisionModel:            "qwen3.8-flash",
 		DecisionBackend:          DecisionBackendStructured,
 		DecisionBaseURL:          "https://dashscope.aliyuncs.com/compatible-mode/v1",
-		VisionModel:              "qwen3-vl",
-		VisionModels:             []string{"qwen3-vl"},
-		PlannerModel:             "qwen3.5-plus",
+		VisionModel:              "qwen4-max",
+		VisionModels:             []string{"qwen4-max", "qwen3-vl-plus", "qwen3.8-omni-flash"},
+		PlannerModel:             "qwen4-max",
 		PlannerProtocol:          CustomProtocolOpenAI,
 		SupportsRealtimeWS:       true,
 		SupportsSpeechStandalone: false,
@@ -137,9 +137,9 @@ var platformRegistry = []PlatformSpec{
 		DecisionModel:            "gemini-decision-2",
 		DecisionBackend:          DecisionBackendGemini,
 		DecisionBaseURL:          "https://generativelanguage.googleapis.com/v1beta/openai",
-		VisionModel:              "gemini-3.5-flash-lite",
-		VisionModels:             []string{"gemini-3.5-flash-lite"},
-		PlannerModel:             "gemini-3.5-flash-lite",
+		VisionModel:              "gemini-3.8-flash",
+		VisionModels:             []string{"gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-neon"},
+		PlannerModel:             "gemini-3.8-flash",
 		PlannerProtocol:          CustomProtocolOpenAI,
 		SupportsRealtimeWS:       true,
 		SupportsSpeechStandalone: false,
@@ -153,13 +153,13 @@ var platformRegistry = []PlatformSpec{
 		PrimaryKey:               SecretKeyOpenAIAPIKey,
 		OfficialHosts:            []string{"api.openai.com"},
 		DefaultBaseURL:           "https://api.openai.com/v1",
-		RealtimeModels:           []string{"gpt-realtime-2.1", "gpt-realtime-2.1-mini"},
+		RealtimeModels:           []string{"gpt-realtime-2.1", "gpt-realtime-2.1-mini", "gpt-live-1.2"},
 		DecisionModel:            "gpt-6-luna",
 		DecisionBackend:          DecisionBackendOpenAI,
 		DecisionBaseURL:          "https://api.openai.com/v1",
 		PlannerModel:             DefaultCustomModel,
 		PlannerProtocol:          CustomProtocolOpenAIResponses,
-		STTModel:                 "gpt-4o-mini-transcribe",
+		STTModel:                 "gpt-transcribe",
 		TTSModel:                 "gpt-4o-mini-tts",
 		SupportsRealtimeWS:       true,
 		SupportsSpeechStandalone: true,
@@ -212,6 +212,7 @@ var platformRegistry = []PlatformSpec{
 		PlannerProtocol:          CustomProtocolOpenAI,
 		SupportsRealtimeWS:       false,
 		SupportsSpeechStandalone: false,
+		Caveat:                   "deepseek-flash (DeepSeek-V4.1-Flash) provides native multimodal screen vision; deepseek-v4-pro is text-only deep reasoning for L3 planning.",
 	},
 	{
 		ID:                       PlatformOpenRouter,
@@ -223,7 +224,7 @@ var platformRegistry = []PlatformSpec{
 		DecisionBackend:          DecisionBackendStructured,
 		DecisionBaseURL:          "https://openrouter.ai/api/v1",
 		VisionModel:              "openrouter/free",
-		VisionModels:             []string{"openrouter/free", "google/gemini-3.5-flash", "anthropic/claude-sonnet-5-5", "openai/gpt-6.2-sol", "google/gemini-2.5-flash", "openai/gpt-4o"},
+		VisionModels:             []string{"openrouter/free", "google/gemini-3.8-flash", "anthropic/claude-sonnet-5.6", "openai/gpt-6.3-astra", "openai/gpt-6.2-sol", "qwen/qwen3-vl-8b-instruct:free"},
 		PlannerModel:             "openrouter/free",
 		PlannerProtocol:          CustomProtocolOpenAI,
 		SupportsRealtimeWS:       false,
@@ -241,7 +242,7 @@ var platformRegistry = []PlatformSpec{
 		DecisionBackend:          DecisionBackendStructured,
 		DecisionBaseURL:          "https://opencode.ai/inference/go/v1",
 		VisionModel:              "deepseek-v4.1-flash",
-		VisionModels:             []string{"deepseek-v4.1-flash", "deepseek-v4.1-flash-fast", "glm-5.4", "kimi-k3.1-pro", "minimax-m4", "qwen3.8-flash", "subq-savant-1.4-free"},
+		VisionModels:             []string{"deepseek-v4.1-flash", "glm-5.4", "glm-5.3-flash", "kimi-k3.2-flash", "kimi-k3.1-pro-fast", "minimax-m4", "qwen4-max", "qwen3.8-flash"},
 		PlannerModel:             "deepseek-v4.1-flash",
 		PlannerProtocol:          CustomProtocolOpenAI,
 		SupportsRealtimeWS:       false,
@@ -275,16 +276,16 @@ var platformRegistry = []PlatformSpec{
 		PrimaryKey:               SecretKeyBigModelAPIKey,
 		OfficialHosts:            []string{"open.bigmodel.cn"},
 		DefaultBaseURL:           "https://open.bigmodel.cn/api/paas/v4",
-		DecisionModel:            "GLM-4.6V",
+		DecisionModel:            "glm-5.3-flash",
 		DecisionBackend:          DecisionBackendStructured,
 		DecisionBaseURL:          "https://open.bigmodel.cn/api/paas/v4",
-		VisionModel:              "GLM-5V-Turbo",
-		VisionModels:             []string{"GLM-5V-Turbo", "GLM-4.6V"},
-		PlannerModel:             "GLM-5.4",
+		VisionModel:              "glm-5.4",
+		VisionModels:             []string{"glm-5.4", "glm-5.3-flash", "glm-5v-turbo"},
+		PlannerModel:             "glm-5.4",
 		PlannerProtocol:          CustomProtocolOpenAI,
 		SupportsRealtimeWS:       false,
 		SupportsSpeechStandalone: false,
-		VideoFCWarning:           "glm-realtime-flash lacks Function Calling in video mode; use GLM-5V-Turbo / GLM-4.6V for vision and GLM-5.4 for planning, or Qwen3.8-Omni / Gemini 4 Live / OpenAI Realtime for live voice+screen.",
+		VideoFCWarning:           "glm-realtime-flash lacks Function Calling in video mode; use glm-5.4 / glm-5.3-flash / glm-5v-turbo for vision & planning, or Qwen3.8-Omni / Gemini 4 Live / OpenAI Realtime for live voice+screen.",
 	},
 	{
 		ID:                       PlatformModelScope,
@@ -313,7 +314,7 @@ var platformRegistry = []PlatformSpec{
 		OfficialHosts:            []string{"ai-gateway.vercel.sh"},
 		DefaultBaseURL:           "https://ai-gateway.vercel.sh/v1",
 		VisionModel:              DefaultCustomModel,
-		VisionModels:             []string{"gpt-6.2-sol", "claude-sonnet-5-5", "gpt-4o-mini"},
+		VisionModels:             []string{"gpt-6.3-astra", "gpt-6.2-sol", "claude-sonnet-5-6", "gpt-6-luna"},
 		PlannerModel:             DefaultCustomModel,
 		PlannerProtocol:          CustomProtocolOpenAI,
 		SupportsRealtimeWS:       false,
@@ -333,7 +334,7 @@ func clonePlatformSpec(s PlatformSpec) PlatformSpec {
 	return out
 }
 
-// PlatformCatalog returns deep clones of all 11 canonical BYOK API Key platforms in display order.
+// PlatformCatalog returns deep clones of all 12 canonical BYOK API Key platforms in display order.
 func PlatformCatalog() []PlatformSpec {
 	out := make([]PlatformSpec, len(platformRegistry))
 	for i, spec := range platformRegistry {
@@ -390,25 +391,25 @@ func PlatformPrimaryModelPresets(id PlatformID) (PlatformModelRole, []string) {
 	case PlatformGemini:
 		return PlatformModelRoleRealtime, []string{"gemini-4-live", "gemini-3.8-live"}
 	case PlatformOpenAI:
-		return PlatformModelRoleRealtime, []string{"gpt-realtime-2.1", "gpt-realtime-2.1-mini"}
+		return PlatformModelRoleRealtime, []string{"gpt-realtime-2.1", "gpt-realtime-2.1-mini", "gpt-live-1.2"}
 	case PlatformDoubao:
 		return PlatformModelRoleRealtime, []string{"1.3.0.0", "Doubao-Seed-Realtime-1.0"}
 	case PlatformOpenRouter:
-		return PlatformModelRoleVisionPlanner, []string{"openrouter/free", "google/gemini-3.5-flash", "anthropic/claude-sonnet-5-5", "openai/gpt-6.2-sol", "google/gemini-2.5-flash", "openai/gpt-4o"}
+		return PlatformModelRoleVisionPlanner, []string{"openrouter/free", "google/gemini-3.8-flash", "anthropic/claude-sonnet-5.6", "openai/gpt-6.3-astra", "openai/gpt-6.2-sol", "qwen/qwen3-vl-8b-instruct:free"}
 	case PlatformOpenCodeGo:
-		return PlatformModelRoleVisionPlanner, []string{"deepseek-v4.1-flash", "deepseek-v4.1-flash-fast", "glm-5.4", "kimi-k3.1-pro", "minimax-m4", "qwen3.8-flash", "subq-savant-1.4-free"}
+		return PlatformModelRoleVisionPlanner, []string{"deepseek-v4.1-flash", "glm-5.4", "glm-5.3-flash", "kimi-k3.2-flash", "kimi-k3.1-pro-fast", "minimax-m4", "qwen4-max", "qwen3.8-flash"}
 	case PlatformMOSS:
 		return PlatformModelRoleVisionPlanner, []string{DefaultMOSSVisionModel}
 	case PlatformSiliconFlow:
 		return PlatformModelRoleVisionPlanner, []string{"Qwen/Qwen3-VL-8B-Instruct", "Qwen/Qwen3-VL-32B-Instruct"}
 	case PlatformDeepSeek:
-		return PlatformModelRoleVisionPlanner, []string{"deepseek-flash", "deepseek-v4-pro"}
+		return PlatformModelRoleVisionPlanner, []string{"deepseek-flash"}
 	case PlatformBigModel:
-		return PlatformModelRoleVisionPlanner, []string{"GLM-5V-Turbo", "GLM-4.6V", "GLM-5.4"}
+		return PlatformModelRoleVisionPlanner, []string{"glm-5.4", "glm-5.3-flash", "glm-5v-turbo"}
 	case PlatformModelScope:
 		return PlatformModelRoleVisionPlanner, []string{"Qwen/Qwen3-VL-8B-Instruct", "Qwen/Qwen3-VL-32B-Instruct"}
 	case PlatformCustomGateway:
-		return PlatformModelRoleVisionPlanner, []string{"gpt-6.2-sol", "claude-sonnet-5-5", "gpt-4o-mini"}
+		return PlatformModelRoleVisionPlanner, []string{"gpt-6.3-astra", "gpt-6.2-sol", "claude-sonnet-5-6", "gpt-6-luna"}
 	default:
 		return "", nil
 	}
@@ -445,11 +446,13 @@ func PlatformPlannerModelPresets(id PlatformID) []string {
 	norm := PlatformID(strings.ToLower(strings.TrimSpace(string(id))))
 	switch norm {
 	case PlatformBailian:
-		return []string{"qwen3.5-plus", "qwen3-vl", "qwen3.8-flash"}
+		return []string{"qwen4-max", "qwen3-vl-plus", "qwen3.8-omni-flash", "qwen3.8-flash"}
 	case PlatformGemini:
-		return []string{"gemini-3.5-flash-lite", "gemini-3.5-flash"}
+		return []string{"gemini-3.8-flash", "gemini-4-neon", "gemini-4-carbon", "gemini-3.5-flash-lite"}
 	case PlatformOpenAI:
-		return []string{"gpt-6.2-sol", "gpt-6-luna"}
+		return []string{"gpt-6.3-astra", "gpt-6.2-sol", "gpt-6-luna"}
+	case PlatformDeepSeek:
+		return []string{"deepseek-v4-pro", "deepseek-flash"}
 	case PlatformDoubao:
 		return nil
 	default:
@@ -1232,8 +1235,15 @@ func IsKnownTextOnlyModel(model string) bool {
 		"deepseek-chat",
 		"deepseek-reasoner",
 		"deepseek-coder",
+		"glm-5",
+		"glm-5.1",
+		"glm-5.2",
 		"glm-5.3",
 		"glm-5.3-fast",
+		"glm-5.3-prime",
+		"qwen3.7-max",
+		"qwen3.8-2.4t-a95b",
+		"gpt-6.2-cyber",
 		"iceman-contributor-free",
 		"beam-contributor",
 		"qwen3-coder-plus",

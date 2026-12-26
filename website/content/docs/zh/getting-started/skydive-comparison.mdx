@@ -13,7 +13,7 @@ icon: scale
 | **系统支持** | 首发仅限 macOS 26+ | **macOS 14+（含 macOS 26、AZERTY/QWERTZ/Dvorak + SCK 应用级自排除）**、**Windows 10/11（双屏焦点等待 + 实验性 Direct FluidCursor）**、**Linux（原生 Wayland Hyprland/Niri/Portal + X11 `XTEST` + `evdev` 守卫）** |
 | **源码与协议** | ChatGPT 内嵌闭源客户端 | **Apache-2.0 开源独立实现**（OSI 认证开源）纯 Go + MyGo 原生 GPU |
 | **内存与启动** | 较重的闭源商业运行时 | **约 30 MB 核心原生 M1 界面**（不含可选本地 GGUF 引擎），零 Electron、零 WebView |
-| **模型与费用** | 绑定 ChatGPT Pro / Business Premium | **原生 OpenCode Go（`#17`）+ OpenAI/Codex `service_tier: "priority"` + `429`/5xx 指数冷却回退 + 实时会话 Token 与 `nanodollars` 费用 HUD（`v0.7.10`）+ 10 平台密钥库 + 只读 CLI 桥接 + 5 后端本地引擎** |
+| **模型与费用** | 绑定 ChatGPT Pro / Business Premium | **原生 OpenCode Go（`#17`）+ OpenAI/Codex `service_tier: "priority"` + `429`/5xx 指数冷却回退 + 实时会话 Token 与 `nanodollars` 费用 HUD（`v0.7.10`）+ 12 平台密钥库 + 只读 CLI 桥接 + 5 后端本地引擎** |
 | **执行速度与精度** | 封闭单厂商循环 | **10x 混合执行（`open_url`/`open_app` `<100ms`、`actions[1..4]`、Top-40 AX `element_id`）+ 共享别名归一化与原子微批零截图修正（`v0.7.11`，`#18`）+ 非持锁 `ErrObservationChanged` 重试 + `220ms` 点击复采样 + 9 线滚动校验（`v0.7.10`）** |
 | **默认权限边界** | 默认索要高权限桌面控制 | **官网 Direct 默认 AI 自动操作（`controlled_exec` + `ApprovalTierRelaxedSafe`）** 并受 `SafetyBroker` 硬下限保护 + **`仅限当前窗口` 范围锁** + **`检查我的电脑` 5 行自检（含 macOS 锁定模式 `LDMGlobalEnabled`，`v0.7.11`）**；**MAS / 商店版严格保持 M1 只读** |
 | **写操作安全** | 单厂商黑盒控制 | `SafetyBroker` + **460×280 安全角 `cmd/dive-approval`**（`MsgApprovalWindowBounds`、RPC 前即时关闭、`TargetRevision` 容错、`240x108` RGB 补丁校验与 90ms 沉降；`#18`）+ **Windows `GetWindowBand` UAC/高带让位（`v0.7.10`）** + 付费/加急风险下限 + `dive-supervisor` + Linux `evdev` 接管守卫 |

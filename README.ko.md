@@ -59,7 +59,7 @@
 
 - **깊은/얕은 수색 듀얼 테마 &amp; 마스코트 샤오첸(Xiaoqian)** — `0fps` 대기 절전, 새로워진 앱/트레이 아이콘, 수면 레이어 온보딩 및 벡터 연습 장면 3종을 제공합니다.
 - **4카드 단일 스크롤 Quick Settings** — 언어 드롭다운, 실제 반영되는 **Response Style**, **DeepSeek · Flash** 프리셋 및 사용자 지정 Keychain 인증 정보 유지를 지원합니다.
-- **Append-Only KV-Cache + System-1/2 동일 프리픽스 Reflector** — `Skydive-Arena` Windows 11 Core 5 실기 블랙박스 평가: **`GLM-5.4` `443.0`**, **`DeepSeek-V4.1-Flash` R2 `416.6`**, **`MiniMax-M4` `319.2`**.
+- **Append-Only KV-Cache + System-1/2 동일 프리픽스 Reflector** — `Skydive-Arena` Windows 11 Core 5 실기 블랙박스 평가: **`GLM-5.4` `443.0`**, **`DeepSeek-V4.1-Flash` `416.6` (2회 평균 `342.1`)**, **`MiniMax-M4` `319.2`**.
 - **초고속 음성-액션, 장기 CUA &amp; 커뮤니티 수정** — 48요소 SoM, `15→25` 동적 스텝과 원클릭 이어하기, Scoped `WindowLock` MCP Observe(`#34`), `#28`/`#32`–`#37` 수정 및 [`SECURITY.md`](./SECURITY.md) 추가.
 
 전체 변경 이력은 **[`CHANGELOG.md`](./CHANGELOG.md)** 또는 **[GitHub Releases](https://github.com/web-casa/divemakeup/releases)**에서 확인하세요.
@@ -127,7 +127,7 @@
 | :--- | :--- | :--- |
 | **운영체제** | **macOS 14+**, **Windows 10/11**, **Linux(Wayland &amp; X11)** (`arm64` / `amd64`) | 단일 OS / 최신 버전 한정 |
 | **성능** | **100% Pure Go + MyGo GPU** (~30 MB RAM, `CGO_ENABLED=0`) | 무거운 브라우저 런타임 |
-| **모델 자유도** | **BYOK + 5-백엔드 무료 로컬 엔진 + CLI 브리지** (Qwen, Gemini, OpenAI, MOSS, Ollama 등) | 단일 클라우드 종속 |
+| **모델 자유도** | **BYOK + 12개 플랫폼 보관함 + 5-백엔드 무료 로컬 엔진 + CLI 브리지** (`Qwen3.8-Omni-Flash-Realtime`, `Qwen4-Max`, `Gemini 4 Live`, `OpenAI Realtime 2.1`, `GPT-6.3 Astra`, `Claude Sonnet 5.6`, `GLM-5.4`, `DeepSeek-V4.1-Flash`, `MOSS Nex-N2.6`, Ollama 등) | 단일 클라우드 종속 |
 | **안전 제어** | **4단계 안전 모드**, 격리 승인 프로세스, `<15ms` 즉시 제어권 회수, **0-LLM 실행 취소** | 불투명한 권한 |
 | **생태계** | **13개 서명 시각 스킬** ([`dive.makeup/ko/skills`](https://dive.makeup/ko/skills)) + **MCP 2.0** | 폐쇄형 플러그인 |
 | **라이선스** | **`Apache-2.0`** | 독점 상용 |
@@ -139,16 +139,16 @@
 격리된 실제 **Windows 11 LTSC 2024(`26100.1742`)** 데스크톱에서 순수 스크린샷, 네이티브 `SendInput`, `SafetyBroker`만으로 측정했습니다(**DOM/CDP 주입 0건**, 업스트림 `MiG-NJU/MiniSkydive` @ `ff8065f`):
 
 <p align="center">
-  <img src="./docs/assets/readme/en/benchmark.svg" width="100%" alt="Dive Makeup v0.9.3 Skydive-Arena Windows 11 Core 5 벤치마크" />
+  <img src="./docs/assets/readme/en/benchmark.svg" width="100%" alt="Dive Makeup v0.10.0 Skydive-Arena Windows 11 Core 5 벤치마크" />
 </p>
 
 | 실행 / 참조 기준선 | 채널 · 모드 | Core 5 평균 | `20.0` 대비 | KV-Cache 적중률 |
 | :--- | :--- | :---: | :---: | :---: |
 | **`GLM-5.4`** (`Sys12`) | OpenCode Go · `prefix_cache` (`64프레임`) | **`443.0`** | **`22.15×`** | `53.7%` |
-| **`DeepSeek-V4.1-Flash` R2** (`Sys12`) | OpenCode Go · `prefix_cache` (`64프레임`) | **`416.6`** | **`20.83×`** | `61.1%` |
+| **`DeepSeek-V4.1-Flash`** (`Sys12`, 최고치) | OpenCode Go · `prefix_cache` (`64프레임`) | **`416.6`** (2회 평균 `342.1`) | **`20.83×`** | `61.1%` |
 | **`MiniMax-M4`** (`Sys12`) | OpenCode Go · `prefix_cache` (`64프레임`) | **`319.2`** | **`15.96×`** | **`67.8%`** |
 | `Baseline CUA` (*논문 Core 5 참조*) | `arXiv:2612.35593` 멀티모달 기준 | `618.8` | — | — |
-| `v0.9.3 초기 기준선` | `deepseek-flash` · `single_turn + off` | `20.0` | `1.00×` | — |
+| `v0.9.3 초기 기준선` | `deepseek-v4.1-flash` · `single_turn + off` | `20.0` | `1.00×` | — |
 
 <sub>단일 스트림 이산 시각(`0.1–0.5 Hz`) 환경에서 Core 5 기준 논문 참조 `Open-Skydive`(`292.0`) 및 `Freefall`(`335.2`)을 상회했습니다. 전체 결과·스크린샷·재현 명령: **[`docs/SKYDIVE_ARENA_BENCHMARK.md`](./docs/SKYDIVE_ARENA_BENCHMARK.md)**.</sub>
 

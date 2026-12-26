@@ -1,6 +1,6 @@
 ---
 title: 配置与 OS 凭据管理
-description: 零密钥落盘的 config.json Schema v1 字段说明、10 平台统一 OS 密钥库、CLI 桥接与本地回环端口配置。
+description: 零密钥落盘的 config.json Schema v1 字段说明、12 平台统一 OS 密钥库、CLI 桥接与本地回环端口配置。
 icon: settings
 ---
 
@@ -21,10 +21,10 @@ com.webcasa.divemakeup
 - **macOS**：存储于 **macOS Keychain（钥匙串）**。
 - **Windows**：存储于 **Windows Credential Manager（凭据管理器）**（遵循跨平台 2,560 字节单密钥长度上限）。
 - **Linux**：存储于 **Secret Service**（GNOME Keyring / KWallet）。
-- **10 平台统一密钥库**：覆盖 **BigModel（智谱）**、**ModelScope（魔搭）**、**Vercel AI Gateway**、**AMD Lemonade**、**Apple oMLX** 及主流云端服务商，一次保存跨角色安全复用。
+- **12 平台统一密钥库**：覆盖 **OpenCode Go**、**MOSS**、**BigModel（智谱）**、**ModelScope（魔搭）**、**Vercel AI Gateway** 及主流云端服务商，一次保存跨角色安全复用；同时另行支持用于本地 **AMD Lemonade** 与 **Apple oMLX** 的可选隔离回环 Token。
 - **内存与日志隔离**：运行时适配器仅获得只读 `SecretReader` 接口；所有日志、错误堆栈、脱敏诊断报告与 `--doctor` 输出均执行密钥脱敏及无正则全串主目录路径脱敏（`RedactUserHomePath`）。
 
-![Dive Makeup 10 平台系统钥匙串统一密钥库](/screenshots/zh/control-center-grounding.png)
+![Dive Makeup 12 平台系统钥匙串统一密钥库](/screenshots/zh/control-center-grounding.png)
 
 ## `config.json` 完整 Schema（v1）
 

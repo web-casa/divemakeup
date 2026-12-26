@@ -251,7 +251,7 @@ func TestOnboardingV070_Step2APIKeySubview_All10PlatformsModelsAndPrefixHint(t *
 	defer tt.Close()
 	tt.Frame()
 
-	// multi_platform initially displays 5 multi-model platforms and realtime role label for Bailian.
+	// multi_platform initially displays 6 multi-model platforms and realtime role label for Bailian.
 	if !tt.HasText("Primary realtime model") || !tt.HasText("qwen3.8-omni-flash-realtime") {
 		t.Fatalf("expected Bailian realtime role & presets, texts=%v", tt.Texts())
 	}
@@ -261,7 +261,7 @@ func TestOnboardingV070_Step2APIKeySubview_All10PlatformsModelsAndPrefixHint(t *
 		}
 	}
 	if tt.HasText(platformDisplayLabel(config.PlatformDoubao, LangEN)) {
-		t.Fatalf("single-vendor platform Doubao should be hidden before expanding all 11")
+		t.Fatalf("single-vendor platform Doubao should be hidden before expanding all 12")
 	}
 
 	// Clicking a model preset updates SelectedModel and clears CustomModelDraft.
@@ -558,14 +558,14 @@ func TestOnboardingV070_Step2Local5BackendsAndCLISubviews(t *testing.T) {
 	if selectedAgent != "codex" || selectedModel != "" {
 		t.Fatalf("expected codex with empty default model, got %q/%q", selectedAgent, selectedModel)
 	}
-	if !tt.HasText("默认跟随 CLI") || !tt.HasText("gpt-5-codex") {
+	if !tt.HasText("默认跟随 CLI") || !tt.HasText("gpt-6.3-astra") {
 		t.Fatalf("expected CLI model presets for Codex, texts=%v", tt.Texts())
 	}
-	if err := tt.Click("gpt-5-codex"); err != nil {
+	if err := tt.Click("gpt-6.3-astra"); err != nil {
 		t.Fatalf("select codex model preset: %v", err)
 	}
-	if selectedModel != "gpt-5-codex" || st.SelectedCLIModel.Get() != "gpt-5-codex" {
-		t.Fatalf("expected gpt-5-codex forwarded, got %q / %q", selectedModel, st.SelectedCLIModel.Get())
+	if selectedModel != "gpt-6.3-astra" || st.SelectedCLIModel.Get() != "gpt-6.3-astra" {
+		t.Fatalf("expected gpt-6.3-astra forwarded, got %q / %q", selectedModel, st.SelectedCLIModel.Get())
 	}
 	// Pi P1-5: Typing custom CLI model MUST NOT trigger probe/save per keystroke; explicit Apply submits once.
 	selectCalls := 0
@@ -819,7 +819,7 @@ func TestOnboardingV070_Step4ShortcutAndPracticeCoachTasks(t *testing.T) {
 	st.SetCLIAgents([]OnboardingCLIAgent{{ID: "codex", DisplayName: "Codex", Tier: 1, Installed: true}})
 	st.CLITier2OptIn.Set(true)
 	st.SelectedCLIID.Set("codex")
-	st.SelectedCLIModel.Set("gpt-5-codex")
+	st.SelectedCLIModel.Set("gpt-6.3-astra")
 	st.CustomCLIModelDraft.Set("gpt-custom")
 	st.ResetTransientForOnboarding()
 	wantResetLocal := "embedded"

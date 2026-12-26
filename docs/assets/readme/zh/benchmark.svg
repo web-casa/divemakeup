@@ -1,147 +1,154 @@
 <svg xmlns="http://www.w3.org/2000/svg"
-     width="960" height="360" viewBox="0 0 960 360"
+     width="980" height="376" viewBox="0 0 980 376"
      role="img" aria-labelledby="bm-title bm-desc">
-  <title id="bm-title">Skydive-Arena 真机黑盒评测 — Dive Makeup v0.9.3（Windows 11 · Core 5）</title>
-  <desc id="bm-desc">北欧极光陶釉风格评测图表：展示 Dive Makeup 在 Windows 11 真机上 Core 5 均分从 20.0 提升至 443.0（22.15× 增益）、实测 KV-Cache 命中率 53.7%–67.8% 及 arXiv:2612.35593 论文基线对照。</desc>
+  <title id="bm-title">Skydive-Arena 真机黑盒评测 — Dive Makeup v0.10.0（Windows 11 · Core 5）</title>
+  <desc id="bm-desc">深水与浅水青瓷主题评测图表：展示 Dive Makeup 在 Windows 11 真机上 Core 5 均分从 20.0 提升至 443.0（22.15× 增益）、实测 KV-Cache 命中率 53.7%–67.8% 及 arXiv:2612.35593 论文基线对照。</desc>
 
   <defs>
     <linearGradient id="bm-bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#F2F0EB"/>
-      <stop offset="100%" stop-color="#E8E6DF"/>
+      <stop offset="0%" stop-color="#F2FAFB"/>
+      <stop offset="100%" stop-color="#E6F4F7"/>
     </linearGradient>
     <filter id="card-sh" x="-3%" y="-5%" width="106%" height="114%">
-      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#141821" flood-opacity="0.06"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#075A70" flood-opacity="0.06"/>
     </filter>
   </defs>
 
-  <rect x="1" y="1" width="958" height="358" rx="22" fill="url(#bm-bg)" stroke="#D3CFC6" stroke-width="1.5"/>
+  <rect x="1" y="1" width="978" height="374" rx="22" fill="url(#bm-bg)" stroke="#C5DFE5" stroke-width="1.5"/>
 
   <!-- Header -->
-  <text x="30" y="38" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="20" font-weight="700" fill="#141821">
+  <text x="28" y="38" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="20" font-weight="700" fill="#0B2E36">
     Skydive-Arena 真机黑盒评测（Windows 11 · Core 5）
   </text>
-  <text x="30" y="59" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="12.5" fill="#565E6E">
+  <text x="28" y="59" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="12.5" fill="#466873">
     纯黑盒截图 · 原生 SendInput · SafetyBroker · 零 DOM/CDP 注入 · arXiv:2612.35593
   </text>
-  <rect x="782" y="21" width="148" height="32" rx="16" fill="#E4ECFF" stroke="#B8CEFF" stroke-width="1.1"/>
-  <text x="856" y="42" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="13" font-weight="700" fill="#1243C4">均分提升 22.15×</text>
+  <rect x="794" y="21" width="158" height="32" rx="16" fill="#DFF3F6" stroke="#A6DCE4" stroke-width="1.1"/>
+  <text x="873" y="42" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="13" font-weight="700" fill="#064E61">均分提升 22.15×</text>
 
   <!-- Left Panel: Core 5 Progression -->
   <g filter="url(#card-sh)">
-    <rect x="30" y="76" width="528" height="252" rx="16" fill="#F8F7F4" stroke="#D3CFC6" stroke-width="1.2"/>
+    <rect x="28" y="76" width="536" height="266" rx="16" fill="#FAFEFF" stroke="#CCE3E8" stroke-width="1.2"/>
   </g>
-  <text x="48" y="102" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="14.5" font-weight="700" fill="#141821">Core 5 均分演进轨迹</text>
-  <rect x="448" y="92" width="10" height="10" rx="2.5" fill="#1B5CFF"/>
-  <text x="540" y="101" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" fill="#565E6E">Dive Makeup</text>
+  <text x="46" y="102" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="14.5" font-weight="700" fill="#0B2E36">Core 5 均分演进轨迹</text>
+  <rect x="456" y="92" width="10" height="10" rx="2.5" fill="#075A70"/>
+  <text x="546" y="101" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" fill="#466873">Dive Makeup</text>
 
-  <!-- Reference vertical lines (x=194..450, width=256, scale 0..800 => 0.32 px/pt) -->
-  <text x="287" y="121" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#7D8594">292</text>
-  <line x1="287.4" y1="125" x2="287.4" y2="281" stroke="#A6AEB9" stroke-width="1.1" stroke-dasharray="3,3"/>
+  <!-- Reference vertical lines (x=218..438, width=220, scale 0..800 => 0.275 px/pt) -->
+  <text x="298" y="121" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#6F8C96">292</text>
+  <line x1="298.3" y1="125" x2="298.3" y2="281" stroke="#9BB6BE" stroke-width="1.1" stroke-dasharray="3,3"/>
 
-  <text x="392" y="121" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#4B5563">619</text>
-  <line x1="392.0" y1="125" x2="392.0" y2="281" stroke="#5A6372" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <text x="388" y="121" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#3F606B">619</text>
+  <line x1="388.2" y1="125" x2="388.2" y2="281" stroke="#537580" stroke-width="1.2" stroke-dasharray="4,3"/>
 
-  <text x="428" y="121" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#0F6B3E">730</text>
-  <line x1="427.5" y1="125" x2="427.5" y2="281" stroke="#0F6B3E" stroke-width="1.3" stroke-dasharray="4,3"/>
+  <text x="419" y="121" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700" fill="#0D6E4B">730</text>
+  <line x1="418.6" y1="125" x2="418.6" y2="281" stroke="#0D6E4B" stroke-width="1.3" stroke-dasharray="4,3"/>
 
-  <!-- Row 1: Early Baseline (20.0) -->
-  <text x="184" y="142" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" fill="#565E6E">v0.9.3 早期基线</text>
-  <rect x="194" y="130" width="256" height="16" rx="5" fill="#ECEAE4" fill-opacity="0.72"/>
-  <rect x="194" y="130" width="6.4" height="16" rx="3" fill="#9AA3B2"/>
-  <text x="458" y="142" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#565E6E">20.0</text>
+  <!-- Row 1: Single-Turn Baseline (20.0) -->
+  <text x="208" y="142" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10.4" fill="#4E6E78">单轮无缓存基线</text>
+  <rect x="218" y="130" width="220" height="16" rx="5" fill="#E6F1F4" fill-opacity="0.85"/>
+  <rect x="218" y="130" width="5.5" height="16" rx="2.75" fill="#8EAAB4"/>
+  <text x="446" y="142" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.8" font-weight="600" fill="#4E6E78">20.0</text>
 
-  <!-- Row 2: Prefix 6f (175.0) -->
-  <text x="184" y="168" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" fill="#3F4654">前缀缓存（6帧 · 2 MiB）</text>
-  <rect x="194" y="156" width="256" height="16" rx="5" fill="#ECEAE4" fill-opacity="0.72"/>
-  <rect x="194" y="156" width="56.0" height="16" rx="5" fill="#6E95FF"/>
-  <text x="458" y="168" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#3F4654">175.0 (8.8×)</text>
+  <!-- Row 2: Prefix Cache (6f · 2 MiB) (175.0) -->
+  <text x="208" y="168" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10.4" fill="#2E535E">前缀缓存（6帧 · 2 MiB）</text>
+  <rect x="218" y="156" width="220" height="16" rx="5" fill="#E6F1F4" fill-opacity="0.85"/>
+  <rect x="218" y="156" width="48.1" height="16" rx="5" fill="#5AC0CE"/>
+  <text x="446" y="168" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.8" font-weight="600" fill="#2E535E">175.0 (8.8×)</text>
 
-  <!-- Row 3: Ext24 DS (282.3) -->
-  <text x="184" y="194" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" fill="#3F4654">Ext24 DS（16帧·双轮）</text>
-  <rect x="194" y="182" width="256" height="16" rx="5" fill="#ECEAE4" fill-opacity="0.72"/>
-  <rect x="194" y="182" width="90.3" height="16" rx="5" fill="#4A7DFF"/>
-  <text x="458" y="194" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#3F4654">282.3 (14.1×)</text>
+  <!-- Row 3: Ext24 DeepSeek-V4.1-Flash (282.3) -->
+  <text x="208" y="194" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10.4" fill="#2E535E">Ext24 DeepSeek-V4.1-Flash</text>
+  <rect x="218" y="182" width="220" height="16" rx="5" fill="#E6F1F4" fill-opacity="0.85"/>
+  <rect x="218" y="182" width="77.6" height="16" rx="5" fill="#22A5B7"/>
+  <text x="446" y="194" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.8" font-weight="600" fill="#2E535E">282.3 (14.1×)</text>
 
   <!-- Row 4: Sys12 MiniMax-M4 (319.2) -->
-  <text x="184" y="220" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" fill="#3F4654">Sys12 MiniMax-M4</text>
-  <rect x="194" y="208" width="256" height="16" rx="5" fill="#ECEAE4" fill-opacity="0.72"/>
-  <rect x="194" y="208" width="102.1" height="16" rx="5" fill="#3B6EFF"/>
-  <text x="458" y="220" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#3F4654">319.2 (16.0×)</text>
+  <text x="208" y="220" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10.4" fill="#2E535E">Sys12 MiniMax-M4</text>
+  <rect x="218" y="208" width="220" height="16" rx="5" fill="#E6F1F4" fill-opacity="0.85"/>
+  <rect x="218" y="208" width="87.8" height="16" rx="5" fill="#1793A8"/>
+  <text x="446" y="220" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.8" font-weight="600" fill="#2E535E">319.2 (16.0×)</text>
 
-  <!-- Row 5: Sys12 DeepSeek-V4.1-Flash R2 (416.6) -->
-  <text x="184" y="246" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#141821">Sys12 DeepSeek R2</text>
-  <rect x="194" y="234" width="256" height="16" rx="5" fill="#ECEAE4" fill-opacity="0.72"/>
-  <rect x="194" y="234" width="133.3" height="16" rx="5" fill="#2460FF"/>
-  <text x="458" y="246" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#1243C4">416.6 (20.8×)</text>
+  <!-- Row 5: Sys12 DeepSeek-V4.1-Flash (416.6 peak, 342.1 2-run avg) -->
+  <text x="208" y="246" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10.4" font-weight="600" fill="#0B2E36">Sys12 DeepSeek-V4.1-Flash</text>
+  <rect x="218" y="234" width="220" height="16" rx="5" fill="#E6F1F4" fill-opacity="0.85"/>
+  <rect x="218" y="234" width="114.6" height="16" rx="5" fill="#0E7C90"/>
+  <text x="446" y="246" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.3" font-weight="700" fill="#064E61">416.6（均 342.1）</text>
 
   <!-- Row 6: Sys12 GLM-5.4 (443.0) -->
-  <text x="184" y="272" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#141821">Sys12 GLM-5.4</text>
-  <rect x="194" y="260" width="256" height="16" rx="5" fill="#E4ECFF"/>
-  <rect x="194" y="260" width="141.8" height="16" rx="5" fill="#1B5CFF"/>
-  <text x="458" y="272" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#1243C4">443.0 (22.2×)</text>
+  <text x="208" y="272" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10.4" font-weight="700" fill="#0B2E36">Sys12 GLM-5.4</text>
+  <rect x="218" y="260" width="220" height="16" rx="5" fill="#DFF3F6"/>
+  <rect x="218" y="260" width="121.8" height="16" rx="5" fill="#075A70"/>
+  <text x="446" y="272" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.8" font-weight="700" fill="#064E61">443.0 (22.2×)</text>
 
   <!-- Axis ticks -->
-  <line x1="194" y1="281" x2="450" y2="281" stroke="#D3CFC6" stroke-width="1"/>
-  <text x="194" y="294" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#6E7685">0</text>
-  <text x="258" y="294" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#6E7685">200</text>
-  <text x="322" y="294" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#6E7685">400</text>
-  <text x="386" y="294" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#6E7685">600</text>
-  <text x="450" y="294" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#6E7685">800</text>
+  <line x1="218" y1="281" x2="438" y2="281" stroke="#C5DFE5" stroke-width="1"/>
+  <text x="218" y="294" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#5D7D88">0</text>
+  <text x="273" y="294" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#5D7D88">200</text>
+  <text x="328" y="294" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#5D7D88">400</text>
+  <text x="383" y="294" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#5D7D88">600</text>
+  <text x="438" y="294" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#5D7D88">800</text>
 
-  <!-- Paper reference legend -->
-  <line x1="48" y1="311" x2="62" y2="311" stroke="#A6AEB9" stroke-width="1.5" stroke-dasharray="3,2"/>
-  <text x="67" y="314" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10.2" fill="#565E6E">Open-Skydive 292.0</text>
-  <line x1="176" y1="311" x2="190" y2="311" stroke="#5A6372" stroke-width="1.5" stroke-dasharray="3,2"/>
-  <text x="195" y="314" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.2" fill="#3F4654">Baseline CUA 618.8</text>
-  <line x1="306" y1="311" x2="320" y2="311" stroke="#0F6B3E" stroke-width="1.6" stroke-dasharray="3,2"/>
-  <text x="325" y="314" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10.2" font-weight="600" fill="#0F6B3E">MiniSkydive 729.6（论文参考）</text>
+  <!-- Paper reference legend (two clean uncrowded rows) -->
+  <line x1="46" y1="312" x2="62" y2="312" stroke="#9BB6BE" stroke-width="1.6" stroke-dasharray="3,2"/>
+  <text x="68" y="315" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10.3" fill="#466873">Open-Skydive 292.0</text>
+
+  <line x1="210" y1="312" x2="226" y2="312" stroke="#537580" stroke-width="1.6" stroke-dasharray="3,2"/>
+  <text x="232" y="315" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10.3" fill="#2E535E">Baseline CUA 618.8</text>
+
+  <line x1="46" y1="329" x2="62" y2="329" stroke="#0D6E4B" stroke-width="1.7" stroke-dasharray="3,2"/>
+  <text x="68" y="332" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10.3" font-weight="600" fill="#0D6E4B">MiniSkydive 729.6（论文 Core 5 参考）</text>
 
   <!-- Right Panel: Task Highlights & KV-Cache -->
   <g filter="url(#card-sh)">
-    <rect x="576" y="76" width="354" height="252" rx="16" fill="#F8F7F4" stroke="#D3CFC6" stroke-width="1.2"/>
+    <rect x="580" y="76" width="372" height="266" rx="16" fill="#FAFEFF" stroke="#CCE3E8" stroke-width="1.2"/>
   </g>
-  <text x="594" y="102" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="14.5" font-weight="700" fill="#141821">Core 5 单关峰值表现</text>
-  <text x="912" y="101" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6E7685">/ 1,000</text>
+  <text x="598" y="102" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="14.5" font-weight="700" fill="#0B2E36">Core 5 单关峰值表现</text>
+  <text x="934" y="101" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#5D7D88">/ 1,000</text>
 
-  <!-- Task bars (x=714..854, width=140, scale 0..1000 => 0.14 px/pt) -->
-  <text x="594" y="137" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#141821">D1 courier</text>
-  <text x="666" y="137" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#6E7685">DS R2</text>
-  <rect x="722" y="127" width="136" height="12" rx="4" fill="#ECEAE4"/>
-  <rect x="722" y="127" width="115.6" height="12" rx="4" fill="#1B5CFF"/>
-  <text x="868" y="137" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#1243C4">850</text>
+  <!-- Task bars (labels x=598, model x=684, bar x=780..900 width=120, score x=934 end) -->
+  <!-- D1 courier: 850 -->
+  <text x="598" y="138" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#0B2E36">D1 courier</text>
+  <text x="684" y="138" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#5D7D88">DeepSeek-V4.1</text>
+  <rect x="780" y="128" width="120" height="12" rx="4" fill="#E6F1F4"/>
+  <rect x="780" y="128" width="102.0" height="12" rx="4" fill="#075A70"/>
+  <text x="934" y="138" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#064E61">850</text>
 
-  <text x="594" y="164" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#141821">C2 studio</text>
-  <text x="666" y="164" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#0F6B3E">pass</text>
-  <rect x="722" y="154" width="136" height="12" rx="4" fill="#ECEAE4"/>
-  <rect x="722" y="154" width="114.1" height="12" rx="4" fill="#1B5CFF"/>
-  <text x="868" y="164" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#1243C4">839</text>
+  <!-- C2 studio: 839 -->
+  <text x="598" y="166" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#0B2E36">C2 studio</text>
+  <text x="684" y="166" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10" fill="#0D6E4B">DS-V4.1 · 通过</text>
+  <rect x="780" y="156" width="120" height="12" rx="4" fill="#E6F1F4"/>
+  <rect x="780" y="156" width="100.7" height="12" rx="4" fill="#075A70"/>
+  <text x="934" y="166" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#064E61">839</text>
 
-  <text x="594" y="191" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#141821">E2 desk</text>
-  <text x="666" y="191" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#6E7685">6/6</text>
-  <rect x="722" y="181" width="136" height="12" rx="4" fill="#ECEAE4"/>
-  <rect x="722" y="181" width="74.8" height="12" rx="4" fill="#3B6EFF"/>
-  <text x="868" y="191" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#3F4654">550</text>
+  <!-- E2 desk: 550 -->
+  <text x="598" y="194" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#0B2E36">E2 desk</text>
+  <text x="684" y="194" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10" fill="#5D7D88">DS-V4.1 · 6/6</text>
+  <rect x="780" y="184" width="120" height="12" rx="4" fill="#E6F1F4"/>
+  <rect x="780" y="184" width="66.0" height="12" rx="4" fill="#0E7C90"/>
+  <text x="934" y="194" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#2E535E">550</text>
 
-  <text x="594" y="218" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#141821">A1 cups</text>
-  <text x="666" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="#6E7685">GLM</text>
-  <rect x="722" y="208" width="136" height="12" rx="4" fill="#ECEAE4"/>
-  <rect x="722" y="208" width="21.2" height="12" rx="4" fill="#6E95FF"/>
-  <text x="868" y="218" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#3F4654">156</text>
+  <!-- A1 cups: 156 -->
+  <text x="598" y="222" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#0B2E36">A1 cups</text>
+  <text x="684" y="222" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10" fill="#5D7D88">GLM-5.4</text>
+  <rect x="780" y="212" width="120" height="12" rx="4" fill="#E6F1F4"/>
+  <rect x="780" y="212" width="18.7" height="12" rx="4" fill="#22A5B7"/>
+  <text x="934" y="222" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#2E535E">156</text>
 
-  <text x="594" y="245" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#141821">D2 festival</text>
-  <text x="666" y="245" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10" fill="#6E7685">3 模型</text>
-  <rect x="722" y="235" width="136" height="12" rx="4" fill="#ECEAE4"/>
-  <rect x="722" y="235" width="10.9" height="12" rx="3.5" fill="#6E95FF"/>
-  <text x="868" y="245" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#3F4654">80</text>
+  <!-- D2 festival: 80 -->
+  <text x="598" y="250" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#0B2E36">D2 festival</text>
+  <text x="684" y="250" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10" fill="#5D7D88">3 模型并列</text>
+  <rect x="780" y="240" width="120" height="12" rx="4" fill="#E6F1F4"/>
+  <rect x="780" y="240" width="9.6" height="12" rx="3.5" fill="#5AC0CE"/>
+  <text x="934" y="250" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#2E535E">80</text>
 
   <!-- KV-Cache emerald telemetry card -->
-  <rect x="594" y="264" width="318" height="48" rx="12" fill="#E6F4EC" stroke="#A7DFC0" stroke-width="1.1"/>
-  <text x="608" y="283" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#0F6B3E">KV-Cache 命中率（Sys12）</text>
-  <text x="898" y="283" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#0F6B3E">53.7%–67.8%</text>
-  <text x="608" y="301" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#115E38">GLM 53.7% · DS R2 61.1% · MiniMax 67.8%</text>
+  <rect x="598" y="274" width="336" height="50" rx="12" fill="#E6F6EF" stroke="#A8E0C5" stroke-width="1.1"/>
+  <text x="612" y="294" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#0D6E4B">KV-Cache 命中率（Sys12）</text>
+  <text x="920" y="294" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#0D6E4B">53.7%–67.8%</text>
+  <text x="612" y="313" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6" font-weight="600" fill="#0D5C41">GLM-5.4 53.7% · DeepSeek-V4.1 61.1% · MiniMax 67.8%</text>
 
   <!-- Footer -->
-  <text x="480" y="346" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10.5" fill="#5E6676">
-    单路视觉离散截图实测（0.1–0.5 Hz）· 论文闭源 Skydive（Core 5: 935.4 / 全 13 关: 814.7）使用原生音视频流 · 上游基准 ff8065f
+  <text x="490" y="361" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10.4" fill="#4E6E78">
+    单路视觉离散截图实测（0.1–0.5 Hz）· DeepSeek-V4.1-Flash 为第 2 轮峰值（416.6）与双轮均分（342.1）· 论文 Skydive 使用原生音视频流 · 上游 ff8065f
   </text>
 </svg>

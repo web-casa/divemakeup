@@ -3,7 +3,7 @@
 [English](./SKYDIVE_ARENA_BENCHMARK.md) · **简体中文**
 
 <p align="center">
-  <img src="./assets/readme/zh/benchmark.svg" width="100%" alt="Dive Makeup v0.9.3 Skydive-Arena 真机黑盒评测图表（Windows 11 Core 5）" />
+  <img src="./assets/readme/zh/benchmark.svg" width="100%" alt="Dive Makeup v0.10.0 Skydive-Arena 真机黑盒评测图表（历史评测运行于 Windows 11 LTSC 2024 Core 5）" />
 </p>
 
 > [!IMPORTANT]
@@ -46,35 +46,35 @@
 | 排名 | 模型与通道 | `A1 cups` | `C2 studio` | `D1 courier` | `D2 festival` | `E2 desk` | 总分 / 5,000 | **Core 5 均分** | KV-Cache 命中率 | 单步延迟 P50 / P95 |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **1** | **`GLM-5.4`**（OpenCode Go） | **`156`** | **`796`**（`pass`） | `800` | **`80`** | `383` | **`2,215`** | **`443.00`** | `53.66%`（`430,144 / 801,621`） | `6,508.6 / 13,780.3 ms` |
-| **2** | **`DeepSeek-V4.1-Flash` R2**（OpenCode Go） | `150` | **`839`**（`pass`） | **`850`** | `27` | `217` | **`2,083`** | **`416.60`** | `61.13%`（`276,608 / 452,527`） | `5,822.8 / 17,756.7 ms` |
-| — | *`DeepSeek-V4.1-Flash` 双轮均值* | *`97.5`* | *`726.0`* | *`450.0`* | *`53.5`* | *`383.5`* | *`1,710.5`* | **`342.10`** | *`60.15%`* | *`5,827.9 ms`（P50）* |
+| **2** | **`DeepSeek-V4.1-Flash`（第 2 轮峰值）**（OpenCode Go） | `150` | **`839`**（`pass`） | **`850`** | `27` | `217` | **`2,083`** | **`416.60`** | `61.13%`（`276,608 / 452,527`） | `5,822.8 / 17,756.7 ms` |
+| — | *`DeepSeek-V4.1-Flash`（双轮均分）* | *`97.5`* | *`726.0`* | *`450.0`* | *`53.5`* | *`383.5`* | *`1,710.5`* | **`342.10`** | *`60.15%`* | *`5,827.9 ms`（P50）* |
 | **3** | **`MiniMax-M4`**（OpenCode Go） | `0` | `583` | `800` | **`80`** | `133` | `1,596` | **`319.20`** | **`67.82%`**（`514,740 / 758,986`） | `8,228.1 / 17,121.7 ms` |
-| **4** | **`DeepSeek-V4.1-Flash` R1**（OpenCode Go） | `45` | `613` | `50` | **`80`** | **`550`** | `1,338` | `267.60` | `59.36%`（`315,136 / 530,894`） | `5,833.0 / 20,414.4 ms` |
+| **4** | **`DeepSeek-V4.1-Flash`（第 1 轮）**（OpenCode Go） | `45` | `613` | `50` | **`80`** | **`550`** | `1,338` | `267.60` | `59.36%`（`315,136 / 530,894`） | `5,833.0 / 20,414.4 ms` |
 | **5** | **`Gemini Helium (High)`**（`agy-cli` 桥接） | `105` | `138` | `0` | `0` | `217` | `460` | `92.00` | `59.72%`（`436,561 / 731,029`） | `14,445.0 / 31,215.0 ms` |
 
 ### 2.2 跨版本演进对比（Windows 11 同平台）
 
 | 演进阶段（Git SHA） | 模型 / 配置 | `A1 cups` | `C2 studio` | `D1 courier` | `D2 festival` | `E2 desk` | **Core 5 均分** | 较 `20.00` 增益 | KV-Cache 命中率 |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Baseline（`f189e9c`） | `deepseek-flash` · `single_turn + off` | `0` | `0` | `50` | `0` | `50` | `20.00` | `1.00×` | — |
-| `v0.9.3`（`f189e9c`） | `deepseek-flash` · `prefix_cache`（`6帧 / 2 MiB`） | `0` | `275` | `50` | `0` | **`550`** | `175.00` | `8.75×` | **`85.36%`** |
-| `Boost-v1`（`c2a9832`） | `deepseek-flash` · `max_img=3 + Anchor`（*回退对照*） | `0` | `0` / `138`* | `0` | `0` | `50` | `10.00` / `37.60`* | — | `84.92%` |
-| `Boost-v2`（`80cd592`） | `deepseek-flash` · 回调 `max_img=2` | `0` | `138` | `0` | `0` | `467` | `121.00` | `6.05×` | `83.03%` |
-| `Ext24` R1（`ebea7f9`） | `deepseek-flash` · `16帧 / 8 MiB, 24步` | `0` | `613` | `100` | **`80`** | **`550`** | `268.60` | `13.43×` | `77.33%` |
-| `Ext24` R2（`ebea7f9`） | `deepseek-flash` · `16帧 / 8 MiB, 24步` | `0` | `750` | `100` | **`80`** | **`550`** | `296.00` | `14.80×` | `78.12%` |
-| `Ext24` 双轮均值 | `deepseek-flash` · `16帧 / 8 MiB, 24步` | `0` | `681.5` | `100` | `80` | `550` | `282.30` | `14.12×` | `77.73%` |
-| `Sys12`（`fc6d05d`） | `deepseek-v4.1-flash` · 双轮均值 | `97.5` | `726.0` | `450.0` | `53.5` | `383.5` | `342.10` | `17.11×` | `60.15%` |
-| `Sys12`（`fc6d05d`） | `deepseek-v4.1-flash` · R2 峰值 | `150` | **`839`**（`pass`） | **`850`** | `27` | `217` | `416.60` | `20.83×` | `61.13%` |
+| Baseline（`f189e9c`） | `deepseek-v4.1-flash` · `single_turn + off` | `0` | `0` | `50` | `0` | `50` | `20.00` | `1.00×` | — |
+| `v0.9.3`（`f189e9c`） | `deepseek-v4.1-flash` · `prefix_cache`（`6帧 / 2 MiB`） | `0` | `275` | `50` | `0` | **`550`** | `175.00` | `8.75×` | **`85.36%`** |
+| `Boost-v1`（`c2a9832`） | `deepseek-v4.1-flash` · `max_img=3 + Anchor`（*回退对照*） | `0` | `0` / `138`* | `0` | `0` | `50` | `10.00` / `37.60`* | — | `84.92%` |
+| `Boost-v2`（`80cd592`） | `deepseek-v4.1-flash` · 回调 `max_img=2` | `0` | `138` | `0` | `0` | `467` | `121.00` | `6.05×` | `83.03%` |
+| `Ext24（第 1 轮）`（`ebea7f9`） | `deepseek-v4.1-flash` · `16帧 / 8 MiB, 24步` | `0` | `613` | `100` | **`80`** | **`550`** | `268.60` | `13.43×` | `77.33%` |
+| `Ext24（第 2 轮）`（`ebea7f9`） | `deepseek-v4.1-flash` · `16帧 / 8 MiB, 24步` | `0` | `750` | `100` | **`80`** | **`550`** | `296.00` | `14.80×` | `78.12%` |
+| `Ext24`（双轮均分） | `deepseek-v4.1-flash` · `16帧 / 8 MiB, 24步` | `0` | `681.5` | `100` | `80` | `550` | `282.30` | `14.12×` | `77.73%` |
+| `Sys12`（`fc6d05d`） | `deepseek-v4.1-flash` · 双轮均分 | `97.5` | `726.0` | `450.0` | `53.5` | `383.5` | `342.10` | `17.11×` | `60.15%` |
+| `Sys12`（`fc6d05d`） | `deepseek-v4.1-flash` · 第 2 轮峰值 | `150` | **`839`**（`pass`） | **`850`** | `27` | `217` | `416.60` | `20.83×` | `61.13%` |
 | **`Sys12`（`fc6d05d`）** | **`GLM-5.4` · 全场冠军** | **`156`** | `796`（`pass`） | `800` | **`80`** | `383` | **`443.00`** | **`22.15×`** | `53.66%` |
 
-*\*`Boost-v1` 中 `C2 studio` 实机结算画面为 `138/1000`（`100.0s`），导出 JSON 记为 `0` 是因早期等待窗口仅 `75s`（`Boost-v2` 已提升至 `115s`）。该负样本明确暴露了锚定首帧静态 Start 封面 + `MaxInPrefixImages=3` 会导致 prompt 膨胀 `+40%–85%`、单步 P50 延迟暴涨 `4.36×`。*
+*\*`Boost-v1` 中 `C2 studio` 实机结算画面为 `138/1000`（`100.0s`），导出 JSON 记为 `0` 是因早期等待窗口仅 `75s`（`Boost-v2` 已提升至 `115s`）。该负样本明确暴露了锚定首帧静态 Start 封面 + `MaxInPrefixImages=3` 会导致 prompt 膨胀 `+40%–85%`、单步 P50 延迟暴涨 `4.36×`。官方 `api.deepseek.com` 别名 `deepseek-flash` 与 OpenCode Go ID `deepseek-v4.1-flash` 均指向同一模型 **DeepSeek-V4.1-Flash**（早期 `f189e9c` 基线使用 `deepseek-flash`；`Ext24` 与 `Sys12` 统一经 OpenCode Go `deepseek-v4.1-flash` 运行）。*
 
 ### 2.3 跨系统与扩展模型对照（`Qwen3-VL-Plus` 与 `Gemini Helium`）
 
 | 操作系统 VM | 阶段 | 模型 | `A1 cups` | `C2 studio` | `D1 courier` | `D2 festival` | `E2 desk` | **Core 5 均分** | KV-Cache 命中率 |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Debian 13（X11）** | Baseline（`f189e9c`） | `deepseek-flash` | `0` | `138` | `100` | `0` | `50` | `57.60` | — |
-| **Debian 13（X11）** | `v0.9.3`（`f189e9c`） | `deepseek-flash` | `0` | `138` | `100` | `0` | `133` | `74.20` | `84.04%` |
+| **Debian 13（X11）** | Baseline（`f189e9c`） | `deepseek-v4.1-flash` | `0` | `138` | `100` | `0` | `50` | `57.60` | — |
+| **Debian 13（X11）** | `v0.9.3`（`f189e9c`） | `deepseek-v4.1-flash` | `0` | `138` | `100` | `0` | `133` | `74.20` | `84.04%` |
 | **Debian 13（X11）** | Baseline（`f189e9c`） | `qwen3-vl-plus` | `0` | `0` | `0` | `80` | `217` | `59.40` | — |
 | **Debian 13（X11）** | `v0.9.3`（`f189e9c`） | `qwen3-vl-plus` | `0` | `138` | **`800`** | `0` | `50` | **`197.60`** | `29.16%` |
 | **Windows 11** | `Ext24`（`ebea7f9`） | `qwen3-vl-plus` | `0` | `363` | `267` | `53` | `133` | `163.20`（`4/5` 非零） | `47.75%` |
@@ -94,7 +94,7 @@
 | MiniSkydive（*开源参考*） | 音视频参考管线 | `355` | `889` | `934` | `546` | `924` | `729.60` | `453.0` |
 | Baseline CUA（*System-2 CUA*） | 多模态 CUA 基线 | `227` | `841` | `753` | `426` | `847` | `618.80` | `342.8` |
 | **Dive Makeup `v0.9.3 Sys12` + `GLM-5.4`** | **单路视觉（`0.1–0.5 Hz`）** | **`156`** | **`796`（`pass`）** | **`800`** | `80` | `383` | **`443.00`** | *N/A（仅 Core 5）* |
-| **Dive Makeup `v0.9.3 Sys12` + `DeepSeek-V4.1-Flash` R2** | **单路视觉（`0.1–0.5 Hz`）** | **`150`** | **`839`（`pass`）** | **`850`** | `27` | `217` | **`416.60`** | *N/A（仅 Core 5）* |
+| **Dive Makeup `v0.9.3 Sys12` + `DeepSeek-V4.1-Flash`（第 2 轮峰值）** | **单路视觉（`0.1–0.5 Hz`）** | **`150`** | **`839`（`pass`）** | **`850`** | `27` | `217` | **`416.60`** | *N/A（仅 Core 5）* |
 | Freefall（*Real-Time CUA*） | 实时 CUA | `163` | `627` | `285` | `132` | `469` | `335.20` | `200.4` |
 | Open-Skydive（*Real-Time CUA*） | 实时 CUA | `171` | `306` | `307` | `40` | `636` | `292.00` | `226.8` |
 | GUI-Owl-1.5-32B | System-2 CUA | `156` | `14` | `170` | `0` | `192` | `106.40` | `61.9` |
@@ -115,7 +115,7 @@
 ### 4.2 `wait` 2×2 动态联系表（`[0%, 33%, 66%, 100%]`）
 - **`A1 cups`**（高速洗杯追踪）在 `Sys12` 之前全部轮次均为 `0` 分。
 - 提交 `51e5c83` 为 `wait` 动作新增采样 **`[0%, 33%, 66%, 100%]` 四个时刻的 2×2 动态联系表**，并加入纯等待期间的反思节流。
-- 结果：**3 个不同模型同步终结 `A1 cups` 零分历史** — `GLM-5.4` **`156`**（发送 `33` 帧 / `8.33 MB`，达 L4）、`DeepSeek-V4.1-Flash` R2 **`150`**、`Gemini Helium (High)` **`105`**（达 L5）。
+- 结果：**3 个不同模型同步终结 `A1 cups` 零分历史** — `GLM-5.4` **`156`**（发送 `33` 帧 / `8.33 MB`，达 L4）、`DeepSeek-V4.1-Flash`（第 2 轮峰值） **`150`**、`Gemini Helium (High)` **`105`**（达 L5）。
 
 ### 4.3 单调时钟 `Timing:` / `wait_until_ms`、`hold`、拖拽 `waypoints` 与落点红十字准星
 - 每一步提示均附带任务单调耗时与上一步推理 RTT。
@@ -128,7 +128,7 @@
 
 ### 4.5 真实 OS 内核与多模态模型交互中捕获的 2 项关键缺陷
 1. **Windows 11 `win32kbase!SynthesizeMouseInput` 32 位 `SourceTag` 截断**：在 64 位 Windows 11（`26100.1742`）上，`SendInput` 写入的 64 位 `MOUSEINPUT.dwExtraInfo` 经内核送达 `WH_MOUSE_LL` 时高 32 位会被清零或符号扩展，导致随机 64 位 `SourceTag` 在首步点击即误触发人工接管。**修复**：Windows 下改为生成非零 **31 位正整数** tag（`cmd/dive-broker/main.go`），并在 `watcher.go` 仅在 `ExpectedSourceTag` 有效排水窗口内放行匹配的零/符号扩展 32 位标记。
-2. **主流 VLM `[0..1000]` 归一化坐标与物理像素坐标双轨自适应**：真机实测确认 `deepseek-flash` 与 `gemini-helium*` 输出物理像素坐标，而 `qwen-vl / qwen2.x / qwen3.x` 与 `gemini-2.x/3.x` 即使收到像素边界提示仍输出 `[0..1000]` 归一化坐标。**修复**：在 `internal/engine/classic/providers.go` 按模型家族自动换算，且不改写 `RawAssistantText` 以确保 KV-Cache 前缀字节级一致。
+2. **主流 VLM `[0..1000]` 归一化坐标与物理像素坐标双轨自适应**：真机实测确认 `deepseek-v4.1-flash`（`deepseek-flash`）与 `gemini-helium*` 输出物理像素坐标，而 `qwen-vl / qwen2.x / qwen3.x` 与 `gemini-2.x/3.x` 即使收到像素边界提示仍输出 `[0..1000]` 归一化坐标。**修复**：在 `internal/engine/classic/providers.go` 按模型家族自动换算，且不改写 `RawAssistantText` 以确保 KV-Cache 前缀字节级一致。
 
 ---
 
@@ -140,9 +140,9 @@
 | :--- | :--- |
 | ![GLM-5.4 C2 studio 796/1000 pass](./assets/benchmark/glm54-studio-796.jpg) | **`GLM-5.4` · `C2 studio` `796 / 1000`（`pass=True`）** — `4/4` 步骤通关、`0` 陈旧编辑、`0` 接管、`69.5s` |
 | ![GLM-5.4 A1 cups 156/1000](./assets/benchmark/glm54-cups-156.jpg) | **`GLM-5.4` · `A1 cups` `156 / 1000`** — 依托 `2×2` 动态联系表首次突破零分（`2/10` 命中，L4） |
-| ![DeepSeek-V4.1-Flash R2 D1 courier 850/1000](./assets/benchmark/ds-r2-courier-850.jpg) | **`DeepSeek-V4.1-Flash` R2 · `D1 courier` `850 / 1000`** — `3/3` 全满投递，反超 `Baseline CUA`（`753`） |
-| ![DeepSeek-V4.1-Flash R2 C2 studio 839/1000 pass](./assets/benchmark/ds-r2-studio-839.jpg) | **`DeepSeek-V4.1-Flash` R2 · `C2 studio` `839 / 1000`（`pass=True`）** — `0` 失误、`0` 接管、`0` 陈旧编辑、`64.5s` |
-| ![DeepSeek-V4.1-Flash Ext24 R1 E2 desk 550/1000](./assets/benchmark/ds-r1-desk-550.jpg) | **`DeepSeek-V4.1-Flash`（`Ext24` R1）· `E2 desk` `550 / 1000`** — Univer Sheets `6/6` 单元格全对、`Preserved ✓` |
+| ![DeepSeek-V4.1-Flash 第 2 轮峰值 D1 courier 850/1000](./assets/benchmark/deepseek-v4.1-flash-peak-courier-850.jpg) | **`DeepSeek-V4.1-Flash`（第 2 轮峰值）· `D1 courier` `850 / 1000`** — `3/3` 全满投递，反超 `Baseline CUA`（`753`） |
+| ![DeepSeek-V4.1-Flash 第 2 轮峰值 C2 studio 839/1000 pass](./assets/benchmark/deepseek-v4.1-flash-peak-studio-839.jpg) | **`DeepSeek-V4.1-Flash`（第 2 轮峰值）· `C2 studio` `839 / 1000`（`pass=True`）** — `0` 失误、`0` 接管、`0` 陈旧编辑、`64.5s` |
+| ![DeepSeek-V4.1-Flash Ext24 第 1 轮 E2 desk 550/1000](./assets/benchmark/deepseek-v4.1-flash-ext24-desk-550.jpg) | **`DeepSeek-V4.1-Flash`（`Ext24（第 1 轮）`，非 `Sys12`）· `E2 desk` `550 / 1000`** — Univer Sheets `6/6` 单元格全对、`Preserved ✓` |
 
 ---
 

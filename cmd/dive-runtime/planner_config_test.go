@@ -76,7 +76,7 @@ func TestResolveClassicPlannerReusesCustomPrimaryWhenDisabled(t *testing.T) {
 	cfg.Provider.Active = config.ProviderCustom
 	cfg.Provider.CustomProtocol = config.CustomProtocolAnthropic
 	cfg.Provider.CustomBaseURL = "https://api.anthropic.com/v1"
-	cfg.Provider.CustomModel = "claude-sonnet-5-5"
+	cfg.Provider.CustomModel = "claude-sonnet-5-6"
 	if err := store.Save(cfg); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
@@ -528,7 +528,7 @@ func TestV075VendorFallbackResolutionAndImageConsent(t *testing.T) {
 		if err != nil {
 			t.Fatalf("qwen %s resolve failed: %v", tc.region, err)
 		}
-		if res.Source != "vendor_fallback" || res.Endpoint != tc.wantEP || res.Model != "qwen3.5-plus" || string(res.APIKey) != "sk-qwen-real" {
+		if res.Source != "vendor_fallback" || res.Endpoint != tc.wantEP || res.Model != "qwen4-max" || string(res.APIKey) != "sk-qwen-real" {
 			t.Fatalf("unexpected qwen %s fallback: source=%q ep=%q model=%q key=%q", tc.region, res.Source, res.Endpoint, res.Model, string(res.APIKey))
 		}
 		config.ZeroBytes(res.APIKey)
@@ -554,7 +554,7 @@ func TestV075VendorFallbackResolutionAndImageConsent(t *testing.T) {
 		wantEP    string
 		wantModel string
 	}{
-		{config.ProviderOpenAI, config.SecretKeyOpenAIAPIKey, "https://api.openai.com/v1/chat/completions", "gpt-4o"},
+		{config.ProviderOpenAI, config.SecretKeyOpenAIAPIKey, "https://api.openai.com/v1/chat/completions", "gpt-6.2-sol"},
 		{config.ProviderGemini, config.SecretKeyGeminiAPIKey, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-3.5-flash-lite"},
 	} {
 		cfg := config.DefaultConfig()

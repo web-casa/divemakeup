@@ -190,7 +190,7 @@ const EN_SUPPORT: SupportPageCopy = {
         backend: 'Ollama',
         port: 'http://127.0.0.1:11434 (or custom loopback)',
         verifyCmd: 'curl http://127.0.0.1:11434/api/tags',
-        notes: 'Start with "ollama serve" and pull a vision model ("ollama pull qwen3-vl"). For custom loopback ports, set LocalLLM.OllamaBaseURL in Control Center → Local Engine.',
+        notes: 'Start with "ollama serve" and pull a vision model ("ollama pull qwen3-vl:4b"). For custom loopback ports, set LocalLLM.OllamaBaseURL in Control Center → Local Engine.',
       },
       {
         backend: 'LM Studio',
@@ -263,7 +263,7 @@ const EN_SUPPORT: SupportPageCopy = {
   },
   privacyBanner: {
     title: 'Looking for privacy & data-handling disclosures?',
-    body: 'Read our complete zero-telemetry commitment, 11-provider BYOK data-flow table, 100% Local Private Mode details, and Mac App Store / Microsoft Store compliance notes.',
+    body: 'Read our complete zero-telemetry commitment, 16-provider BYOK data-flow table, 100% Local Private Mode details, and Mac App Store / Microsoft Store compliance notes.',
     cta: 'Read Privacy Policy',
   },
 };
@@ -380,7 +380,7 @@ const ZH_SUPPORT: SupportPageCopy = {
         backend: 'Ollama',
         port: 'http://127.0.0.1:11434（支持自定义回环端口）',
         verifyCmd: 'curl http://127.0.0.1:11434/api/tags',
-        notes: '确认已启动 ollama serve 并拉取视觉模型（如 ollama pull qwen3-vl）。若使用自定义本机端口，请在「控制中心 → 本地引擎」配置 LocalLLM.OllamaBaseURL。',
+        notes: '确认已启动 ollama serve 并拉取视觉模型（如 ollama pull qwen3-vl:4b）。若使用自定义本机端口，请在「控制中心 → 本地引擎」配置 LocalLLM.OllamaBaseURL。',
       },
       {
         backend: 'LM Studio',
@@ -453,7 +453,7 @@ const ZH_SUPPORT: SupportPageCopy = {
   },
   privacyBanner: {
     title: '想了解隐私边界与第三方模型数据流向？',
-    body: '查阅完整的零遥测声明、11 家 BYOK 第三方服务商披露表、100% 本地隐私模式及 Mac App Store / Microsoft Store 合规详情。',
+    body: '查阅完整的零遥测声明、16 家 BYOK 第三方服务商披露表、100% 本地隐私模式及 Mac App Store / Microsoft Store 合规详情。',
     cta: '阅读隐私政策',
   },
 };
@@ -497,7 +497,7 @@ const ZH_TW_SUPPORT: SupportPageCopy = {
   },
   privacyBanner: {
     title: '想查看隱私邊界與第三方模型資料流向？',
-    body: '閱讀完整的零遙測承諾、11 家 BYOK 供應商明細表、100% 本地隱私模式與商店合規說明。',
+    body: '閱讀完整的零遙測承諾、16 家 BYOK 供應商明細表、100% 本地隱私模式與商店合規說明。',
     cta: '閱讀隱私政策',
   },
 };
@@ -573,7 +573,7 @@ export const SUPPORT_PAGE_COPY: Record<SiteLocale, SupportPageCopy> = {
     matrixHeading: `v${latestVersion} バージョン＆プラットフォーム対応表`,
     privacyBanner: {
       title: 'プライバシーとデータ送信先の詳細をお探しですか？',
-      body: 'テレメトリゼロ宣言、11 社の BYOK プロバイダー表、100% ローカルモードおよびアプリストア準拠情報をご確認いただけます。',
+      body: 'テレメトリゼロ宣言、16 社の BYOK プロバイダー表、100% ローカルモードおよびアプリストア準拠情報をご確認いただけます。',
       cta: 'プライバシーポリシーを見る',
     },
   }),
@@ -601,7 +601,7 @@ export const SUPPORT_PAGE_COPY: Record<SiteLocale, SupportPageCopy> = {
     matrixHeading: `Version v${latestVersion} & Plattform-Support-Matrix`,
     privacyBanner: {
       title: 'Suchst du Details zu Datenschutz & BYOK-Datenflüssen?',
-      body: 'Lies unsere vollständige Null-Telemetrie-Zusage, die 11-Anbieter-Tabelle und die Store-Compliance-Hinweise.',
+      body: 'Lies unsere vollständige Null-Telemetrie-Zusage, die 16-Anbieter-Tabelle und die Store-Compliance-Hinweise.',
       cta: 'Datenschutzerklärung lesen',
     },
   }),
@@ -629,7 +629,7 @@ export const SUPPORT_PAGE_COPY: Record<SiteLocale, SupportPageCopy> = {
     matrixHeading: `v${latestVersion} 버전 및 플랫폼 지원 매트릭스`,
     privacyBanner: {
       title: '개인정보 보호 및 데이터 처리 기준이 궁금하신가요?',
-      body: '텔레메트리 제로 약속, 11개 BYOK 공급자 데이터 흐름 표 및 앱 스토어 규정 준수 안내를 확인하세요.',
+      body: '텔레메트리 제로 약속, 16개 BYOK 공급자 데이터 흐름 표 및 앱 스토어 규정 준수 안내를 확인하세요.',
       cta: '개인정보 처리방침 보기',
     },
   }),
@@ -657,7 +657,7 @@ export const SUPPORT_PAGE_COPY: Record<SiteLocale, SupportPageCopy> = {
     matrixHeading: `Matriz de soporte de versiones (v${latestVersion}) y plataformas`,
     privacyBanner: {
       title: '¿Buscas los detalles de privacidad y proveedores BYOK?',
-      body: 'Consulta nuestro compromiso de cero telemetría, la tabla de 11 proveedores BYOK y las notas de Mac App Store y Microsoft Store.',
+      body: 'Consulta nuestro compromiso de cero telemetría, la tabla de 16 proveedores BYOK y las notas de Mac App Store y Microsoft Store.',
       cta: 'Leer política de privacidad',
     },
   }),
@@ -685,7 +685,7 @@ export const SUPPORT_PAGE_COPY: Record<SiteLocale, SupportPageCopy> = {
     matrixHeading: `Matrice de support v${latestVersion} et plateformes`,
     privacyBanner: {
       title: 'Vous cherchez les détails de confidentialité et BYOK ?',
-      body: 'Consultez notre engagement zéro télémétrie, le tableau des 11 fournisseurs BYOK et la conformité App Store / Microsoft Store.',
+      body: 'Consultez notre engagement zéro télémétrie, le tableau des 16 fournisseurs BYOK et la conformité App Store / Microsoft Store.',
       cta: 'Lire la politique de confidentialité',
     },
   }),

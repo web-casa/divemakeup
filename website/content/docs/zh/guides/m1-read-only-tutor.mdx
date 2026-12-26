@@ -61,7 +61,7 @@ icon: eye
 
 - **FluidCursor 2D 彗尾与 0ms 反馈（`v0.7.8`）**：语毕/回车 `0ms` 即时旋转 270° 冰蓝扫描环、速度驱动 2D 彗尾拖影融合（`240–1050 px/s`）、5 种语义光标形态（`Thinking`、`Arrow`、`PressPulse`、`IBeam`、`ScrollChevron`）、克制的顶部居中接管提示、`<30ms` 8 语种语音急停，以及 macOS ScreenCaptureKit `excludingApplications` 应用级自排除。
 
-- **OpenCode Go 预设与推理模型兼容（`v0.7.9`，`#17`）**：原生 OpenCode Go（`opencode.ai/inference/go/v1`）多模型预设（`deepseek-v4.1-flash`、`glm-5.4`、`kimi-k3.1-pro`、`minimax-m4`、`qwen3.8-flash` + 自定义模型），全链路自动附带匿名每会话 `x-opencode-session` 路由头，模型感知推理抑制（`thinking: {"type": "disabled"}` 与 `reasoning_effort: "low"` 回退、`<think>` 剥离、2048 token 预算与 45s 超时），以及纯文本模型自动降级文本 + Top-40 AX 控件定位。
+- **OpenCode Go 预设与推理模型兼容（`v0.7.9`，`#17`）**：原生 OpenCode Go（`opencode.ai/inference/go/v1`）多模型预设（`deepseek-v4.1-flash`、`glm-5.4`、`kimi-k3.1-pro`、`minimax-m4`、`qwen3.8-flash` + 自定义模型；v0.10.0 扩展涵盖 `glm-5.3-flash`、`kimi-k3.2-flash`、`kimi-k3.1-pro-fast`、`qwen4-max`），全链路自动附带匿名每会话 `x-opencode-session` 路由头，模型感知推理抑制（`thinking: {"type": "disabled"}` 与 `reasoning_effort: "low"` 回退、`<think>` 剥离、2048 token 预算与 45s 超时），以及纯文本模型自动降级文本 + Top-40 AX 控件定位。
 - **全双工语音 4 件套守卫（`v0.7.10`）**：推测性完成语音/字幕门控（等待动作验证通过后再播报完成，杜绝误报“搞定了！”）、短促附和词（`"uh-huh" / "嗯/好"`）自动压低音量不打断任务而独立 `"停"` / `"Stop"` 仍 `<15ms` 急停、回声丢弃保留看门狗，以及 CJK 任务中途非破坏性修订保留已完成步骤。
 - **轻量离线语音 `SenseVoice-Small int8`（约 166 MB）（`v0.7.10`）**：比 Whisper（518 MB）小 68%，采用零常驻内存 `sherpa-onnx v2.0.4`（`Apache-2.0`）+ `SenseVoiceSmall`（`FunASR Model License`），回环端点 `/v1/audio/transcriptions` 强制 256-bit Bearer 鉴权。
 - **`仅限当前窗口` 范围锁与 `检查我的电脑` 5 行自检（`v0.7.10`）**：通过悬浮设置首屏或 `/仅限当前窗口` 锁定单窗口操作边界，并一键查看屏幕采集、显示器拓扑、窗口焦点与辅助功能、键鼠与接管监听、麦克风与语音 5 项健康状态。

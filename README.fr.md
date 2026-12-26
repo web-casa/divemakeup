@@ -59,7 +59,7 @@
 
 - **Double thème Deep/Shallow Water &amp; mascotte Xiaoqian** — Économie d'énergie `0fps` au repos, nouvelles icônes d'application et de zone de notification, onboarding en couches marines et 3 scènes vectorielles d'exercice.
 - **Quick Settings à 4 cartes et défilement unique** — Liste déroulante de langue, **Response Style** réellement actif, préréglage **DeepSeek · Flash** et conservation des identifiants Keychain personnalisés.
-- **KV-Cache Append-Only + Reflector System-1/2 à préfixe commun** — Évaluation boîte noire sur OS réel **Windows 11** Core 5 dans `Skydive-Arena` : **`GLM-5.4` `443.0`**, **`DeepSeek-V4.1-Flash` R2 `416.6`** et **`MiniMax-M4` `319.2`**.
+- **KV-Cache Append-Only + Reflector System-1/2 à préfixe commun** — Évaluation boîte noire sur OS réel **Windows 11** Core 5 dans `Skydive-Arena` : **`GLM-5.4` `443.0`**, **`DeepSeek-V4.1-Flash` `416.6` (moyenne sur 2 exécutions `342.1`)** et **`MiniMax-M4` `319.2`**.
 - **Voix-vers-action ultra-rapide, CUA longue durée &amp; correctifs** — SoM 48 éléments, budget dynamique `15→25` étapes avec reprise en un clic, MCP Observe `WindowLock` ciblé (`#34`), correctifs `#28`/`#32`–`#37` et [`SECURITY.md`](./SECURITY.md).
 
 Consultez **[`CHANGELOG.md`](./CHANGELOG.md)** ou **[GitHub Releases](https://github.com/web-casa/divemakeup/releases)** pour l'historique complet.
@@ -127,7 +127,7 @@ Consultez **[`CHANGELOG.md`](./CHANGELOG.md)** ou **[GitHub Releases](https://gi
 | :--- | :--- | :--- |
 | **Plateformes** | **macOS 14+**, **Windows 10/11**, **Linux (Wayland &amp; X11)** (`arm64` / `amd64`) | Un seul OS / dernière version |
 | **Empreinte** | **100 % Pure Go + MyGo GPU** (~30 Mo RAM, `CGO_ENABLED=0`) | Moteur navigateur lourd |
-| **Modèles** | **BYOK + 5 moteurs locaux gratuits + ponts CLI** (Qwen, Gemini, OpenAI, MOSS, Ollama, etc.) | Lié à un abonnement unique |
+| **Modèles** | **BYOK + coffre 12 plateformes + 5 moteurs locaux gratuits + ponts CLI** (`Qwen3.8-Omni-Flash-Realtime`, `Qwen4-Max`, `Gemini 4 Live`, `OpenAI Realtime 2.1`, `GPT-6.3 Astra`, `Claude Sonnet 5.6`, `GLM-5.4`, `DeepSeek-V4.1-Flash`, `MOSS Nex-N2.6`, Ollama, etc.) | Lié à un abonnement unique |
 | **Sécurité** | **4 niveaux de sécurité**, processus d'approbation isolé, reprise `&lt;15ms` et **Annuler sans LLM** | Permissions opaques |
 | **Écosystème** | **13 Skills visuels signés** ([`dive.makeup/fr/skills`](https://dive.makeup/fr/skills)) + **MCP 2.0** | Plugins fermés |
 | **Licence** | **`Apache-2.0`** | Propriétaire |
@@ -139,16 +139,16 @@ Consultez **[`CHANGELOG.md`](./CHANGELOG.md)** ou **[GitHub Releases](https://gi
 Évalué de bout en bout sur un bureau réel **Windows 11 LTSC 2024 (`26100.1742`)** par captures d'écran pures, `SendInput` natif et `SafetyBroker` (**zéro injection DOM/CDP**, upstream `MiG-NJU/MiniSkydive` @ `ff8065f`) :
 
 <p align="center">
-  <img src="./docs/assets/readme/en/benchmark.svg" width="100%" alt="Benchmark Dive Makeup v0.9.3 Skydive-Arena sur Windows 11 Core 5" />
+  <img src="./docs/assets/readme/en/benchmark.svg" width="100%" alt="Benchmark Dive Makeup v0.10.0 Skydive-Arena sur Windows 11 Core 5" />
 </p>
 
 | Exécution / Référence | Canal &amp; mode | Moyenne Core 5 | vs `20.0` | Taux KV-Cache |
 | :--- | :--- | :---: | :---: | :---: |
 | **`GLM-5.4`** (`Sys12`) | OpenCode Go · `prefix_cache` (`64f`) | **`443.0`** | **`22.15×`** | `53.7%` |
-| **`DeepSeek-V4.1-Flash` R2** (`Sys12`) | OpenCode Go · `prefix_cache` (`64f`) | **`416.6`** | **`20.83×`** | `61.1%` |
+| **`DeepSeek-V4.1-Flash`** (`Sys12`, pic) | OpenCode Go · `prefix_cache` (`64f`) | **`416.6`** (moyenne sur 2 exécutions `342.1`) | **`20.83×`** | `61.1%` |
 | **`MiniMax-M4`** (`Sys12`) | OpenCode Go · `prefix_cache` (`64f`) | **`319.2`** | **`15.96×`** | **`67.8%`** |
 | `Baseline CUA` *(Paper Core 5)* | Référence multimodale `arXiv:2612.35593` | `618.8` | — | — |
-| `v0.9.3 Baseline initiale` | `deepseek-flash` · `single_turn + off` | `20.0` | `1.00×` | — |
+| `v0.9.3 Baseline initiale` | `deepseek-v4.1-flash` · `single_turn + off` | `20.0` | `1.00×` | — |
 
 <sub>En vision discrète (`0.1–0.5 Hz`), Dive Makeup dépasse sur Core 5 les CUA temps réel `Open-Skydive` (`292.0`) et `Freefall` (`335.2`). Tableau complet, captures et reproduction `dive-eval` : **[`docs/SKYDIVE_ARENA_BENCHMARK.md`](./docs/SKYDIVE_ARENA_BENCHMARK.md)**.</sub>
 

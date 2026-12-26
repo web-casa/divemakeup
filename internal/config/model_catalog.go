@@ -100,14 +100,14 @@ var knownModelCatalog = []ModelCapabilityEntry{
 		HarnessGuidance: "Official OpenAI Realtime 2.1 Mini low-cost multimodal realtime model (verified 2026-12).",
 	},
 	{
-		ModelID:         "gpt-live-1.1",
+		ModelID:         "gpt-live-1.2",
 		Provider:        ProviderOpenAI,
 		AudioInOut:      CapSupported,
 		ScreenVision:    CapSupported,
 		FunctionCalling: CapSupported,
 		TypedTextInput:  CapSupported,
 		RecommendedTier: "candidate_realtime",
-		HarnessGuidance: "Official OpenAI GPT-Live 1.1 realtime multimodal model (verified 2026-12).",
+		HarnessGuidance: "Official OpenAI GPT-Live 1.2 realtime multimodal model (verified 2026-12).",
 	},
 	{
 		ModelID:         "glm-realtime-flash",
@@ -199,7 +199,7 @@ func OpenAIRealtimePresets() []string {
 	return []string{
 		"gpt-realtime-2.1",
 		"gpt-realtime-2.1-mini",
-		"gpt-live-1.1",
+		"gpt-live-1.2",
 	}
 }
 
@@ -230,10 +230,13 @@ func GroundingCloudPresets() []GroundingCloudPreset {
 		{ID: "siliconflow_qwen3vl", Label: "SiliconFlow Qwen3-VL", BaseURL: "https://api.siliconflow.cn/v1", Model: "Qwen/Qwen3-VL-8B-Instruct", FreeTier: true},
 		{ID: "openrouter_free", Label: "OpenRouter Free", BaseURL: "https://openrouter.ai/api/v1", Model: "openrouter/free", FreeTier: true},
 		{ID: "moss_nex_n26", Label: "MOSS Nex-N2.6", BaseURL: DefaultMOSSBaseURL, Model: DefaultMOSSVisionModel},
-		{ID: "openrouter_gemini35", Label: "OpenRouter Gemini 3.5 Flash", BaseURL: "https://openrouter.ai/api/v1", Model: "google/gemini-3.5-flash"},
-		{ID: "bigmodel_glm5v_turbo", Label: "Zhipu GLM-5V-Turbo", BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "GLM-5V-Turbo"},
-		{ID: "bigmodel_glm46v", Label: "Zhipu GLM-4.6V", BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "GLM-4.6V"},
+		{ID: "openrouter_gemini38", Label: "OpenRouter Gemini 3.8 Flash", BaseURL: "https://openrouter.ai/api/v1", Model: "google/gemini-3.8-flash"},
+		{ID: "bigmodel_glm54", Label: "Zhipu GLM-5.4", BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "glm-5.4"},
+		{ID: "bigmodel_glm53_flash", Label: "Zhipu GLM-5.3-Flash", BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "glm-5.3-flash"},
+		{ID: "bigmodel_glm5v_turbo", Label: "Zhipu GLM-5V-Turbo", BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "glm-5v-turbo"},
+		{ID: "bailian_qwen3vl_plus", Label: "Bailian Qwen3-VL-Plus", BaseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1", Model: "qwen3-vl-plus"},
 		{ID: "modelscope_qwen3vl", Label: "ModelScope Qwen3-VL", BaseURL: "https://api-inference.modelscope.cn/v1", Model: "Qwen/Qwen3-VL-8B-Instruct", FreeTier: true},
+		{ID: "vercel_gpt63", Label: "Vercel AI Gateway gpt-6.3-astra", BaseURL: "https://ai-gateway.vercel.sh/v1", Model: "gpt-6.3-astra"},
 		{ID: "vercel_gpt62", Label: "Vercel AI Gateway gpt-6.2-sol", BaseURL: "https://ai-gateway.vercel.sh/v1", Model: "gpt-6.2-sol"},
 	}
 }
@@ -251,17 +254,23 @@ type CloudModelPreset struct {
 // PlannerCloudPresets returns curated L3 Planner HTTP model presets.
 func PlannerCloudPresets() []CloudModelPreset {
 	return []CloudModelPreset{
-		{ID: "deepseek_flash", Label: "DeepSeek Flash", BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-flash", Protocol: CustomProtocolOpenAI},
+		{ID: "deepseek_flash", Label: "DeepSeek V4.1 Flash", BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-flash", Protocol: CustomProtocolOpenAI},
 		{ID: "deepseek_v4_pro", Label: "DeepSeek V4 Pro", BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-v4-pro", Protocol: CustomProtocolOpenAI},
 		{ID: "openrouter_free", Label: "OpenRouter Free", BaseURL: "https://openrouter.ai/api/v1", Model: "openrouter/free", Protocol: CustomProtocolOpenAI, FreeTier: true},
 		{ID: "moss_nex_n26", Label: "MOSS Nex-N2.6", BaseURL: DefaultMOSSBaseURL, Model: DefaultMOSSVisionModel, Protocol: CustomProtocolOpenAI},
-		{ID: "openrouter_sonnet", Label: "OpenRouter Claude Sonnet 5.5", BaseURL: "https://openrouter.ai/api/v1", Model: "anthropic/claude-sonnet-5-5", Protocol: CustomProtocolOpenAI},
+		{ID: "openrouter_sonnet", Label: "OpenRouter Claude Sonnet 5.6", BaseURL: "https://openrouter.ai/api/v1", Model: "anthropic/claude-sonnet-5.6", Protocol: CustomProtocolOpenAI},
+		{ID: "anthropic_sonnet56", Label: "Claude Sonnet 5.6", BaseURL: "https://api.anthropic.com/v1", Model: "claude-sonnet-5-6", Protocol: CustomProtocolAnthropic},
+		{ID: "openrouter_gpt63", Label: "OpenRouter gpt-6.3-astra", BaseURL: "https://openrouter.ai/api/v1", Model: "openai/gpt-6.3-astra", Protocol: CustomProtocolOpenAI},
 		{ID: "openrouter_gpt62", Label: "OpenRouter gpt-6.2-sol", BaseURL: "https://openrouter.ai/api/v1", Model: "openai/gpt-6.2-sol", Protocol: CustomProtocolOpenAI},
-		{ID: "bigmodel_glm54", Label: "Zhipu GLM-5.4", BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "GLM-5.4", Protocol: CustomProtocolOpenAI},
-		{ID: "bigmodel_glm5v_turbo", Label: "Zhipu GLM-5V-Turbo", BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "GLM-5V-Turbo", Protocol: CustomProtocolOpenAI},
-		{ID: "bigmodel_glm46v", Label: "Zhipu GLM-4.6V", BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "GLM-4.6V", Protocol: CustomProtocolOpenAI},
+		{ID: "bailian_qwen4_max", Label: "Bailian Qwen4-Max", BaseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1", Model: "qwen4-max", Protocol: CustomProtocolOpenAI},
+		{ID: "bigmodel_glm54", Label: "Zhipu GLM-5.4", BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "glm-5.4", Protocol: CustomProtocolOpenAI},
+		{ID: "bigmodel_glm53_flash", Label: "Zhipu GLM-5.3-Flash", BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "glm-5.3-flash", Protocol: CustomProtocolOpenAI},
+		{ID: "bigmodel_glm5v_turbo", Label: "Zhipu GLM-5V-Turbo", BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "glm-5v-turbo", Protocol: CustomProtocolOpenAI},
+		{ID: "openrouter_gemini4_neon", Label: "OpenRouter Gemini 4 Neon", BaseURL: "https://openrouter.ai/api/v1", Model: "google/gemini-4-neon", Protocol: CustomProtocolOpenAI},
+		{ID: "openrouter_gemini38", Label: "OpenRouter Gemini 3.8 Flash", BaseURL: "https://openrouter.ai/api/v1", Model: "google/gemini-3.8-flash", Protocol: CustomProtocolOpenAI},
 		{ID: "modelscope_qwen3vl", Label: "ModelScope Qwen3-VL", BaseURL: "https://api-inference.modelscope.cn/v1", Model: "Qwen/Qwen3-VL-8B-Instruct", Protocol: CustomProtocolOpenAI, FreeTier: true},
 		{ID: "siliconflow_qwen3vl", Label: "SiliconFlow Qwen3-VL", BaseURL: "https://api.siliconflow.cn/v1", Model: "Qwen/Qwen3-VL-8B-Instruct", Protocol: CustomProtocolOpenAI, FreeTier: true},
+		{ID: "vercel_gpt63", Label: "Vercel AI Gateway gpt-6.3-astra", BaseURL: "https://ai-gateway.vercel.sh/v1", Model: "gpt-6.3-astra", Protocol: CustomProtocolOpenAI},
 		{ID: "vercel_gpt62", Label: "Vercel AI Gateway gpt-6.2-sol", BaseURL: "https://ai-gateway.vercel.sh/v1", Model: "gpt-6.2-sol", Protocol: CustomProtocolOpenAI},
 	}
 }
@@ -272,13 +281,15 @@ func CustomPrimaryPresets() []CloudModelPreset {
 	return []CloudModelPreset{
 		{ID: "deepseek_flash", Label: "DeepSeek Flash", BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-flash", Protocol: CustomProtocolOpenAI},
 		{ID: "openrouter_free", Label: "OpenRouter Free", BaseURL: "https://openrouter.ai/api/v1", Model: "openrouter/free", Protocol: CustomProtocolOpenAI, FreeTier: true},
-		{ID: "bigmodel_glm5v_turbo", Label: "GLM-5V-Turbo", BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "GLM-5V-Turbo", Protocol: CustomProtocolOpenAI},
+		{ID: "bigmodel_glm54", Label: "GLM-5.4", BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "glm-5.4", Protocol: CustomProtocolOpenAI},
+		{ID: "bigmodel_glm5v_turbo", Label: "GLM-5V-Turbo", BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "glm-5v-turbo", Protocol: CustomProtocolOpenAI},
 		{ID: "moss_nex_n26", Label: "MOSS Nex-N2.6", BaseURL: DefaultMOSSBaseURL, Model: DefaultMOSSVisionModel, Protocol: CustomProtocolOpenAI},
-		{ID: "openrouter_gemini35", Label: "Gemini 3.5 (OR)", BaseURL: "https://openrouter.ai/api/v1", Model: "google/gemini-3.5-flash", Protocol: CustomProtocolOpenAI},
-		{ID: "bigmodel_glm46v", Label: "GLM-4.6V", BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "GLM-4.6V", Protocol: CustomProtocolOpenAI},
+		{ID: "openrouter_gemini38", Label: "Gemini 3.8 (OR)", BaseURL: "https://openrouter.ai/api/v1", Model: "google/gemini-3.8-flash", Protocol: CustomProtocolOpenAI},
+		{ID: "bailian_qwen4_max", Label: "Bailian Qwen4-Max", BaseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1", Model: "qwen4-max", Protocol: CustomProtocolOpenAI},
 		{ID: "modelscope_qwen3vl", Label: "ModelScope VL", BaseURL: "https://api-inference.modelscope.cn/v1", Model: "Qwen/Qwen3-VL-8B-Instruct", Protocol: CustomProtocolOpenAI, FreeTier: true},
 		{ID: "siliconflow_qwen3vl", Label: "SiliconFlow VL", BaseURL: "https://api.siliconflow.cn/v1", Model: "Qwen/Qwen3-VL-8B-Instruct", Protocol: CustomProtocolOpenAI, FreeTier: true},
 		{ID: "vercel_gpt62", Label: "Vercel gpt-6.2", BaseURL: "https://ai-gateway.vercel.sh/v1", Model: "gpt-6.2-sol", Protocol: CustomProtocolOpenAI},
+		{ID: "anthropic_sonnet56", Label: "Claude 5.6", BaseURL: "https://api.anthropic.com/v1", Model: "claude-sonnet-5-6", Protocol: CustomProtocolAnthropic},
 	}
 }
 
@@ -288,29 +299,29 @@ func CustomPrimaryPresets() []CloudModelPreset {
 func CLIBridgeModelPresets(bridge CLIBridgeKind) []string {
 	switch CLIBridgeKind(strings.ToLower(strings.TrimSpace(string(bridge)))) {
 	case CLIBridgeCodex:
-		return []string{"gpt-5-codex", "gpt-5.3-codex", "gpt-5"}
+		return []string{"gpt-6.3-astra", "gpt-6.2-sol", "gpt-6-luna"}
 	case CLIBridgeOpenCode:
-		return []string{"anthropic/claude-sonnet-4-5", "openai/gpt-5", "google/gemini-2.5-pro"}
+		return []string{"opencode-go/deepseek-v4.1-flash", "opencode-go/glm-5.4", "anthropic/claude-sonnet-5-6", "openai/gpt-6.3-astra"}
 	case CLIBridgeClaude:
-		return []string{"sonnet", "opus", "haiku"}
+		return []string{"claude-sonnet-5-6", "claude-opus-5-6", "claude-haiku-5-5", "sonnet", "opus"}
 	case CLIBridgePi:
-		return []string{"anthropic/claude-sonnet-4-5", "openai/gpt-5", "deepseek/deepseek-flash"}
+		return []string{"opencode-go/deepseek-v4.1-flash", "opencode-go/glm-5.4", "openai/gpt-6.3-astra", "deepseek/deepseek-flash"}
 	case CLIBridgeAgy:
-		return []string{"gemini-4-neon-high", "gemini-4-carbon-medium", "gemini-helium-high", "gemini-helium-low", "claude-sonnet-5-5-medium"}
+		return []string{"gemini-pro-orchestrator", "gemini-4-neon-high", "gemini-4-carbon-high", "gemini-helium-high"}
 	case CLIBridgeKimi:
-		return []string{"kimi-k2-thinking", "kimi-k2-turbo-preview"}
+		return []string{"kimi-k3.2-flash", "kimi-k3.1-pro"}
 	case CLIBridgeCursor:
-		return []string{"auto", "sonnet-4.5", "gpt-5"}
+		return []string{"auto", "composer-2.5", "claude-sonnet-5-6", "gpt-6.3-astra", "grok-4.7"}
 	case CLIBridgeCopilot:
-		return []string{"claude-sonnet-4.5", "gpt-5", "gemini-2.5-pro"}
+		return []string{"claude-sonnet-5-6", "claude-opus-5-6", "gpt-6.3-astra", "gemini-4-carbon", "grok-4.7"}
 	case CLIBridgeGemini:
-		return []string{"gemini-2.5-pro", "gemini-2.5-flash"}
+		return []string{"gemini-4-neon", "gemini-4-carbon", "gemini-3.8-flash"}
 	case CLIBridgeQoder:
 		return []string{"auto", "efficient", "performance"}
 	case CLIBridgeCodeBuddy:
-		return []string{"deepseek-v3", "claude-sonnet-4.5"}
+		return []string{"deepseek-v4.1-flash", "claude-sonnet-5-6", "glm-5.4"}
 	case CLIBridgeQwenCode:
-		return []string{"qwen3-coder-plus", "qwen3-coder-flash"}
+		return []string{"qwen4-max", "qwen3.7-plus", "qwen3-coder-plus"}
 	default:
 		return nil
 	}
@@ -330,9 +341,9 @@ func SpeechSTTPresets() []SpeechSTTPreset {
 		{ID: "local_sensevoice", Provider: SpeechSTTLocalSenseVoice, BaseURL: "", Model: DefaultLocalSTTModelID},
 		{ID: "local_whisper", Provider: SpeechSTTLocalWhisper, BaseURL: DefaultSTTBaseURL, Model: DefaultSTTModel},
 		{ID: "local_lemonade_stt", Provider: SpeechSTTLocalWhisper, BaseURL: DefaultLemonadeBaseURL, Model: DefaultLemonadeSTTModel},
-		{ID: "groq_whisper", Provider: SpeechSTTOpenAICompat, BaseURL: "https://api.groq.com/openai/v1", Model: "whisper-large-v3", FreeTier: true},
+		{ID: "groq_whisper", Provider: SpeechSTTOpenAICompat, BaseURL: "https://api.groq.com/openai/v1", Model: "whisper-large-v3-turbo", FreeTier: true},
 		{ID: "moss_transcribe", Provider: SpeechSTTOpenAICompat, BaseURL: DefaultMOSSBaseURL, Model: DefaultMOSSSTTModel},
-		{ID: "openai_whisper", Provider: SpeechSTTOpenAICompat, BaseURL: "https://api.openai.com/v1", Model: "gpt-4o-mini-transcribe"},
+		{ID: "openai_whisper", Provider: SpeechSTTOpenAICompat, BaseURL: "https://api.openai.com/v1", Model: "gpt-transcribe"},
 	}
 }
 
@@ -388,7 +399,7 @@ var decisionPresets2026 = []DecisionPresetEntry{
 	{ID: "siliconflow_qwen3vl", Label: "SiliconFlow Qwen3-VL", Backend: DecisionBackendStructured, BaseURL: "https://api.siliconflow.cn/v1", Model: "Qwen/Qwen3-VL-8B-Instruct", FreeTier: true},
 	{ID: "openrouter_free", Label: "OpenRouter Free Router", Backend: DecisionBackendStructured, BaseURL: "https://openrouter.ai/api/v1", Model: "openrouter/free", FreeTier: true},
 	{ID: "moss_nex_n26", Label: "MOSS Nex-N2.6", Backend: DecisionBackendStructured, BaseURL: DefaultMOSSBaseURL, Model: DefaultMOSSVisionModel},
-	{ID: "bigmodel_glm46v", Label: "Zhipu GLM-4.6V", Backend: DecisionBackendStructured, BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "GLM-4.6V"},
+	{ID: "bigmodel_glm53_flash", Label: "Zhipu GLM-5.3-Flash", Backend: DecisionBackendStructured, BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "glm-5.3-flash"},
 	{ID: "modelscope_qwen3vl", Label: "ModelScope Qwen3-VL", Backend: DecisionBackendStructured, BaseURL: "https://api-inference.modelscope.cn/v1", Model: "Qwen/Qwen3-VL-8B-Instruct", FreeTier: true},
 	{ID: "vercel_gpt62", Label: "Vercel AI Gateway gpt-6.2-sol", Backend: DecisionBackendStructured, BaseURL: "https://ai-gateway.vercel.sh/v1", Model: "gpt-6.2-sol"},
 	{ID: "local_embedded", Label: "Local Built-in", Backend: DecisionBackendStructured, BaseURL: "http://127.0.0.1:18492/v1", Model: DefaultOllamaVisionModel, Local: true},
@@ -437,10 +448,35 @@ func MigrateDeprecatedModelIDs(cfg Config) (Config, []string) {
 				notes = append(notes, slot+": deepseek-reasoner -> deepseek-v4-pro")
 				return "deepseek-v4-pro"
 			}
-		case "claude-sonnet-4-6":
+		case "claude-sonnet-4-6", "claude-sonnet-4-5", "claude-sonnet-5-5":
 			if host == "api.anthropic.com" {
-				notes = append(notes, slot+": claude-sonnet-4-6 -> claude-sonnet-5-5")
-				return "claude-sonnet-5-5"
+				notes = append(notes, slot+": "+strings.TrimSpace(cur)+" -> claude-sonnet-5-6")
+				return "claude-sonnet-5-6"
+			}
+		case "claude-opus-5-5":
+			if host == "api.anthropic.com" {
+				notes = append(notes, slot+": claude-opus-5-5 -> claude-opus-5-6")
+				return "claude-opus-5-6"
+			}
+		case "anthropic/claude-sonnet-5-5", "anthropic/claude-sonnet-5.5":
+			if host == "openrouter.ai" {
+				notes = append(notes, slot+": "+strings.TrimSpace(cur)+" -> anthropic/claude-sonnet-5.6")
+				return "anthropic/claude-sonnet-5.6"
+			}
+		case "google/gemini-2.5-flash":
+			if host == "openrouter.ai" {
+				notes = append(notes, slot+": google/gemini-2.5-flash -> google/gemini-3.8-flash")
+				return "google/gemini-3.8-flash"
+			}
+		case "openai/gpt-4o":
+			if host == "openrouter.ai" {
+				notes = append(notes, slot+": openai/gpt-4o -> openai/gpt-6.2-sol")
+				return "openai/gpt-6.2-sol"
+			}
+		case "subq-savant-1.4-free":
+			if host == "opencode.ai" || host == "api.opencode.ai" {
+				notes = append(notes, slot+": subq-savant-1.4-free -> subq-savant-1.5")
+				return "subq-savant-1.5"
 			}
 		}
 		return cur
@@ -452,9 +488,18 @@ func MigrateDeprecatedModelIDs(cfg Config) (Config, []string) {
 		notes = append(notes, "provider.qwen_model: qwen3.6-omni-realtime -> qwen3.8-omni-flash-realtime")
 		out.Provider.QwenModel = DefaultQwenModel
 	}
+	if strings.EqualFold(strings.TrimSpace(out.Provider.OpenAIModel), "gpt-live-1.1") {
+		notes = append(notes, "provider.openai_model: gpt-live-1.1 -> gpt-live-1.2")
+		out.Provider.OpenAIModel = "gpt-live-1.2"
+	}
 	out.Provider.CustomModel = upgrade("provider.custom_model", out.Provider.CustomBaseURL, DefaultCustomBaseURL, out.Provider.CustomModel)
 	out.Decision.StructuredModel = upgrade("decision.structured_model", out.Decision.StructuredURL, DefaultDecisionStructuredURL, out.Decision.StructuredModel)
+	out.Grounding.Model = upgrade("grounding.model", out.Grounding.BaseURL, DefaultGroundingBaseURL, out.Grounding.Model)
 	out.Planner.Model = upgrade("planner.model", out.Planner.BaseURL, DefaultPlannerBaseURL, out.Planner.Model)
+	if strings.EqualFold(strings.TrimSpace(out.Speech.STTModel), "gpt-4o-mini-transcribe") && endpointHost(out.Speech.STTBaseURL, "") == "api.openai.com" {
+		notes = append(notes, "speech.stt_model: gpt-4o-mini-transcribe -> gpt-transcribe")
+		out.Speech.STTModel = "gpt-transcribe"
+	}
 	if strings.EqualFold(strings.TrimSpace(out.Speech.STTModel), "moss-transcribe-1.0") && IsMOSSEndpoint(out.Speech.STTBaseURL) {
 		notes = append(notes, "speech.stt_model: moss-transcribe-1.0 -> moss-transcribe-diarize-pro")
 		out.Speech.STTModel = DefaultMOSSSTTModel

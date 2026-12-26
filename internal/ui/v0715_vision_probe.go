@@ -288,7 +288,7 @@ func resolveVisionProbeTarget(cfg config.Config, secrets config.SecretReader) (v
 		}
 		return visionProbeTarget{
 			baseURL:  geminiBase,
-			model:    "gemini-2.5-flash",
+			model:    "gemini-3.8-flash",
 			isGemini: true,
 			apiKey:   k,
 		}, true
@@ -304,7 +304,7 @@ func resolveVisionProbeTarget(cfg config.Config, secrets config.SecretReader) (v
 		return visionProbeTarget{
 			protocol: config.CustomProtocolOpenAI,
 			baseURL:  openaiBase,
-			model:    "gpt-4o-mini",
+			model:    "gpt-6-luna",
 			apiKey:   k,
 		}, true
 	}

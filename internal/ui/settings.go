@@ -73,14 +73,14 @@ type CustomModelPreset struct {
 	Model    string
 }
 
-// CustomModelPresets returns the built-in quick presets for OpenAI/Anthropic-compatible endpoints (verified 2026 IDs).
+// CustomModelPresets returns the built-in quick presets for OpenAI/Anthropic-compatible endpoints (vision-primary, verified 2026 IDs).
 func CustomModelPresets(c Copy) []CustomModelPreset {
 	return []CustomModelPreset{
-		{ID: "deepseek", Label: "DeepSeek Flash", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-flash"},
-		{ID: "deepseek_pro", Label: "DeepSeek V4 Pro", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-v4-pro"},
-		{ID: "claude", Label: "Claude 5.5", Protocol: config.CustomProtocolAnthropic, BaseURL: "https://api.anthropic.com/v1", Model: "claude-sonnet-5-5"},
-		{ID: "openai", Label: "GPT-6.2 Sol", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://api.openai.com/v1", Model: "gpt-6.2-sol"},
-		{ID: "gemini_free", Label: "Gemini 3.8 Free", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://generativelanguage.googleapis.com/v1beta/openai", Model: "gemini-3.8-flash"},
+		{ID: "deepseek", Label: "DeepSeek V4.1 Flash", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-flash"},
+		{ID: "claude", Label: "Claude Sonnet 5.6", Protocol: config.CustomProtocolAnthropic, BaseURL: "https://api.anthropic.com/v1", Model: "claude-sonnet-5-6"},
+		{ID: "openai", Label: "GPT-6.3 Astra", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://api.openai.com/v1", Model: "gpt-6.3-astra"},
+		{ID: "gemini_free", Label: "Gemini 3.8 Flash", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://generativelanguage.googleapis.com/v1beta/openai", Model: "gemini-3.8-flash"},
+		{ID: "bigmodel", Label: "Zhipu GLM-5.4", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "glm-5.4"},
 		{ID: "siliconflow", Label: "SiliconFlow Free", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://api.siliconflow.cn/v1", Model: "Qwen/Qwen3-VL-8B-Instruct"},
 		{ID: "volc_ark", Label: "Volcengine Ark", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://ark.cn-beijing.volces.com/api/v3", Model: "doubao-seed-2.0-lite"},
 		{ID: "ollama", Label: c.PresetOllamaLabel, Protocol: config.CustomProtocolOpenAI, BaseURL: "http://127.0.0.1:11434/v1", Model: config.DefaultOllamaVisionModel},
@@ -90,13 +90,13 @@ func CustomModelPresets(c Copy) []CustomModelPreset {
 // PlannerPresets returns built-in 2026 presets for the independent L3 General Planner LLM.
 func PlannerPresets(c Copy) []CustomModelPreset {
 	return []CustomModelPreset{
-		{ID: "deepseek", Label: "DeepSeek Flash", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-flash"},
-		{ID: "deepseek_r1", Label: c.PresetDeepSeekR1Label, Protocol: config.CustomProtocolOpenAI, BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-v4-pro"},
-		{ID: "claude", Label: "Claude Sonnet 5.5", Protocol: config.CustomProtocolAnthropic, BaseURL: "https://api.anthropic.com/v1", Model: "claude-sonnet-5-5"},
-		{ID: "openai", Label: "GPT-6.2 Sol", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://api.openai.com/v1", Model: "gpt-6.2-sol"},
+		{ID: "deepseek", Label: "DeepSeek V4.1 Flash", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-flash"},
+		{ID: "deepseek_pro", Label: c.PresetDeepSeekProLabel, Protocol: config.CustomProtocolOpenAI, BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-v4-pro"},
+		{ID: "claude", Label: "Claude Sonnet 5.6", Protocol: config.CustomProtocolAnthropic, BaseURL: "https://api.anthropic.com/v1", Model: "claude-sonnet-5-6"},
+		{ID: "openai", Label: "GPT-6.3 Astra", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://api.openai.com/v1", Model: "gpt-6.3-astra"},
 		{ID: "gemini_free", Label: "Gemini 3.8 Flash", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://generativelanguage.googleapis.com/v1beta/openai", Model: "gemini-3.8-flash"},
-		{ID: "siliconflow", Label: "SiliconFlow", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://api.siliconflow.cn/v1", Model: "deepseek-ai/DeepSeek-V4.1-Flash"},
-		{ID: "volc_ark", Label: "Volcengine Ark", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://ark.cn-beijing.volces.com/api/v3", Model: "doubao-seed-2.0-pro"},
+		{ID: "qwen4", Label: "Bailian Qwen4-Max", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1", Model: "qwen4-max"},
+		{ID: "bigmodel", Label: "Zhipu GLM-5.4", Protocol: config.CustomProtocolOpenAI, BaseURL: "https://open.bigmodel.cn/api/paas/v4", Model: "glm-5.4"},
 		{ID: "ollama", Label: c.PresetOllamaLabel, Protocol: config.CustomProtocolOpenAI, BaseURL: "http://127.0.0.1:11434/v1", Model: config.DefaultOllamaPlannerModel},
 	}
 }

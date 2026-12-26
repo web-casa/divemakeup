@@ -14,12 +14,12 @@ icon: cpu
 
 | 服务商 | 推荐担任角色 | 免费额度与限制 | 推荐核验模型 ID | API 地址（OpenAI 兼容 / 官方） |
 | :--- | :--- | :--- | :--- | :--- |
-| **Google AI Studio** | 主模型（实时语音 / 看屏）、L1 决策、L3 规划 | 每日免费调用额度（无需绑卡即可申请免费层；受每分钟/每日频次限制） | `gemini-4-live`（实时）<br/>`gemini-3.8-flash`（视觉）<br/>`gemini-3.5-flash-lite`（L1 决策） | 直接选 `Gemini Live` 或自定义填<br/>`https://generativelanguage.googleapis.com/v1beta/openai` |
+| **Google AI Studio** | 主模型（实时语音 / 看屏）、L1 决策、L3 规划 | 每日免费调用额度（无需绑卡即可申请免费层；受每分钟/每日频次限制） | `gemini-4-live`（实时）<br/>`gemini-3.8-flash`（视觉）<br/>`gemini-4-neon`（推理）<br/>`gemini-3.5-flash-lite`（L1 决策） | 直接选 `Gemini Live` 或自定义填<br/>`https://generativelanguage.googleapis.com/v1beta/openai` |
 | **Cloudflare Workers AI** | L1 快速决策（`Clef`） | 永久免费 **10,000 Neurons / 天** | `@cf/cloudflare/clef-flash`<br/>`@cf/cloudflare/clef-2` | L1 决策页直接选择 `Cloudflare Clef` 预设 |
 | **硅基流动（SiliconFlow）** | 主模型（视觉）、L1 决策、L3 规划 | 长期提供多款开源视觉与对话模型免费调用，国内直连速度快 | `Qwen/Qwen3-VL-8B-Instruct` | `https://api.siliconflow.cn/v1` |
-| **阿里云百炼（DashScope）** | 主模型（通义千问实时语音）、L1 决策 | 新开通模型通常赠送 **100 万 Token（90 天有效期）** | `qwen3.8-omni-flash-realtime`<br/>`qwen3.8-flash` | 直接选 `通义千问` 或自定义填<br/>`https://dashscope.aliyuncs.com/compatible-mode/v1` |
+| **阿里云百炼（DashScope）** | 主模型（通义千问实时语音）、L1 决策 | 新开通模型通常赠送 **100 万 Token（90 天有效期）** | `qwen3.8-omni-flash-realtime`<br/>`qwen4-max` / `qwen3-vl-plus`<br/>`qwen3.8-flash` | 直接选 `通义千问` 或自定义填<br/>`https://dashscope.aliyuncs.com/compatible-mode/v1` |
 | **OpenRouter（`:free`）** | 主模型（自定义）、L1 决策、L3 规划 | 每日约 50 次免费模型请求（账户余额 ≥ $10 后提升至每日 1,000 次） | `openrouter/free`<br/>`qwen/qwen3-vl-8b-instruct:free` | `https://openrouter.ai/api/v1` |
-| **Groq** | L1 快速决策、独立语音转文字（`Whisper`） | 免费层每日高额 Token 与极速 LPU 推理，同时提供免费 Whisper 语音转写 | `llama-3.3-70b-versatile`（L1）<br/>`whisper-large-v3-turbo`（STT） | `https://api.groq.com/openai/v1` |
+| **Groq** | L1 快速决策、独立语音转文字（`Whisper`） | 免费层每日高额 Token 与极速 LPU 推理，同时提供免费 Whisper 语音转写（与内置 Go 预设一致） | `llama-3.3-70b-versatile`（L1）<br/>`whisper-large-v3-turbo`（STT，Go 预设） | `https://api.groq.com/openai/v1` |
 | **魔搭社区（ModelScope）** | 主模型（视觉）、L3 规划 | 绑定账号后提供每日免费 API-Inference 额度 | `Qwen/Qwen3-VL-8B-Instruct` | `https://api-inference.modelscope.cn/v1` |
 | **NVIDIA NIM** | 主模型（自定义）、L3 规划 | `build.nvidia.com` 提供开发者免费试用额度（OpenAI 兼容接口） | `meta/llama-4-maverick-17b-128e-instruct` | `https://integrate.api.nvidia.com/v1` |
 
@@ -27,7 +27,7 @@ icon: cpu
   - **阿里云百炼 90 天免费额度防扣费**：建议在阿里云百炼控制台开启 **「仅使用免费额度」** 开关，防止免费额度过期后自动转入按量计费。
   - **免费层数据隐私提示**：部分云端免费层（如 Google AI Studio 免费层、OpenRouter `:free`）可能会记录请求用于模型改进。Dive Makeup 默认在采集前由本地 L0 规则自动遮蔽密码管理器、锁屏与你指定的敏感应用，但仍建议敏感工作场景优先使用**内置本地引擎**。
   - **GitHub Models 说明**：GitHub Models 已收缩原有个人免费无限推理额度，日常使用建议优先选择上表厂商或本地引擎。
-  - **DeepSeek 旧模型已下线**：DeepSeek 官方已于 2026 年 7 月 24 日下线 `deepseek-chat` 与 `deepseek-reasoner`，Dive Makeup 会自动将旧配置迁移至官方现役的 `deepseek-flash`（V4.1 高速）与 `deepseek-v4-pro`（深度推理）。DeepSeek API 定价极低，但无永久免费层。
+  - **DeepSeek 旧模型已下线**：DeepSeek 官方已于 2026 年 7 月 24 日下线 `deepseek-chat` 与 `deepseek-reasoner`，Dive Makeup 会自动将旧配置迁移至官方现役的 `deepseek-flash`（原生多模态视觉）与 `deepseek-v4-pro`（纯文本深度推理）。DeepSeek API 定价极低，但无永久免费层。
 </Callout>
 
 ## 内置离线本地推理引擎（永久 0 费用 · 画面不出本机）
@@ -58,10 +58,10 @@ Dive Makeup 已内置受控本地推理引擎：由 `dive-launcher` 托管 MIT �
 2. **零成本纯本地隐私方案**：
    - **主模型（必填）**：在 **内置本地引擎** 中启用 `Qwen3-VL 4B`（或一键接入本机 Ollama / LM Studio）
    - **L1 快速决策（可选增强）**：保持本地规则（`L0 <1ms`）或指向本地 `qwen3-vl:4b`
-   - **独立语音转文字（可选增强）**：如需语音提问，可搭配 Groq 免费 `whisper-large-v3-turbo` 或本地 Whisper 服务
+   - **独立语音转文字（可选增强）**：如需语音提问，可搭配 Groq 免费 `whisper-large-v3-turbo`（内置 Go 预设）或本地 Whisper 服务
 
 ## 密钥存在哪里？会丢失吗？
 
-打开 **控制中心 → 模型与密钥 → 服务商密钥库**（左侧导航最下方）。在统一 **10 平台 OS 钥匙串密钥库**（含 BigModel、ModelScope、Vercel AI Gateway、Lemonade、oMLX 及主流云服务商）中每个服务商只需保存 **1 次** API 密钥，即可在主模型、L1 决策、L3 规划、L2 定位与语音角色间自动复用，切换模型绝不误删已存密钥。
+打开 **控制中心 → 模型与密钥 → 服务商密钥库**（左侧导航最下方）。在统一 **12 平台 OS 钥匙串密钥库**（含 OpenCode Go、MOSS、BigModel 智谱 `glm-5.4` · `glm-5.3-flash` · `glm-5v-turbo`、ModelScope、Vercel AI Gateway、Lemonade、oMLX 及主流云服务商）中每个服务商只需保存 **1 次** API 密钥，即可在主模型、L1 决策、L3 规划、L2 定位与语音角色间自动复用，切换模型绝不误删已存密钥。
 
 如果你已拥有 Codex、Claude Code、OpenCode、Pi、AGY、Kimi 或可选 Qwen Code 等本地订阅 CLI，官网 Direct 构建用户也可参阅 [CLI 订阅桥接指南](/zh/docs/guides/cli-subscription-bridges) 直接只读复用。

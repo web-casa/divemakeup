@@ -130,9 +130,13 @@ type pricingRule struct {
 // Public reference rates (approximate list prices, integer nanoUSD per 1M tokens).
 var builtinPricingRules = []pricingRule{
 	// Free tier models ($0.00)
+	{"muse-ember-1.1-free", ModelPricing{}},
 	{"subq-savant-1.4-free", ModelPricing{}},
+	{"subq-savant-1.5", ModelPricing{InputNanoPer1M: rate(500), CachedInputNanoPer1M: rate(50), OutputNanoPer1M: rate(2000), ImageNanoPer1M: rate(500)}},
 
 	// OpenAI GPT-6 / GPT-5 / GPT-4.1 / GPT-4o / Realtime / Reasoning / Codex
+	{"gpt-6.3-astra", ModelPricing{InputNanoPer1M: rate(2500), CachedInputNanoPer1M: rate(250), OutputNanoPer1M: rate(10000), ImageNanoPer1M: rate(2500)}},
+	{"gpt-6-luna", ModelPricing{InputNanoPer1M: rate(250), CachedInputNanoPer1M: rate(25), OutputNanoPer1M: rate(2000), ImageNanoPer1M: rate(250)}},
 	{"gpt-6", ModelPricing{InputNanoPer1M: rate(2500), CachedInputNanoPer1M: rate(250), OutputNanoPer1M: rate(10000), ImageNanoPer1M: rate(2500)}},
 	{"gpt-5-nano", ModelPricing{InputNanoPer1M: rate(50), CachedInputNanoPer1M: rate(5), OutputNanoPer1M: rate(400), ImageNanoPer1M: rate(50)}},
 	{"gpt-5-mini", ModelPricing{InputNanoPer1M: rate(250), CachedInputNanoPer1M: rate(25), OutputNanoPer1M: rate(2000), ImageNanoPer1M: rate(250)}},
@@ -150,12 +154,22 @@ var builtinPricingRules = []pricingRule{
 	{"codex", ModelPricing{InputNanoPer1M: rate(1500), CachedInputNanoPer1M: rate(375), OutputNanoPer1M: rate(6000), ImageNanoPer1M: rate(1500)}},
 
 	// Anthropic Claude (prompt cache write is billed at 1.25x input rate; read at 0.1x input rate).
+	{"claude-fable-5", ModelPricing{InputNanoPer1M: rate(8000), CachedInputNanoPer1M: rate(800), CacheCreationInputNanoPer1M: rate(10000), OutputNanoPer1M: rate(40000), ImageNanoPer1M: rate(8000)}},
+	{"claude-opus-5", ModelPricing{InputNanoPer1M: rate(4000), CachedInputNanoPer1M: rate(400), CacheCreationInputNanoPer1M: rate(5000), OutputNanoPer1M: rate(20000), ImageNanoPer1M: rate(4000)}},
+	{"claude-sonnet-5", ModelPricing{InputNanoPer1M: rate(2000), CachedInputNanoPer1M: rate(200), CacheCreationInputNanoPer1M: rate(2500), OutputNanoPer1M: rate(10000), ImageNanoPer1M: rate(2000)}},
+	{"claude-haiku-5", ModelPricing{InputNanoPer1M: rate(100), CachedInputNanoPer1M: rate(10), CacheCreationInputNanoPer1M: rate(125), OutputNanoPer1M: rate(500), ImageNanoPer1M: rate(100)}},
 	{"claude-opus", ModelPricing{InputNanoPer1M: rate(15000), CachedInputNanoPer1M: rate(1500), CacheCreationInputNanoPer1M: rate(18750), OutputNanoPer1M: rate(75000), ImageNanoPer1M: rate(15000)}},
 	{"claude-haiku", ModelPricing{InputNanoPer1M: rate(800), CachedInputNanoPer1M: rate(80), CacheCreationInputNanoPer1M: rate(1000), OutputNanoPer1M: rate(4000), ImageNanoPer1M: rate(800)}},
 	{"claude-sonnet", ModelPricing{InputNanoPer1M: rate(3000), CachedInputNanoPer1M: rate(300), CacheCreationInputNanoPer1M: rate(3750), OutputNanoPer1M: rate(15000), ImageNanoPer1M: rate(3000)}},
 	{"claude-", ModelPricing{InputNanoPer1M: rate(3000), CachedInputNanoPer1M: rate(300), CacheCreationInputNanoPer1M: rate(3750), OutputNanoPer1M: rate(15000), ImageNanoPer1M: rate(3000)}},
 
 	// Google Gemini
+	{"gemini-4-carbon", ModelPricing{InputNanoPer1M: rate(4000), CachedInputNanoPer1M: rate(400), OutputNanoPer1M: rate(20000), AudioInputNanoPer1M: rate(4000), ImageNanoPer1M: rate(4000)}},
+	{"gemini-4-neon", ModelPricing{InputNanoPer1M: rate(3000), CachedInputNanoPer1M: rate(300), OutputNanoPer1M: rate(15000), AudioInputNanoPer1M: rate(3000), ImageNanoPer1M: rate(3000)}},
+	{"gemini-4-hydrogen", ModelPricing{InputNanoPer1M: rate(1500), CachedInputNanoPer1M: rate(150), OutputNanoPer1M: rate(7500), AudioInputNanoPer1M: rate(1500), ImageNanoPer1M: rate(1500)}},
+	{"gemini-helium", ModelPricing{InputNanoPer1M: rate(1500), CachedInputNanoPer1M: rate(150), OutputNanoPer1M: rate(7500), AudioInputNanoPer1M: rate(1500), ImageNanoPer1M: rate(1500)}},
+	{"gemini-3.8-flash", ModelPricing{InputNanoPer1M: rate(300), CachedInputNanoPer1M: rate(30), OutputNanoPer1M: rate(2500), AudioInputNanoPer1M: rate(1000), ImageNanoPer1M: rate(300)}},
+	{"gemini-3.5-flash-lite", ModelPricing{InputNanoPer1M: rate(300), CachedInputNanoPer1M: rate(30), OutputNanoPer1M: rate(2500), AudioInputNanoPer1M: rate(1000), ImageNanoPer1M: rate(300)}},
 	{"gemini-2.5-flash-lite", ModelPricing{InputNanoPer1M: rate(100), CachedInputNanoPer1M: rate(10), OutputNanoPer1M: rate(400), AudioInputNanoPer1M: rate(300), ImageNanoPer1M: rate(100)}},
 	{"gemini-2.5-flash", ModelPricing{InputNanoPer1M: rate(300), CachedInputNanoPer1M: rate(30), OutputNanoPer1M: rate(2500), AudioInputNanoPer1M: rate(1000), ImageNanoPer1M: rate(300)}},
 	{"gemini-2.5-pro", ModelPricing{InputNanoPer1M: rate(1250), CachedInputNanoPer1M: rate(125), OutputNanoPer1M: rate(10000), AudioInputNanoPer1M: rate(1250), ImageNanoPer1M: rate(1250)}},
@@ -164,6 +178,7 @@ var builtinPricingRules = []pricingRule{
 	{"gemini-", ModelPricing{InputNanoPer1M: rate(300), CachedInputNanoPer1M: rate(30), OutputNanoPer1M: rate(2500), AudioInputNanoPer1M: rate(1000), ImageNanoPer1M: rate(300)}},
 
 	// Alibaba Qwen
+	{"qwen4-max", ModelPricing{InputNanoPer1M: rate(1600), CachedInputNanoPer1M: rate(320), OutputNanoPer1M: rate(6400), ImageNanoPer1M: rate(1600)}},
 	{"qwen-turbo", ModelPricing{InputNanoPer1M: rate(50), CachedInputNanoPer1M: rate(10), OutputNanoPer1M: rate(200), ImageNanoPer1M: rate(50)}},
 	{"qwen-plus", ModelPricing{InputNanoPer1M: rate(400), CachedInputNanoPer1M: rate(80), OutputNanoPer1M: rate(1200), ImageNanoPer1M: rate(400)}},
 	{"qwen-max", ModelPricing{InputNanoPer1M: rate(1600), CachedInputNanoPer1M: rate(320), OutputNanoPer1M: rate(6400), ImageNanoPer1M: rate(1600)}},
@@ -175,8 +190,10 @@ var builtinPricingRules = []pricingRule{
 	{"deepseek-v4.1-flash", ModelPricing{InputNanoPer1M: rate(140), CachedInputNanoPer1M: rate(28), OutputNanoPer1M: rate(560)}},
 	{"deepseek-chat", ModelPricing{InputNanoPer1M: rate(270), CachedInputNanoPer1M: rate(70), OutputNanoPer1M: rate(1100)}},
 	{"deepseek", ModelPricing{InputNanoPer1M: rate(270), CachedInputNanoPer1M: rate(70), OutputNanoPer1M: rate(1100)}},
+	{"glm-5.3-flash", ModelPricing{InputNanoPer1M: rate(150), CachedInputNanoPer1M: rate(30), OutputNanoPer1M: rate(600), ImageNanoPer1M: rate(150)}},
 	{"glm-", ModelPricing{InputNanoPer1M: rate(600), CachedInputNanoPer1M: rate(120), OutputNanoPer1M: rate(2200)}},
 	{"glm", ModelPricing{InputNanoPer1M: rate(600), CachedInputNanoPer1M: rate(120), OutputNanoPer1M: rate(2200)}},
+	{"kimi-k3.2-flash", ModelPricing{InputNanoPer1M: rate(300), CachedInputNanoPer1M: rate(75), OutputNanoPer1M: rate(1200), ImageNanoPer1M: rate(300)}},
 	{"kimi-", ModelPricing{InputNanoPer1M: rate(600), CachedInputNanoPer1M: rate(150), OutputNanoPer1M: rate(2500)}},
 	{"kimi", ModelPricing{InputNanoPer1M: rate(600), CachedInputNanoPer1M: rate(150), OutputNanoPer1M: rate(2500)}},
 	{"minimax-", ModelPricing{InputNanoPer1M: rate(300), CachedInputNanoPer1M: rate(60), OutputNanoPer1M: rate(1200)}},

@@ -165,21 +165,21 @@ const EN_POLICY: PrivacyPolicyCopy = {
       providers: [
         {
           provider: 'Alibaba DashScope (Qwen)',
-          models: 'Qwen3.8-Omni-Flash-Realtime, Qwen-VL',
+          models: 'Qwen3.8-Omni-Flash-Realtime, Qwen4-Max, Qwen3-VL-Plus',
           endpoint: 'dashscope.aliyuncs.com / dashscope-intl.aliyuncs.com',
           dataSent: 'Authorized display frames, optional PTT mic audio, text prompts',
           consentNote: 'Explicit per-provider consent; revocable anytime',
         },
         {
           provider: 'Google Gemini',
-          models: 'Gemini 4 Live, gemini-decision-2',
+          models: 'Gemini 4 Live, Gemini 3.8 Flash, gemini-decision-2',
           endpoint: 'generativelanguage.googleapis.com',
           dataSent: 'Authorized display frames, optional PTT mic audio, text prompts',
           consentNote: 'Explicit per-provider consent; revocable anytime',
         },
         {
           provider: 'OpenAI',
-          models: 'OpenAI Realtime & Responses API (store: false)',
+          models: 'gpt-realtime-2.1, gpt-6.3-astra, gpt-6.2-sol, gpt-6-luna, gpt-transcribe (store: false on Responses API)',
           endpoint: 'api.openai.com',
           dataSent: 'Authorized display frames, optional PTT mic audio, text prompts (store: false set on Responses API)',
           consentNote: 'Explicit per-provider consent; revocable anytime',
@@ -193,14 +193,14 @@ const EN_POLICY: PrivacyPolicyCopy = {
         },
         {
           provider: 'DeepSeek',
-          models: 'DeepSeek L3 reasoning & planning',
+          models: 'deepseek-flash (native multimodal vision), deepseek-v4-pro (text-only reasoning)',
           endpoint: 'api.deepseek.com',
-          dataSent: 'Sanitized UI context & user text prompts (no raw mic audio)',
+          dataSent: 'Authorized display frames (when using deepseek-flash vision) & sanitized UI context / text prompts (no raw mic audio)',
           consentNote: 'Explicit per-provider consent; revocable anytime',
         },
         {
           provider: 'Anthropic',
-          models: 'Claude vision / L3 planning',
+          models: 'claude-sonnet-5-6, claude-opus-5-6',
           endpoint: 'api.anthropic.com',
           dataSent: 'Authorized display frames (when vision enabled) & text prompts',
           consentNote: 'Explicit per-provider consent; revocable anytime',
@@ -209,6 +209,41 @@ const EN_POLICY: PrivacyPolicyCopy = {
           provider: 'OpenRouter',
           models: 'Unified multi-model OpenAI-compatible routing',
           endpoint: 'openrouter.ai',
+          dataSent: 'Authorized display frames (for vision models) & text prompts',
+          consentNote: 'Explicit per-provider consent; revocable anytime',
+        },
+        {
+          provider: 'OpenCode Go',
+          models: 'Multi-model OpenAI-compatible routing (deepseek-v4.1-flash, glm-5.4, glm-5.3-flash, kimi-k3.2-flash, kimi-k3.1-pro, kimi-k3.1-pro-fast, minimax-m4, qwen4-max, qwen3.8-flash)',
+          endpoint: 'opencode.ai / api.opencode.ai',
+          dataSent: 'Authorized display frames (for vision models) & text prompts',
+          consentNote: 'Explicit per-provider consent; revocable anytime',
+        },
+        {
+          provider: 'MOSS Platform',
+          models: 'Nex-N2.6, MOSS-Transcribe-Diarize-Pro, MOSS-TTS-2.0-Flash-Preview',
+          endpoint: 'api.mosi.cn',
+          dataSent: 'Authorized display frames, optional PTT mic audio, text prompts',
+          consentNote: 'Explicit per-provider consent; revocable anytime',
+        },
+        {
+          provider: 'Zhipu BigModel (GLM)',
+          models: 'glm-5.4, glm-5.3-flash, glm-5v-turbo',
+          endpoint: 'open.bigmodel.cn',
+          dataSent: 'Authorized display frames (for vision models) & text prompts',
+          consentNote: 'Explicit per-provider consent; revocable anytime',
+        },
+        {
+          provider: 'ModelScope',
+          models: 'Qwen/Qwen3-VL-8B-Instruct / 32B-Instruct',
+          endpoint: 'api-inference.modelscope.cn',
+          dataSent: 'Authorized display frames (for vision models) & text prompts',
+          consentNote: 'Explicit per-provider consent; revocable anytime',
+        },
+        {
+          provider: 'Vercel AI Gateway',
+          models: 'gpt-6.3-astra, gpt-6.2-sol, claude-sonnet-5-6',
+          endpoint: 'ai-gateway.vercel.sh',
           dataSent: 'Authorized display frames (for vision models) & text prompts',
           consentNote: 'Explicit per-provider consent; revocable anytime',
         },
@@ -357,7 +392,7 @@ const EN_POLICY: PrivacyPolicyCopy = {
 const ZH_POLICY: PrivacyPolicyCopy = {
   metaTitle: '隐私政策 — Dive Makeup',
   metaDescription:
-    'Dive Makeup 零开发者遥测、零统计追踪、零开发者云端服务器。完整披露全部 11 家 BYOK 第三方 AI 服务商数据流向、100% 纯本地回环模式、本地存储与一键清除，以及 Mac App Store 与 Microsoft Store 合规说明。',
+    'Dive Makeup 零开发者遥测、零统计追踪、零开发者云端服务器。完整披露全部 16 家 BYOK 第三方 AI 服务商数据流向、100% 纯本地回环模式、本地存储与一键清除，以及 Mac App Store 与 Microsoft Store 合规说明。',
   badge: '隐私与数据治理',
   title: '隐私政策',
   subtitle:
@@ -403,7 +438,7 @@ const ZH_POLICY: PrivacyPolicyCopy = {
     byok: {
       heading: '2. 自带密钥（BYOK）第三方 AI 服务商数据流向披露',
       intro:
-        'Dive Makeup 支持你自由选择并接入以下 11 类第三方 AI 服务商（自带 API Key）。所有请求均通过加密连接（HTTPS / WSS）从你的本机直接发送至你配置的服务商接口，绝不经过 Dive Makeup 开发者服务器。',
+        'Dive Makeup 支持你自由选择并接入以下 16 类第三方 AI 服务商（自带 API Key）。所有请求均通过加密连接（HTTPS / WSS）从你的本机直接发送至你配置的服务商接口，绝不经过 Dive Makeup 开发者服务器。',
       consentCalloutTitle: '逐服务商显式同意、仅主动会话发送、随时一键撤回',
       consentCalloutBody:
         'Dive Makeup 仅在你主动发起实时会话（或主动点击连通性测试）时才向外发送数据；静默待机或运行内置离线练习沙盒时零外发。向任何第三方云端服务商传输屏幕截图、可选麦克风音频或文本指令前，应用会要求你针对该服务商给予显式同意（符合 Apple App Store 5.1.1(i) / 5.1.2(i) 及 Microsoft Store 透明披露规范）。你可随时在「控制中心 → 隐私与模型」中撤回同意、删除密钥、在 <15ms 内急停会话，或切换为 100% 本地隐私模式。第三方服务商对数据的处理受其各自 API 隐私条款约束。',
@@ -417,21 +452,21 @@ const ZH_POLICY: PrivacyPolicyCopy = {
       providers: [
         {
           provider: '阿里云百炼 DashScope（通义千问 Qwen）',
-          models: 'Qwen3.8-Omni-Flash-Realtime、Qwen-VL',
+          models: 'Qwen3.8-Omni-Flash-Realtime、Qwen4-Max、Qwen3-VL-Plus',
           endpoint: 'dashscope.aliyuncs.com / dashscope-intl.aliyuncs.com',
           dataSent: '已授权屏幕画面帧、可选按住说话麦克风音频、文字指令',
           consentNote: '逐服务商显式同意，随时可撤回',
         },
         {
           provider: 'Google Gemini',
-          models: 'Gemini 4 Live、gemini-decision-2',
+          models: 'Gemini 4 Live、Gemini 3.8 Flash、gemini-decision-2',
           endpoint: 'generativelanguage.googleapis.com',
           dataSent: '已授权屏幕画面帧、可选按住说话麦克风音频、文字指令',
           consentNote: '逐服务商显式同意，随时可撤回',
         },
         {
           provider: 'OpenAI',
-          models: 'OpenAI Realtime 与 Responses API（默认强制 store: false）',
+          models: 'gpt-realtime-2.1、gpt-6.3-astra、gpt-6.2-sol、gpt-6-luna、gpt-transcribe（Responses API 默认强制 store: false）',
           endpoint: 'api.openai.com',
           dataSent: '已授权屏幕画面帧、可选按住说话麦克风音频、文字指令（Responses API 默认关闭服务端持久化 store: false）',
           consentNote: '逐服务商显式同意，随时可撤回',
@@ -445,14 +480,14 @@ const ZH_POLICY: PrivacyPolicyCopy = {
         },
         {
           provider: 'DeepSeek',
-          models: 'DeepSeek L3 深度推理与规划',
+          models: 'deepseek-flash（原生多模态视觉）、deepseek-v4-pro（纯文本深度推理）',
           endpoint: 'api.deepseek.com',
-          dataSent: '脱敏后的界面上下文摘要与用户文字指令（不发送原始麦克风音频）',
+          dataSent: '使用 deepseek-flash 视觉模型时发送已授权屏幕画面帧，以及脱敏后的界面上下文与文字指令（不发送原始麦克风音频）',
           consentNote: '逐服务商显式同意，随时可撤回',
         },
         {
           provider: 'Anthropic',
-          models: 'Claude 视觉理解 / L3 规划',
+          models: 'claude-sonnet-5-6、claude-opus-5-6',
           endpoint: 'api.anthropic.com',
           dataSent: '开启视觉时发送已授权屏幕画面帧，以及用户文字指令',
           consentNote: '逐服务商显式同意，随时可撤回',
@@ -461,6 +496,41 @@ const ZH_POLICY: PrivacyPolicyCopy = {
           provider: 'OpenRouter',
           models: '统一 OpenAI 兼容多模型路由',
           endpoint: 'openrouter.ai',
+          dataSent: '选用视觉模型时发送已授权屏幕画面帧，以及用户文字指令',
+          consentNote: '逐服务商显式同意，随时可撤回',
+        },
+        {
+          provider: 'OpenCode Go',
+          models: '多模型 OpenAI 兼容路由（deepseek-v4.1-flash、glm-5.4、glm-5.3-flash、kimi-k3.2-flash、kimi-k3.1-pro、kimi-k3.1-pro-fast、minimax-m4、qwen4-max、qwen3.8-flash）',
+          endpoint: 'opencode.ai / api.opencode.ai',
+          dataSent: '选用视觉模型时发送已授权屏幕画面帧，以及用户文字指令',
+          consentNote: '逐服务商显式同意，随时可撤回',
+        },
+        {
+          provider: 'MOSS Platform',
+          models: 'Nex-N2.6、MOSS-Transcribe-Diarize-Pro、MOSS-TTS-2.0-Flash-Preview',
+          endpoint: 'api.mosi.cn',
+          dataSent: '已授权屏幕画面帧、可选按住说话麦克风音频、文字指令',
+          consentNote: '逐服务商显式同意，随时可撤回',
+        },
+        {
+          provider: 'Zhipu BigModel（智谱 GLM）',
+          models: 'glm-5.4、glm-5.3-flash、glm-5v-turbo',
+          endpoint: 'open.bigmodel.cn',
+          dataSent: '选用视觉模型时发送已授权屏幕画面帧，以及用户文字指令',
+          consentNote: '逐服务商显式同意，随时可撤回',
+        },
+        {
+          provider: 'ModelScope（魔搭）',
+          models: 'Qwen/Qwen3-VL-8B-Instruct / 32B-Instruct',
+          endpoint: 'api-inference.modelscope.cn',
+          dataSent: '选用视觉模型时发送已授权屏幕画面帧，以及用户文字指令',
+          consentNote: '逐服务商显式同意，随时可撤回',
+        },
+        {
+          provider: 'Vercel AI Gateway',
+          models: 'gpt-6.3-astra、gpt-6.2-sol、claude-sonnet-5-6',
+          endpoint: 'ai-gateway.vercel.sh',
           dataSent: '选用视觉模型时发送已授权屏幕画面帧，以及用户文字指令',
           consentNote: '逐服务商显式同意，随时可撤回',
         },
@@ -604,7 +674,7 @@ const ZH_TW_POLICY: PrivacyPolicyCopy = {
   ...ZH_POLICY,
   metaTitle: '隱私政策 — Dive Makeup',
   metaDescription:
-    'Dive Makeup 零開發者遙測、零統計追蹤、零開發者雲端伺服器。完整揭露 11 家 BYOK 第三方 AI 供應商資料流向、100% 純本地回環模式、本地儲存與一鍵清除，以及 Mac App Store 與 Microsoft Store 合規說明。',
+    'Dive Makeup 零開發者遙測、零統計追蹤、零開發者雲端伺服器。完整揭露 16 家 BYOK 第三方 AI 供應商資料流向、100% 純本地回環模式、本地儲存與一鍵清除，以及 Mac App Store 與 Microsoft Store 合規說明。',
   badge: '隱私與資料治理',
   title: '隱私政策',
   subtitle:
@@ -720,7 +790,7 @@ export const PRIVACY_POLICY_COPY: Record<SiteLocale, PrivacyPolicyCopy> = {
     subtitle:
       'Dive Makeup は開発者テレメトリゼロ、プロバイダーごとの明示的同意（BYOK）、100% ローカルループバック推論、解除不可のプライバシー保護を基本設計としています。',
     localeNotice:
-      '重要な約束事項とセクション見出しは日本語で要約しています。法的およびストア審査向けの完全な詳細表（11 プロバイダー・ローカル保存仕様・ストア規定）は下の英語正本をご参照ください。',
+      '重要な約束事項とセクション見出しは日本語で要約しています。法的およびストア審査向けの完全な詳細表（16 プロバイダー・ローカル保存仕様・ストア規定）は下の英語正本をご参照ください。',
     toc: [
       { id: 'zero-telemetry', label: 'テレメトリゼロ' },
       { id: 'byok-providers', label: 'BYOK データ送信先' },
@@ -765,7 +835,7 @@ export const PRIVACY_POLICY_COPY: Record<SiteLocale, PrivacyPolicyCopy> = {
     subtitle:
       'Dive Makeup arbeitet ohne Entwickler-Telemetrie, mit expliziter Einwilligung pro BYOK-KI-Anbieter, optionalem 100 %-Lokalmodus über 127.0.0.1 und nicht deaktivierbaren Datenschutz-Schutzgrenzen.',
     localeNotice:
-      'Die wichtigsten Zusagen und Kapitelüberschriften sind auf Deutsch zusammengefasst. Der verbindliche Detailtext samt vollständiger 11-Anbieter-Tabelle und Store-Hinweisen folgt direkt darunter auf Englisch.',
+      'Die wichtigsten Zusagen und Kapitelüberschriften sind auf Deutsch zusammengefasst. Der verbindliche Detailtext samt vollständiger 16-Anbieter-Tabelle und Store-Hinweisen folgt direkt darunter auf Englisch.',
     toc: [
       { id: 'zero-telemetry', label: 'Keine Telemetrie' },
       { id: 'byok-providers', label: 'BYOK-Datenflüsse' },
@@ -810,7 +880,7 @@ export const PRIVACY_POLICY_COPY: Record<SiteLocale, PrivacyPolicyCopy> = {
     subtitle:
       'Dive Makeup은 개발자 텔레메트리 제로, 공급자별 명시적 동의(BYOK), 100% 로컬 루프백 추론 및 해제 불가능한 프라이버시 하한선을 기본 원칙으로 합니다.',
     localeNotice:
-      '핵심 요약과 섹션 제목은 한국어로 제공되며, 11개 BYOK 공급자 세부 표 및 스토어 심사 기준의 원문 세부 조항은 아래 영문 본문에서 확인하실 수 있습니다.',
+      '핵심 요약과 섹션 제목은 한국어로 제공되며, 16개 BYOK 공급자 세부 표 및 스토어 심사 기준의 원문 세부 조항은 아래 영문 본문에서 확인하실 수 있습니다.',
     toc: [
       { id: 'zero-telemetry', label: '텔레메트리 제로' },
       { id: 'byok-providers', label: 'BYOK 데이터 흐름' },
@@ -855,7 +925,7 @@ export const PRIVACY_POLICY_COPY: Record<SiteLocale, PrivacyPolicyCopy> = {
     subtitle:
       'Dive Makeup se basa en cero telemetría del desarrollador, consentimiento explícito por proveedor BYOK, modo 100 % local en 127.0.0.1 y límites de privacidad no desactivables.',
     localeNotice:
-      'Los compromisos clave y los encabezados se resumen en español. El detalle normativo completo (tabla de 11 proveedores BYOK, almacenamiento local y notas de tiendas) se presenta a continuación en inglés.',
+      'Los compromisos clave y los encabezados se resumen en español. El detalle normativo completo (tabla de 16 proveedores BYOK, almacenamiento local y notas de tiendas) se presenta a continuación en inglés.',
     toc: [
       { id: 'zero-telemetry', label: 'Cero telemetría' },
       { id: 'byok-providers', label: 'Flujos BYOK' },
@@ -900,7 +970,7 @@ export const PRIVACY_POLICY_COPY: Record<SiteLocale, PrivacyPolicyCopy> = {
     subtitle:
       'Dive Makeup repose sur zéro télémétrie développeur, un consentement explicite par fournisseur BYOK, un mode 100 % local sur 127.0.0.1 et des garde-fous de confidentialité non désactivables.',
     localeNotice:
-      'Les engagements clés et les titres de section sont résumés en français. Le texte de référence détaillé (tableau des 11 fournisseurs BYOK, stockage local et mentions App Store / Microsoft Store) figure ci-dessous en anglais.',
+      'Les engagements clés et les titres de section sont résumés en français. Le texte de référence détaillé (tableau des 16 fournisseurs BYOK, stockage local et mentions App Store / Microsoft Store) figure ci-dessous en anglais.',
     toc: [
       { id: 'zero-telemetry', label: 'Zéro télémétrie' },
       { id: 'byok-providers', label: 'Flux BYOK' },

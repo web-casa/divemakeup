@@ -52,10 +52,10 @@ func TestV0715RealtimeModelRemapForHTTPPlanner(t *testing.T) {
 	}
 
 	// Also verify OpenAI & Qwen WebSocket-only model remapping on official HTTP planner endpoints.
-	if m, from := remapRealtimeOnlyHTTPPlannerModel("https://api.openai.com/v1/chat/completions", "gpt-realtime-2.1"); m != "gpt-4o" || from != "gpt-realtime-2.1" {
+	if m, from := remapRealtimeOnlyHTTPPlannerModel("https://api.openai.com/v1/chat/completions", "gpt-realtime-2.1"); m != "gpt-6.2-sol" || from != "gpt-realtime-2.1" {
 		t.Fatalf("unexpected OpenAI realtime remap: m=%q from=%q", m, from)
 	}
-	if m, from := remapRealtimeOnlyHTTPPlannerModel("https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions", "qwen3.8-omni-flash-realtime"); m != "qwen3.5-plus" || from != "qwen3.8-omni-flash-realtime" {
+	if m, from := remapRealtimeOnlyHTTPPlannerModel("https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions", "qwen3.8-omni-flash-realtime"); m != "qwen4-max" || from != "qwen3.8-omni-flash-realtime" {
 		t.Fatalf("unexpected Qwen realtime remap: m=%q from=%q", m, from)
 	}
 	// Normal HTTP models remain untouched.

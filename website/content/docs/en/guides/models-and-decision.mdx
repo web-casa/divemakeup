@@ -1,6 +1,6 @@
 ---
 title: BYOK Models, Key Vault & L0–L3 Decision Engine
-description: 10-platform OS Keychain Key Vault, 4-role routing, custom model chips, 5-backend local engine custom ports, and read-only CLI Subscription Bridges.
+description: 12-platform OS Keychain Key Vault, 4-role routing, custom model chips, 5-backend local engine custom ports, and read-only CLI Subscription Bridges.
 icon: cpu
 ---
 
@@ -18,16 +18,16 @@ To protect credentials and prevent accidental data exfiltration, M1 allows **onl
 
 | Provider | Default Model | Verified Official Endpoint | Notes |
 | :--- | :--- | :--- | :--- |
-| **Alibaba Cloud Model Studio** (`qwen`) | `qwen3.8-omni-flash-realtime` | `wss://{workspace_id}.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime` (`cn`)<br/>`wss://{workspace_id}.ap-southeast-1.maas.aliyuncs.com/api-ws/v1/realtime` (`intl`) | 196,608 input tokens; requires a valid DNS-label `workspace_id`; outbound JPEG frames bounded to 192 KiB default (within 256 KiB Base64 cap); cloud MCP disabled for writes |
-| **Google AI Studio** (`gemini`) | `gemini-4-live` | `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | 1 FPS visual cadence, `ContextWindowCompression`, `inputTranscription`, seamless 10-minute `GoAway` session rotation |
-| **OpenAI Realtime** (`openai`) | `gpt-realtime-2.1` | `wss://api.openai.com/v1/realtime` | Native full-duplex voice + screen sight |
-| **Doubao-Seed-Realtime-1.0** (`doubao`) | `1.3.0.0` | `wss://openspeech.bytedance.com/api/v3/realtime/dialogue` | Native JSON V3 WebSocket audio/vision/function-calling with isolated `SecretKeyDoubaoAPIKey` (never shared with Volcengine Ark HTTP key) |
+| **Alibaba Cloud Model Studio** (`qwen`) | `qwen3.8-omni-flash-realtime` | `wss://{workspace_id}.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime` (`cn`)<br/>`wss://{workspace_id}.ap-southeast-1.maas.aliyuncs.com/api-ws/v1/realtime` (`intl`) | 196,608 input tokens; requires a valid DNS-label `workspace_id`; outbound JPEG frames bounded to 192 KiB default (within 256 KiB Base64 cap); Bailian HTTP presets cover `qwen4-max`, `qwen3-vl-plus`, and `qwen3.8-flash`; cloud MCP disabled for writes |
+| **Google AI Studio** (`gemini`) | `gemini-4-live` | `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | 1 FPS visual cadence, `ContextWindowCompression`, `inputTranscription`, seamless 10-minute `GoAway` session rotation; HTTP presets cover `gemini-3.8-flash`, `gemini-4-neon`, and `gemini-3.5-flash-lite` |
+| **OpenAI Realtime & Frontier** (`openai`) | `gpt-realtime-2.1` | `wss://api.openai.com/v1/realtime` | Native full-duplex voice + screen sight; HTTP/Responses & Speech presets cover `gpt-live-1.2`, `gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6-luna`, and `gpt-transcribe` |
+| **Doubao-Seed-Realtime-1.0** (`doubao`) | `1.3.0.0` | `wss://openspeech.bytedance.com/api/v3/realtime` | Native JSON V3 WebSocket audio/vision/function-calling with isolated `SecretKeyDoubaoAPIKey` (never shared with Volcengine Ark HTTP key; Ark HTTP requires your `ep-...` endpoint ID) |
 | **Custom / Built-in Local** (`custom`) | `deepseek-flash` / `qwen3-vl:4b` | Any `https://` OpenAI Chat Completions, **OpenAI `/v1/responses` (forced `store: false`)**, Anthropic endpoint, or `http://127.0.0.1:*` local engine (`llama-server`, Ollama, LM Studio, AMD Lemonade `:13305`, Apple oMLX `:8000`) | Supports any custom model ID, per-vendor Key Vault auto-reuse, and 100% offline local vision |
 | **Offline Mock** (`mock`) | Local deterministic | `mock://local` | Zero network traffic; drives all 3 built-in offline sandboxes |
 
-## 10-Platform OS Keychain Key Vault & 4-Role Routing (`v0.7.2+`)
+## 12-Platform OS Keychain Key Vault & 4-Role Routing (`v0.7.2+`)
 
-In **Control Center → Models & Keys**, Dive Makeup unifies credentials across **10 platforms** (including **BigModel**, **ModelScope**, **Vercel AI Gateway**, **AMD Lemonade**, **Apple oMLX**, and major cloud providers) inside your native OS Keychain Vault—save each key once and reuse it cleanly across all four roles (**Primary Tutor**, **L1 Fast Decision**, **L2 Grounding**, **L3 Planner**), each equipped with role-typed recommended model chips and custom model ID input.
+In **Control Center → Models & Keys**, Dive Makeup unifies credentials across the **12 canonical platforms** — **Alibaba Bailian**, **Google Gemini**, **OpenAI**, **Volcengine Doubao**, **SiliconFlow**, **DeepSeek**, **OpenRouter**, **OpenCode Go**, **MOSS**, **Zhipu BigModel**, **ModelScope**, and **Vercel AI Gateway / Custom** — inside your native OS Keychain Vault. Save each key once and reuse it cleanly across all four roles (**Primary Tutor**, **L1 Fast Decision**, **L2 Grounding**, **L3 Planner**), each equipped with role-typed recommended model chips and custom model ID input. Separately, the vault also holds strictly isolated credential slots for **Anthropic**, **Groq**, **Volcengine Ark** (`ep-...` endpoint ID), **Cloudflare Clef**, and local **AMD Lemonade** / **Apple oMLX** loopback tokens.
 
 ## Unified 5-Backend Local Engine (`Built-in | Ollama | LM Studio | Lemonade | oMLX`)
 
@@ -68,7 +68,7 @@ For controlled execution risk classification, target verification, and ambiguity
    - **Google `gemini-decision-2`**: `POST https://generativelanguage.googleapis.com/v1beta/decisions` (`x-goog-api-key`), supporting `noul`, `choice`, and `score` criteria plus optional Base64 JPEG state.
    - **Cloudflare Workers AI Clef (`clef-2` / `clef-flash`)**: `POST https://api.cloudflare.com/client/v4/accounts/{accountID}/ai/run/@cf/cloudflare/{clef-2|clef-flash}` (`Authorization: Bearer`).
 3. **L2 / L3 — Structured Reasoning Fallback (`structured_decision.go`)**:
-   - OpenAI-compatible structured JSON decider supporting 13 verified presets — including DeepSeek V4.1 (`deepseek-flash`), OpenAI `gpt-6-luna`, OpenRouter TypeSafe Jev (`typesafe/jev`), Google `gemini-3.5-flash-lite`, Qwen `qwen3.8-flash`, Groq, SiliconFlow, and local `qwen3-vl:4b` — plus any custom model ID and Base URL, with strict JSON schema validation and finite bounds checks.
+   - OpenAI-compatible structured JSON decider with **built-in `DecisionPresets()`** — `deepseek-flash`, `gemini-3.5-flash-lite`, `qwen3.8-flash`, `glm-5.3-flash`, `nex-n2.6`, `llama-3.3-70b-versatile`, `Qwen/Qwen3-VL-8B-Instruct`, `openrouter/free`, `gpt-6.2-sol` on Vercel, and 5 local backends defaulting to `qwen3-vl:4b` (alongside L1 native `gemini-decision-2`, `gpt-6-luna`, `clef-flash` / `clef-2`, and `typesafe/jev`) — separate from **arbitrary custom OpenAI-compatible model IDs** users may enter (such as `gpt-6.3-astra`, `glm-5.4`, or `qwen4-max`) with any custom Base URL, enforced by strict JSON schema validation and finite bounds checks.
 
 ### Routing Strategies & Safe TTL Cache
 

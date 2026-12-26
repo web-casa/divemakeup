@@ -393,7 +393,7 @@ func TestV042CloudDecisionToggleAndProgressiveDisclosure(t *testing.T) {
 		modelsV042Label(LangZH, "field_stt_provider"),
 		modelsV042Label(LangZH, "field_tts_provider"),
 		copyFor(LangZH).DecisionStrategyLabel,
-		copyFor(LangZH).PresetDeepSeekR1Label,
+		copyFor(LangZH).PresetDeepSeekProLabel,
 	} {
 		if tt.HasText(hiddenLabel) {
 			t.Fatalf("disabled role leaked %q into collapsed Role Routing view", hiddenLabel)

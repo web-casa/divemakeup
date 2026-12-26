@@ -307,7 +307,14 @@ func heuristicVisionCapable(id string) bool {
 		return false
 	}
 	l := strings.ToLower(id)
-	for _, tok := range []string{"nex-n2.6", "vl", "vision", "omni", "gpt-4o", "gpt-5", "gpt-6", "gpt-realtime", "gpt-live", "claude-3", "claude-4", "claude-5", "claude-sonnet", "claude-opus", "gemini", "llava", "minicpm", "pixtral", "ui-tars", "gui-actor", "dexter", "glm-4.6v", "glm-5v", "glm-5.4", "deepseek-v4.1", "kimi-k3", "minimax-m4", "qwen3.5", "qwen3.8"} {
+	for _, tok := range []string{
+		"nex-n2.6", "vl", "vision", "omni", "gpt-4o", "gpt-5", "gpt-6", "gpt-realtime", "gpt-live",
+		"claude-3", "claude-4", "claude-5", "claude-sonnet", "claude-opus", "claude-haiku", "claude-fable",
+		"gemini", "gemma4", "gemma-4", "llava", "minicpm", "pixtral", "ui-tars", "gui-actor", "dexter",
+		"glm-4.6v", "glm-5v", "glm-5.4", "glm-5.3-flash", "deepseek-v4.1", "deepseek-flash",
+		"kimi-k3", "minimax-m4", "minimax-m3", "mimo-v2.6", "muse-ember", "subq-savant",
+		"qwen3.5", "qwen3.8", "qwen4",
+	} {
 		if strings.Contains(l, tok) {
 			return true
 		}
@@ -320,7 +327,13 @@ func heuristicReasoningModel(id string) bool {
 		return false
 	}
 	l := strings.ToLower(id)
-	for _, tok := range []string{"nex-n2.6", "reasoner", "r1", "qwen3", "o1", "o3", "o4", "thinking", "deepseek-v4", "glm-5.4", "kimi-k3"} {
+	for _, tok := range []string{
+		"nex-n2.6", "reasoner", "r1", "qwen3", "qwen4", "o1", "o3", "o4", "thinking",
+		"claude-fable", "claude-opus-5", "claude-sonnet-5", "claude-haiku-5",
+		"gpt-5", "gpt-6", "gemini-4",
+		"deepseek-v4", "glm-5.4", "glm-5.3", "kimi-k3",
+		"minimax-m4", "minimax-m3", "muse-ember", "subq-savant",
+	} {
 		if strings.Contains(l, tok) {
 			return true
 		}

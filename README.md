@@ -59,7 +59,7 @@
 
 - **Deep &amp; Shallow Water Dual Themes &amp; Xiaoqian Mascot** — Calm ocean-inspired light and dark themes with `0fps` idle power saving, redesigned app and tray icons, layered sea-surface onboarding, and 3 vector practice scenes.
 - **4-Card Single-Scroll Quick Settings** — Streamlined layout with a language dropdown, working **Response Style** selector, **DeepSeek · Flash** preset, and preserved custom Keychain credentials.
-- **Append-Only KV-Cache + System-1/2 Same-Prefix Reflector** — Evaluated on real **Windows 11** Core 5 in `Skydive-Arena`: **`GLM-5.4` `443.0`**, **`DeepSeek-V4.1-Flash` R2 `416.6`**, and **`MiniMax-M4` `319.2`**.
+- **Append-Only KV-Cache + System-1/2 Same-Prefix Reflector** — Evaluated on real **Windows 11** Core 5 in `Skydive-Arena`: **`GLM-5.4` `443.0`**, **`DeepSeek-V4.1-Flash` `416.6` (2-run mean `342.1`)**, and **`MiniMax-M4` `319.2`**.
 - **Low-Latency Voice-to-Action, Long-Horizon CUA &amp; Community Fixes** — 48-element SoM grounding, `15→25` dynamic step budget with one-click resume, scoped `WindowLock` MCP Observe (`#34`), fixes for `#28`/`#32`–`#37`, and [`SECURITY.md`](./SECURITY.md).
 
 See **[`CHANGELOG.md`](./CHANGELOG.md)** or **[GitHub Releases](https://github.com/web-casa/divemakeup/releases)** for the full version history (`v0.2` – `v0.10.0`).
@@ -129,7 +129,7 @@ Looking for an open-source, cross-platform alternative to proprietary desktop co
 | :--- | :--- | :--- |
 | **Platforms** | **macOS 14+**, **Windows 10/11**, **Linux (Wayland &amp; X11)** (`arm64` &amp; `amd64`) | Single OS / latest release only |
 | **Footprint** | **100% Pure Go + MyGo GPU** (~30 MB RAM, `CGO_ENABLED=0`, zero Electron) | Heavy browser runtime |
-| **Models &amp; Privacy** | **BYOK + 5-Backend Local `$0` Engine + CLI Bridges** — Qwen Omni, Gemini Live, OpenAI, MOSS, Doubao, OpenCode Go, Ollama, LM Studio, Lemonade, oMLX | Locked to one cloud subscription |
+| **Models &amp; Privacy** | **BYOK + 5-Backend Local `$0` Engine + CLI Bridges** — 12-platform vault (`Qwen3.8-Omni-Flash-Realtime`, `Qwen4-Max`, `Gemini 4 Live`, `OpenAI Realtime 2.1`, `GPT-6.3 Astra`, `Claude Sonnet 5.6`, `GLM-5.4`, `DeepSeek-V4.1-Flash`, `MOSS Nex-N2.6`, `Doubao`, `OpenCode Go`), Ollama, LM Studio, Lemonade, oMLX | Locked to one cloud subscription |
 | **Safety &amp; Control** | **4-Mode Safety** (`Full Auto` / `AI Auto` / `Ask First` / `Read-Only`), isolated approval process, `<15ms` takeover &amp; **0-LLM LIFO Undo** | Opaque permissions |
 | **Ecosystem** | **13 Signed Visual Skills** ([`dive.makeup/skills`](https://dive.makeup/skills)) + **MCP 2.0** (`stdio` &amp; HTTP/SSE) | Closed plugins |
 | **License** | **`Apache-2.0`** (OSI-approved Open Source) | Proprietary |
@@ -141,16 +141,16 @@ Looking for an open-source, cross-platform alternative to proprietary desktop co
 Evaluated end-to-end on a real **Windows 11 LTSC 2024 (`26100.1742`)** desktop via pure screenshots, native `SendInput`, and `SafetyBroker` (**zero DOM/CDP injection**, upstream `MiG-NJU/MiniSkydive` @ `ff8065f`):
 
 <p align="center">
-  <img src="./docs/assets/readme/en/benchmark.svg" width="100%" alt="Dive Makeup v0.9.3 Skydive-Arena Core 5 benchmark progression on Windows 11" />
+  <img src="./docs/assets/readme/en/benchmark.svg" width="100%" alt="Dive Makeup v0.10.0 Skydive-Arena Core 5 benchmark progression on Windows 11" />
 </p>
 
 | Run / Reference | Mode / Channel | Core 5 Mean | vs `20.0` | KV-Cache Hit |
 | :--- | :--- | :---: | :---: | :---: |
 | **`GLM-5.4`** (`Sys12`) | OpenCode Go · `prefix_cache` (`64f`) | **`443.0`** | **`22.15×`** | `53.7%` |
-| **`DeepSeek-V4.1-Flash` R2** (`Sys12`) | OpenCode Go · `prefix_cache` (`64f`) | **`416.6`** | **`20.83×`** | `61.1%` |
+| **`DeepSeek-V4.1-Flash`** (`Sys12`, peak) | OpenCode Go · `prefix_cache` (`64f`) | **`416.6`** (2-run mean `342.1`) | **`20.83×`** | `61.1%` |
 | **`MiniMax-M4`** (`Sys12`) | OpenCode Go · `prefix_cache` (`64f`) | **`319.2`** | **`15.96×`** | **`67.8%`** |
 | `Baseline CUA` *(Paper Core 5)* | `arXiv:2612.35593` multi-modal ref. | `618.8` | — | — |
-| `v0.9.3 Early Baseline` | `deepseek-flash` · `single_turn + off` | `20.0` | `1.00×` | — |
+| `v0.9.3 Early Baseline` | `deepseek-v4.1-flash` · `single_turn + off` | `20.0` | `1.00×` | — |
 
 <sub>Single-stream visual runs (`0.1–0.5 Hz`) surpass paper real-time CUAs `Open-Skydive` (`292.0`) and `Freefall` (`335.2`) on Core 5. Full scoreboard, methodology, real-OS bug fixes, screenshots &amp; `dive-eval` reproduction: **[`docs/SKYDIVE_ARENA_BENCHMARK.md`](./docs/SKYDIVE_ARENA_BENCHMARK.md)**.</sub>
 

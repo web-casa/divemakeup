@@ -245,7 +245,7 @@ type Copy struct {
 	DecisionClefAccountID     string
 	PlannerEnableLabel        string
 	PlannerEnableHint         string
-	PresetDeepSeekR1Label     string
+	PresetDeepSeekProLabel    string
 	SettingsAPIKey            string
 	SettingsKeySaved          string
 	SettingsKeyNotSet         string
@@ -566,7 +566,7 @@ func copyEN() Copy {
 		DecisionClefAccountID:       "Cloudflare Account ID",
 		PlannerEnableLabel:          "Enable Independent General LLM (L3 Planner)",
 		PlannerEnableHint:           "Handles multi-step planning, reasoning, and controlled execution (e.g. DeepSeek, Claude, GPT).",
-		PresetDeepSeekR1Label:       "DeepSeek R1",
+		PresetDeepSeekProLabel:      "DeepSeek V4 Pro",
 		SettingsAPIKey:              "API Key",
 		SettingsKeySaved:            "Saved",
 		SettingsKeyNotSet:           "Not Set",
@@ -859,7 +859,7 @@ func copyZH() Copy {
 		DecisionClefAccountID:       "Cloudflare 账户 ID",
 		PlannerEnableLabel:          "启用独立通用规划大模型 (L3)",
 		PlannerEnableHint:           "用于复杂多步任务规划、深度推理与受控执行（如 DeepSeek、Claude、GPT）；关闭时仅在使用自定义 HTTP 主模型时自动复用。",
-		PresetDeepSeekR1Label:       "DeepSeek 推理",
+		PresetDeepSeekProLabel:      "DeepSeek V4 Pro",
 		SettingsAPIKey:              "API 密钥",
 		SettingsKeySaved:            "已安全保存",
 		SettingsKeyNotSet:           "未配置",

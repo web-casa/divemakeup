@@ -136,7 +136,7 @@ func TestV052PrimaryLocalVsCustomCloudStateMachine(t *testing.T) {
 	cfg.Provider.Active = config.ProviderCustom
 	cfg.Provider.CustomProtocol = config.CustomProtocolAnthropic
 	cfg.Provider.CustomBaseURL = "https://api.anthropic.com/v1"
-	cfg.Provider.CustomModel = "claude-sonnet-5-5"
+	cfg.Provider.CustomModel = "claude-sonnet-5-6"
 
 	st := NewSettingsState(mygoui.NewSignal(LangZH), cfg, true, nil)
 	if st.PrimaryLocalMode.Get() {
@@ -162,7 +162,7 @@ func TestV052PrimaryLocalVsCustomCloudStateMachine(t *testing.T) {
 	if st.PrimaryLocalMode.Get() ||
 		st.CustomProtocol.Get() != string(config.CustomProtocolAnthropic) ||
 		st.CustomBaseURL.Get() != "https://api.anthropic.com/v1" ||
-		st.CustomModel.Get() != "claude-sonnet-5-5" {
+		st.CustomModel.Get() != "claude-sonnet-5-6" {
 		t.Fatalf("cloud Custom draft lost after toggling Local Engine: local=%v proto=%q url=%q model=%q",
 			st.PrimaryLocalMode.Get(), st.CustomProtocol.Get(), st.CustomBaseURL.Get(), st.CustomModel.Get())
 	}
@@ -175,7 +175,7 @@ func TestV052PrimaryLocalVsCustomCloudStateMachine(t *testing.T) {
 	if st.PrimaryLocalMode.Get() ||
 		st.CustomProtocol.Get() != string(config.CustomProtocolAnthropic) ||
 		st.CustomBaseURL.Get() != "https://api.anthropic.com/v1" ||
-		st.CustomModel.Get() != "claude-sonnet-5-5" {
+		st.CustomModel.Get() != "claude-sonnet-5-6" {
 		t.Fatalf("Codex P1-4 REGRESSION: Custom->Local->Qwen->Custom lost cloud draft: local=%v proto=%q url=%q model=%q",
 			st.PrimaryLocalMode.Get(), st.CustomProtocol.Get(), st.CustomBaseURL.Get(), st.CustomModel.Get())
 	}

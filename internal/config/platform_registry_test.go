@@ -219,18 +219,18 @@ func TestV070BuildPlatformConfigPatchAllPlatforms(t *testing.T) {
 		t.Fatalf("expected opted-in LAN HTTP custom gateway to succeed, cfg=%+v err=%v", lanCfg.Provider, err)
 	}
 
-	// Switching away from BigModel (GLM-5V-Turbo) MUST reset/replace stale vendor model on ModelScope & CustomGateway.
+	// Switching away from BigModel (glm-5.4) MUST reset/replace stale vendor model on ModelScope & CustomGateway.
 	bmCfg, _, err := BuildPlatformConfigPatch(base, PlatformBigModel, "", "", "")
-	if err != nil || bmCfg.Provider.CustomModel != "GLM-5V-Turbo" {
-		t.Fatalf("expected BigModel preset model GLM-5V-Turbo, got %q err=%v", bmCfg.Provider.CustomModel, err)
+	if err != nil || bmCfg.Provider.CustomModel != "glm-5.4" {
+		t.Fatalf("expected BigModel preset model glm-5.4, got %q err=%v", bmCfg.Provider.CustomModel, err)
 	}
 	msCfg, _, err := BuildPlatformConfigPatch(bmCfg, PlatformModelScope, "", "", "")
 	if err != nil || msCfg.Provider.CustomModel != "Qwen/Qwen3-VL-8B-Instruct" {
-		t.Fatalf("expected ModelScope to replace stale GLM-5V-Turbo with Qwen/Qwen3-VL-8B-Instruct, got %q err=%v", msCfg.Provider.CustomModel, err)
+		t.Fatalf("expected ModelScope to replace stale glm-5.4 with Qwen/Qwen3-VL-8B-Instruct, got %q err=%v", msCfg.Provider.CustomModel, err)
 	}
 	cgCfg, _, err := BuildPlatformConfigPatch(bmCfg, PlatformCustomGateway, "", "https://ai-gateway.vercel.sh/v1", "")
-	if err != nil || cgCfg.Provider.CustomModel == "GLM-5V-Turbo" || cgCfg.Provider.CustomModel != DefaultCustomModel {
-		t.Fatalf("expected CustomGateway to reset stale GLM-5V-Turbo to neutral default %s, got %q err=%v", DefaultCustomModel, cgCfg.Provider.CustomModel, err)
+	if err != nil || cgCfg.Provider.CustomModel == "glm-5.4" || cgCfg.Provider.CustomModel != DefaultCustomModel {
+		t.Fatalf("expected CustomGateway to reset stale glm-5.4 to neutral default %s, got %q err=%v", DefaultCustomModel, cgCfg.Provider.CustomModel, err)
 	}
 	legacyCG := base.Clone()
 	legacyCG.Provider.CustomModel = "gpt-4o-mini"
@@ -247,11 +247,11 @@ func TestV070BuildPlatformConfigPatchAllPlatforms(t *testing.T) {
 }
 
 func TestV071RoleTypedPresetsLayoutAndStructuredCodes(t *testing.T) {
-	// Global DefaultSTTModel must stay whisper-1 while OpenAI platform uses gpt-4o-mini-transcribe.
+	// Global DefaultSTTModel must stay whisper-1 while OpenAI platform uses gpt-transcribe.
 	if DefaultSTTModel != "whisper-1" {
 		t.Fatalf("DefaultSTTModel must remain whisper-1, got %q", DefaultSTTModel)
 	}
-	if oa, ok := LookupPlatform(PlatformOpenAI); !ok || oa.STTModel != "gpt-4o-mini-transcribe" {
+	if oa, ok := LookupPlatform(PlatformOpenAI); !ok || oa.STTModel != "gpt-transcribe" {
 		t.Fatalf("OpenAI STTModel mismatch: ok=%v stt=%q", ok, oa.STTModel)
 	}
 
@@ -356,7 +356,7 @@ func TestV071RoleTypedPresetsLayoutAndStructuredCodes(t *testing.T) {
 			PlatformOpenAI, "gpt-realtime-2.1-mini",
 			[]ActivatedRoleCode{RoleCodeRealtimeVoiceScreen, RoleCodeDecision, RoleCodePlanner, RoleCodeSpeechSTTTTS},
 			func(t *testing.T, cfg Config) {
-				if cfg.Provider.OpenAIModel != "gpt-realtime-2.1-mini" || cfg.Speech.STTModel != "gpt-4o-mini-transcribe" {
+				if cfg.Provider.OpenAIModel != "gpt-realtime-2.1-mini" || cfg.Speech.STTModel != "gpt-transcribe" {
 					t.Fatalf("OpenAIModel=%q STT=%q", cfg.Provider.OpenAIModel, cfg.Speech.STTModel)
 				}
 			},
@@ -371,10 +371,10 @@ func TestV071RoleTypedPresetsLayoutAndStructuredCodes(t *testing.T) {
 			},
 		},
 		{
-			PlatformOpenRouter, "anthropic/claude-sonnet-5-5",
+			PlatformOpenRouter, "anthropic/claude-sonnet-5.6",
 			[]ActivatedRoleCode{RoleCodeDecision, RoleCodePlanner},
 			func(t *testing.T, cfg Config) {
-				if cfg.Provider.CustomModel != "anthropic/claude-sonnet-5-5" || cfg.Planner.Model != "anthropic/claude-sonnet-5-5" {
+				if cfg.Provider.CustomModel != "anthropic/claude-sonnet-5.6" || cfg.Planner.Model != "anthropic/claude-sonnet-5.6" {
 					t.Fatalf("OpenRouter Custom=%q Planner=%q", cfg.Provider.CustomModel, cfg.Planner.Model)
 				}
 			},
@@ -407,10 +407,10 @@ func TestV071RoleTypedPresetsLayoutAndStructuredCodes(t *testing.T) {
 			},
 		},
 		{
-			PlatformBigModel, "GLM-5.4",
+			PlatformBigModel, "glm-5.4",
 			[]ActivatedRoleCode{RoleCodeDecision, RoleCodePlanner},
 			func(t *testing.T, cfg Config) {
-				if cfg.Provider.CustomModel != "GLM-5.4" || cfg.Planner.Model != "GLM-5.4" {
+				if cfg.Provider.CustomModel != "glm-5.4" || cfg.Planner.Model != "glm-5.4" {
 					t.Fatalf("BigModel Custom=%q Planner=%q", cfg.Provider.CustomModel, cfg.Planner.Model)
 				}
 			},
@@ -425,10 +425,10 @@ func TestV071RoleTypedPresetsLayoutAndStructuredCodes(t *testing.T) {
 			},
 		},
 		{
-			PlatformCustomGateway, "claude-sonnet-5-5",
+			PlatformCustomGateway, "claude-sonnet-5-6",
 			[]ActivatedRoleCode{RoleCodePrimaryVision},
 			func(t *testing.T, cfg Config) {
-				if cfg.Provider.CustomModel != "claude-sonnet-5-5" || cfg.Planner.Model != "claude-sonnet-5-5" {
+				if cfg.Provider.CustomModel != "claude-sonnet-5-6" || cfg.Planner.Model != "claude-sonnet-5-6" {
 					t.Fatalf("CustomGateway Custom=%q Planner=%q", cfg.Provider.CustomModel, cfg.Planner.Model)
 				}
 			},
@@ -488,7 +488,7 @@ func TestV071RoleTypedPresetsLayoutAndStructuredCodes(t *testing.T) {
 	for _, c := range CustomPrimaryPresets() {
 		cModels = append(cModels, c.Model)
 	}
-	for _, req := range []string{"openrouter/free", "GLM-5V-Turbo", "GLM-4.6V", "Qwen/Qwen3-VL-8B-Instruct", "gpt-6.2-sol"} {
+	for _, req := range []string{"openrouter/free", "glm-5.4", "glm-5v-turbo", "google/gemini-3.8-flash", "Qwen/Qwen3-VL-8B-Instruct", "gpt-6.2-sol"} {
 		if !hasModel(gModels, req) {
 			t.Errorf("GroundingCloudPresets missing %q", req)
 		}
@@ -499,10 +499,22 @@ func TestV071RoleTypedPresetsLayoutAndStructuredCodes(t *testing.T) {
 			t.Errorf("CustomPrimaryPresets missing %q", req)
 		}
 	}
-	if !hasModel(pModels, "GLM-5.4") {
-		t.Error("PlannerCloudPresets missing GLM-5.4")
+	for _, req := range []string{"glm-5.3-flash", "qwen3-vl-plus", "gpt-6.3-astra"} {
+		if !hasModel(gModels, req) {
+			t.Errorf("GroundingCloudPresets missing %q", req)
+		}
 	}
-	for _, req := range []string{"openrouter/free", "GLM-4.6V", "Qwen/Qwen3-VL-8B-Instruct", "gpt-6.2-sol"} {
+	for _, req := range []string{"glm-5.4", "glm-5.3-flash", "glm-5v-turbo", "anthropic/claude-sonnet-5.6", "claude-sonnet-5-6", "openai/gpt-6.3-astra", "qwen4-max", "google/gemini-4-neon", "gpt-6.3-astra"} {
+		if !hasModel(pModels, req) {
+			t.Errorf("PlannerCloudPresets missing %q", req)
+		}
+	}
+	for _, req := range []string{"qwen4-max", "claude-sonnet-5-6"} {
+		if !hasModel(cModels, req) {
+			t.Errorf("CustomPrimaryPresets missing %q", req)
+		}
+	}
+	for _, req := range []string{"openrouter/free", "glm-5.3-flash", "Qwen/Qwen3-VL-8B-Instruct", "gpt-6.2-sol"} {
 		if !hasModel(dModels, req) {
 			t.Errorf("DecisionPresets missing %q", req)
 		}
@@ -898,12 +910,12 @@ func TestV078SingleKeyPlannerSendImageAndOpenRouterUpstream(t *testing.T) {
 		t.Fatalf("expected DeepSeek SendImage=false after switching from Gemini, got %v err=%v", dsCfg.Planner.SendImage, err)
 	}
 
-	// OpenRouter model catalog includes Gemini 2.5 Flash and GPT-4o while preserving existing models.
+	// OpenRouter model catalog includes 2026-12 verified models while preserving openrouter/free.
 	orSpec, ok := LookupPlatform(PlatformOpenRouter)
 	if !ok {
 		t.Fatal("missing PlatformOpenRouter")
 	}
-	for _, want := range []string{"openrouter/free", "google/gemini-3.5-flash", "google/gemini-2.5-flash", "openai/gpt-4o"} {
+	for _, want := range []string{"openrouter/free", "google/gemini-3.8-flash", "anthropic/claude-sonnet-5.6", "openai/gpt-6.3-astra", "openai/gpt-6.2-sol", "qwen/qwen3-vl-8b-instruct:free"} {
 		if !slices.Contains(orSpec.VisionModels, want) {
 			t.Fatalf("PlatformOpenRouter.VisionModels missing %q: %v", want, orSpec.VisionModels)
 		}
@@ -930,5 +942,84 @@ func TestV078SingleKeyPlannerSendImageAndOpenRouterUpstream(t *testing.T) {
 		if got := OpenRouterUpstreamProviderID(in); got != want {
 			t.Errorf("OpenRouterUpstreamProviderID(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+func TestMigrateDeprecatedModelIDs202612(t *testing.T) {
+	// 1. Anthropic official host migrations.
+	for _, tc := range []struct {
+		from, want string
+	}{
+		{"claude-sonnet-4-6", "claude-sonnet-5-6"},
+		{"claude-sonnet-4-5", "claude-sonnet-5-6"},
+		{"claude-sonnet-5-5", "claude-sonnet-5-6"},
+		{"claude-opus-5-5", "claude-opus-5-6"},
+	} {
+		cfg := DefaultConfig()
+		cfg.Planner.BaseURL = "https://api.anthropic.com/v1"
+		cfg.Planner.Model = tc.from
+		migrated, notes := MigrateDeprecatedModelIDs(cfg)
+		if migrated.Planner.Model != tc.want || len(notes) == 0 {
+			t.Errorf("Anthropic %s: got %q notes=%v, want %q", tc.from, migrated.Planner.Model, notes, tc.want)
+		}
+	}
+
+	// 2. OpenRouter official host migrations.
+	for _, tc := range []struct {
+		from, want string
+	}{
+		{"anthropic/claude-sonnet-5-5", "anthropic/claude-sonnet-5.6"},
+		{"anthropic/claude-sonnet-5.5", "anthropic/claude-sonnet-5.6"},
+		{"google/gemini-2.5-flash", "google/gemini-3.8-flash"},
+		{"openai/gpt-4o", "openai/gpt-6.2-sol"},
+	} {
+		cfg := DefaultConfig()
+		cfg.Provider.CustomBaseURL = "https://openrouter.ai/api/v1"
+		cfg.Provider.CustomModel = tc.from
+		migrated, notes := MigrateDeprecatedModelIDs(cfg)
+		if migrated.Provider.CustomModel != tc.want || len(notes) == 0 {
+			t.Errorf("OpenRouter %s: got %q notes=%v, want %q", tc.from, migrated.Provider.CustomModel, notes, tc.want)
+		}
+	}
+
+	// 3. OpenAI STT official host migration.
+	cfgSTT := DefaultConfig()
+	cfgSTT.Speech.STTBaseURL = "https://api.openai.com/v1"
+	cfgSTT.Speech.STTModel = "gpt-4o-mini-transcribe"
+	migratedSTT, notesSTT := MigrateDeprecatedModelIDs(cfgSTT)
+	if migratedSTT.Speech.STTModel != "gpt-transcribe" || len(notesSTT) == 0 {
+		t.Errorf("OpenAI STT: got %q notes=%v, want gpt-transcribe", migratedSTT.Speech.STTModel, notesSTT)
+	}
+
+	// 3b. OpenAI Realtime gpt-live-1.1 -> gpt-live-1.2.
+	cfgLive := DefaultConfig()
+	cfgLive.Provider.OpenAIModel = "gpt-live-1.1"
+	migratedLive, notesLive := MigrateDeprecatedModelIDs(cfgLive)
+	if migratedLive.Provider.OpenAIModel != "gpt-live-1.2" || len(notesLive) == 0 {
+		t.Errorf("OpenAI Realtime: got %q notes=%v, want gpt-live-1.2", migratedLive.Provider.OpenAIModel, notesLive)
+	}
+
+	// 3c. OpenCode Go retired subq-savant-1.4-free -> subq-savant-1.5 and Grounding.Model slot.
+	cfgOC := DefaultConfig()
+	cfgOC.Grounding.BaseURL = "https://opencode.ai/inference/go/v1"
+	cfgOC.Grounding.Model = "subq-savant-1.4-free"
+	migratedOC, notesOC := MigrateDeprecatedModelIDs(cfgOC)
+	if migratedOC.Grounding.Model != "subq-savant-1.5" || len(notesOC) == 0 {
+		t.Errorf("OpenCode Go grounding: got %q notes=%v, want subq-savant-1.5", migratedOC.Grounding.Model, notesOC)
+	}
+
+	// 4. Non-official custom gateways MUST NOT be rewritten.
+	cfgCustom := DefaultConfig()
+	cfgCustom.Planner.BaseURL = "https://proxy.example.com/v1"
+	cfgCustom.Planner.Model = "claude-sonnet-5-5"
+	cfgCustom.Provider.CustomBaseURL = "https://proxy.example.com/v1"
+	cfgCustom.Provider.CustomModel = "openai/gpt-4o"
+	cfgCustom.Grounding.BaseURL = "https://proxy.example.com/v1"
+	cfgCustom.Grounding.Model = "subq-savant-1.4-free"
+	cfgCustom.Speech.STTBaseURL = "http://127.0.0.1:8178/v1"
+	cfgCustom.Speech.STTModel = "gpt-4o-mini-transcribe"
+	migCustom, notesCustom := MigrateDeprecatedModelIDs(cfgCustom)
+	if migCustom.Planner.Model != "claude-sonnet-5-5" || migCustom.Provider.CustomModel != "openai/gpt-4o" || migCustom.Grounding.Model != "subq-savant-1.4-free" || migCustom.Speech.STTModel != "gpt-4o-mini-transcribe" || len(notesCustom) != 0 {
+		t.Errorf("custom gateway should not be migrated: planner=%q custom=%q grounding=%q stt=%q notes=%v", migCustom.Planner.Model, migCustom.Provider.CustomModel, migCustom.Grounding.Model, migCustom.Speech.STTModel, notesCustom)
 	}
 }

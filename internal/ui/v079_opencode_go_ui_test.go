@@ -53,8 +53,8 @@ func TestV079_OpenCodeGoOnboardingPresetsCustomAndSave(t *testing.T) {
 		t.Fatalf("expected CustomModelDraft cleared on platform switch, got %q", st.CustomModelDraft.Get())
 	}
 
-	// Verify preset pills (including glm-5.4, kimi-k3.1-pro, minimax-m4) and custom model input exist.
-	for _, wantPreset := range []string{"deepseek-v4.1-flash", "glm-5.4", "kimi-k3.1-pro", "minimax-m4"} {
+	// Verify preset pills (including glm-5.4, kimi-k3.2-flash, minimax-m4) and custom model input exist.
+	for _, wantPreset := range []string{"deepseek-v4.1-flash", "glm-5.4", "kimi-k3.2-flash", "minimax-m4"} {
 		if !tt.HasText(wantPreset) {
 			t.Fatalf("missing OpenCode Go preset %q, texts=%v", wantPreset, tt.Texts())
 		}
@@ -167,8 +167,14 @@ func TestV079_OpenCodeGoAll8Locales(t *testing.T) {
 		if got := vendorDisplayName(lang, config.SecretKeyOpenCodeGoAPIKey); got != "OpenCode Go" {
 			t.Errorf("lang=%s vendorDisplayName(SecretKeyOpenCodeGoAPIKey) = %q, want OpenCode Go", lang, got)
 		}
-		if sub := v070For(lang).OnbCardMultiSub; !strings.Contains(sub, "OpenCode Go") {
-			t.Errorf("lang=%s OnbCardMultiSub missing OpenCode Go: %q", lang, sub)
+		if sub := v070For(lang).OnbCardMultiSub; !strings.Contains(sub, "OpenCode Go") || !strings.Contains(sub, "MOSS") {
+			t.Errorf("lang=%s OnbCardMultiSub missing OpenCode Go/MOSS: %q", lang, sub)
+		}
+		if lbl := v070For(lang).OnbChoosePlatformLabel; !strings.Contains(lbl, "12") {
+			t.Errorf("lang=%s OnbChoosePlatformLabel expected 12: %q", lang, lbl)
+		}
+		if lbl := v070For(lang).OnbMultiPlatformLabel; !strings.Contains(lbl, "6") {
+			t.Errorf("lang=%s OnbMultiPlatformLabel expected 6: %q", lang, lbl)
 		}
 		if lbl := v070For(lang).OnbShowAllPlatformsBtn; !strings.Contains(lbl, "12") {
 			t.Errorf("lang=%s OnbShowAllPlatformsBtn expected 12: %q", lang, lbl)

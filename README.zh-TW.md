@@ -59,7 +59,7 @@
 
 - **深淺水色雙主題與小潛（Xiaoqian）吉祥物** — `0fps` 待機省電、全新應用與系統匣圖示、海面分層 Onboarding，並內建 3 張向量練習場景。
 - **4 卡片單捲動條 Quick Settings** — 整合語言下拉選單、可生效的 **Response Style**、**DeepSeek · Flash** 預設與自訂 Keychain 金鑰保留。
-- **Append-Only KV-Cache + System-1/2 同前綴 Reflector** — `Skydive-Arena` Windows 11 Core 5 實機黑盒評測：**`GLM-5.4` `443.0`**、**`DeepSeek-V4.1-Flash` R2 `416.6`**、**`MiniMax-M4` `319.2`**。
+- **Append-Only KV-Cache + System-1/2 同前綴 Reflector** — `Skydive-Arena` Windows 11 Core 5 實機黑盒評測：**`GLM-5.4` `443.0`**、**`DeepSeek-V4.1-Flash` `416.6`（雙輪均分 `342.1`）**、**`MiniMax-M4` `319.2`**。
 - **極速語音到動作、長程 CUA 與社群修復** — 48 元件 SoM 標註、`15→25` 動態步數與一鍵續跑、Scoped `WindowLock` MCP Observe（`#34`），以及 `#28`/`#32`–`#37` 修復與 [`SECURITY.md`](./SECURITY.md)。
 
 完整歷史變更請參閱 **[`CHANGELOG.md`](./CHANGELOG.md)** 或 **[GitHub Releases](https://github.com/web-casa/divemakeup/releases)**。
@@ -127,7 +127,7 @@
 | :--- | :--- | :--- |
 | **系統支援** | **macOS 14+**、**Windows 10/11**、**Linux（Wayland &amp; X11）**（`arm64` / `amd64`） | 單一作業系統或僅限最新版 |
 | **資源佔用** | **100% 純 Go + MyGo 原生 GPU**（約 30 MB 記憶體、`CGO_ENABLED=0`） | 龐大瀏覽器核心 |
-| **模型自由** | **自帶金鑰 + 5 後端零成本本機引擎 + CLI 橋接**（Qwen、Gemini、OpenAI、MOSS、Ollama 等） | 綁定單一雲端訂閱 |
+| **模型自由** | **自帶金鑰 + 12 平台金鑰庫 + 5 後端零成本本機引擎 + CLI 橋接**（`Qwen3.8-Omni-Flash-Realtime`、`Qwen4-Max`、`Gemini 4 Live`、`OpenAI Realtime 2.1`、`GPT-6.3 Astra`、`Claude Sonnet 5.6`、`GLM-5.4`、`DeepSeek-V4.1-Flash`、`MOSS Nex-N2.6`、Ollama 等） | 綁定單一雲端訂閱 |
 | **安全邊界** | **4 檔安全模式**、獨立審批程序、`<15ms` 實體接管與 **0-LLM 復原** | 黑盒權限 |
 | **開放生態** | **13 個簽章視覺技能**（[`dive.makeup/zh-tw/skills`](https://dive.makeup/zh-tw/skills)）+ **MCP 2.0** | 封閉外掛 |
 | **開源授權** | **`Apache-2.0`** | 專有閉源 |
@@ -139,16 +139,16 @@
 於真實隔離的 **Windows 11 LTSC 2024（`26100.1742`）** 桌面環境，以純截圖 + 原生 `SendInput` + `SafetyBroker` 全黑盒實測（**零 DOM/CDP 注入**，上游鎖定 `MiG-NJU/MiniSkydive` @ `ff8065f`）：
 
 <p align="center">
-  <img src="./docs/assets/readme/zh/benchmark.svg" width="100%" alt="Dive Makeup v0.9.3 Skydive-Arena Windows 11 Core 5 實機黑盒評測" />
+  <img src="./docs/assets/readme/zh/benchmark.svg" width="100%" alt="Dive Makeup v0.10.0 Skydive-Arena Windows 11 Core 5 實機黑盒評測" />
 </p>
 
 | 輪次／參考基線 | 通道與模式 | Core 5 均分 | 較 `20.0` | KV-Cache 命中 |
 | :--- | :--- | :---: | :---: | :---: |
 | **`GLM-5.4`**（`Sys12`） | OpenCode Go · `prefix_cache`（`64幀`） | **`443.0`** | **`22.15×`** | `53.7%` |
-| **`DeepSeek-V4.1-Flash` R2**（`Sys12`） | OpenCode Go · `prefix_cache`（`64幀`） | **`416.6`** | **`20.83×`** | `61.1%` |
+| **`DeepSeek-V4.1-Flash`**（`Sys12` 峰值） | OpenCode Go · `prefix_cache`（`64幀`） | **`416.6`**（雙輪均分 `342.1`） | **`20.83×`** | `61.1%` |
 | **`MiniMax-M4`**（`Sys12`） | OpenCode Go · `prefix_cache`（`64幀`） | **`319.2`** | **`15.96×`** | **`67.8%`** |
 | `Baseline CUA`（*論文 Core 5 參考*） | `arXiv:2612.35593` 多模態基線 | `618.8` | — | — |
-| `v0.9.3 早期基線` | `deepseek-flash` · `single_turn + off` | `20.0` | `1.00×` | — |
+| `v0.9.3 早期基線` | `deepseek-v4.1-flash` · `single_turn + off` | `20.0` | `1.00×` | — |
 
 <sub>單路視覺離散截圖（`0.1–0.5 Hz`）於 Core 5 子集超越論文即時對照 `Open-Skydive`（`292.0`）與 `Freefall`（`335.2`）。完整榜單、工程機制、截圖與復現命令詳見 **[`docs/SKYDIVE_ARENA_BENCHMARK.zh-CN.md`](./docs/SKYDIVE_ARENA_BENCHMARK.zh-CN.md)**。</sub>
 

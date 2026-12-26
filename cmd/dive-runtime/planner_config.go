@@ -55,11 +55,11 @@ func remapRealtimeOnlyHTTPPlannerModel(endpoint, model string) (string, string) 
 		}
 	case "openai":
 		if strings.HasPrefix(lower, "gpt-realtime") || strings.Contains(lower, "-realtime") {
-			return "gpt-4o", trimmed
+			return "gpt-6.2-sol", trimmed
 		}
 	case "qwen":
 		if strings.HasPrefix(lower, "qwen") && strings.Contains(lower, "-realtime") {
-			return "qwen3.5-plus", trimmed
+			return "qwen4-max", trimmed
 		}
 	}
 	return trimmed, ""
@@ -301,7 +301,7 @@ func resolveClassicPlannerSettings(opts classicPlannerResolveOpts) (resolvedClas
 		return resolvedClassicPlanner{
 			Protocol: config.CustomProtocolOpenAI,
 			Endpoint: ep,
-			Model:    "qwen3.5-plus",
+			Model:    "qwen4-max",
 			APIKey:   key,
 			Source:   "vendor_fallback",
 		}, cfg, nil
@@ -319,7 +319,7 @@ func resolveClassicPlannerSettings(opts classicPlannerResolveOpts) (resolvedClas
 		return resolvedClassicPlanner{
 			Protocol:    config.CustomProtocolOpenAI,
 			Endpoint:    ep,
-			Model:       "gpt-4o",
+			Model:       "gpt-6.2-sol",
 			APIKey:      key,
 			Source:      "vendor_fallback",
 			ServiceTier: openAIServiceTierForEndpoint(cfg, ep, config.CustomProtocolOpenAI),
@@ -735,7 +735,7 @@ func resolveClassicFallbackPlanner(cfg config.Config, primary resolvedClassicPla
 		ep = normalizeClassicEndpoint("https://api.openai.com/v1", proto)
 		model = fbModel
 		if model == "" {
-			model = "gpt-4o-mini"
+			model = "gpt-6-luna"
 		}
 		slot = config.SecretKeyOpenAIAPIKey
 		source = "vendor_fallback_secondary"
@@ -762,7 +762,7 @@ func resolveClassicFallbackPlanner(cfg config.Config, primary resolvedClassicPla
 		ep = normalizeClassicEndpoint(baseURL, proto)
 		model = fbModel
 		if model == "" {
-			model = "qwen3.5-plus"
+			model = "qwen4-max"
 		}
 		slot = config.SecretKeyQwenAPIKey
 		source = "vendor_fallback_secondary"

@@ -177,16 +177,20 @@ func InferModelCapabilities(modelID string, platform PlatformID) ModelCapabiliti
 		caps.Voice = true
 		return caps
 	}
-	if entry, ok := LookupModelCapability(slug); ok {
-		caps.Vision = entry.ScreenVision == CapSupported
-		caps.Voice = entry.AudioInOut == CapSupported
+	if !caps.TextOnly {
+		if entry, ok := LookupModelCapability(slug); ok {
+			caps.Vision = entry.ScreenVision == CapSupported
+			caps.Voice = entry.AudioInOut == CapSupported
+		}
 	}
 	if !caps.Vision && !caps.TextOnly {
 		for _, tok := range []string{
 			"nex-n2.6", "vl", "vision", "omni", "gpt-4o", "gpt-5", "gpt-6", "gpt-realtime", "gpt-live",
-			"claude-3", "claude-4", "claude-5", "claude-sonnet", "claude-opus", "claude-haiku",
-			"gemini", "llava", "minicpm", "pixtral", "ui-tars", "gui-actor", "dexter",
-			"glm-4.6v", "glm-5v", "glm-5.4", "deepseek-v4.1", "deepseek-flash", "kimi-k3", "minimax-m4", "qwen3.5", "qwen3.8",
+			"claude-3", "claude-4", "claude-5", "claude-sonnet", "claude-opus", "claude-haiku", "claude-fable",
+			"gemini", "gemma4", "gemma-4", "llava", "minicpm", "pixtral", "ui-tars", "gui-actor", "dexter",
+			"glm-4.6v", "glm-5v", "glm-5.4", "glm-5.3-flash", "deepseek-v4.1", "deepseek-flash",
+			"kimi-k3", "minimax-m4", "minimax-m3", "mimo-v2.6", "muse-ember", "subq-savant",
+			"qwen3.5", "qwen3.8", "qwen4",
 			"openrouter/free",
 		} {
 			if strings.Contains(slug, tok) {
@@ -203,7 +207,14 @@ func InferModelCapabilities(modelID string, platform PlatformID) ModelCapabiliti
 			}
 		}
 	}
-	for _, tok := range []string{"nex-n2.6", "reasoner", "r1", "o1", "o3", "o4", "thinking", "deepseek-v4", "glm-5.4", "kimi-k3", "qwen3.5-plus", "qwen3.8"} {
+	for _, tok := range []string{
+		"nex-n2.6", "reasoner", "r1", "o1", "o3", "o4", "thinking",
+		"claude-fable", "claude-opus-5", "claude-sonnet-5", "claude-haiku-5",
+		"gpt-5", "gpt-6", "gemini-4",
+		"deepseek-v4", "glm-5.4", "glm-5.3", "kimi-k3",
+		"minimax-m4", "minimax-m3", "muse-ember", "subq-savant",
+		"qwen3.5-plus", "qwen3.8", "qwen4",
+	} {
 		if strings.Contains(slug, tok) {
 			caps.Reasoning = true
 			break
