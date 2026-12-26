@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	mygoui "github.com/egoist/mygo/ui"
+	"github.com/web-casa/divemakeup/internal/buildflags"
 	"github.com/web-casa/divemakeup/internal/control"
 )
 
@@ -29,6 +30,10 @@ func TestIssueCardActionsFitTheFloatingWindow(t *testing.T) {
 					continue
 				}
 				label := act.Label(string(lang))
+				// Store builds cannot relaunch themselves, so the card words this button differently.
+				if act.Kind == control.ActionRestartAfterTCC && buildflags.DisableSelfRelaunch {
+					label = tccRestartButtonLabel(lang, true)
+				}
 				button, ok := tt.Find(label)
 				if !ok {
 					t.Errorf("%s/%s: action %q is missing", lang, iss.Code, label)
