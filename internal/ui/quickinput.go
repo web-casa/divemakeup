@@ -579,7 +579,7 @@ func (st *QuickInputState) desiredSize(reactive bool) (int, int) {
 		}
 	}
 	if hasErr {
-		h += islandSheetOuterGap + 34
+		h += islandSheetOuterGap + 46 // room for a message that wraps to two lines
 	}
 	if showNoAICard {
 		h += islandSheetOuterGap + islandSheetNoAICardH
@@ -671,9 +671,9 @@ var (
 	quickInputErrPill = s.Of(
 		s.Padding(s.Pad(5, 12)),
 		s.Radius(10),
-		s.Background(tokStatusDangerBg),
+		s.Background(tokSurface), // opaque: the window behind it is transparent
 		s.BorderWidth(1),
-		s.BorderColor(s.LightDark(s.Hex("#FECACA"), s.RGBA(248, 113, 113, 0.35))),
+		s.BorderColor(s.LightDark(s.Hex("#FECACA"), s.RGBA(248, 113, 113, 0.55))),
 		s.FontSize(CaptionFontSize),
 		s.FontWeight(s.Medium),
 		s.TextColor(tokStatusDangerFg),
@@ -1286,7 +1286,10 @@ func RenderQuickInput(state *QuickInputState) {
 			}
 			if msg := strings.TrimSpace(state.ErrorText.Get()); msg != "" {
 				ui.Row().Style(s.Width(s.Fill), s.Padding(s.Pad(0, 4))).Children(func() {
-					ui.Text(msg).Style(quickInputErrPill)
+					ui.Row().Style(quickInputErrPill, s.Gap(7), s.Align(s.Center), s.MinWidth(0)).Children(func() {
+						ui.Icon(iconInfo).Style(s.Width(13), s.Height(13), s.NoShrink(true), s.TextColor(tokStatusDangerFg))
+						ui.Text(msg).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Medium), s.TextColor(tokStatusDangerFg), s.MaxLines(2), s.MinWidth(0))
+					})
 				})
 			}
 		})

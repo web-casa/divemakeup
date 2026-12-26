@@ -1387,6 +1387,9 @@ func RenderLiveBar(state *LiveBarState) {
 					if phase == control.SessionPhasePaused || phase == control.SessionPhaseStopped || phase == control.SessionPhaseStoppedForSafety {
 						return state.StatusText.Get()
 					}
+					if thinkingFn() {
+						return v090Label(lang, "island_thinking") // never invite a new request mid-answer
+					}
 					return v090Label(lang, "island_idle_prompt")
 				}
 				gearLbl := func() string {

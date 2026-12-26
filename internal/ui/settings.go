@@ -3465,6 +3465,8 @@ func renderScreenPermsTab(ctx *ui.Context, state *SettingsState, lang Language, 
 				s.Radius(14),
 				s.Background(tokSurface),
 				s.Cursor(s.CursorPointer),
+				motionState,
+				s.Pressed(s.Scale(0.985)),
 			)
 			if selected {
 				cardStyle = s.Of(cardStyle, s.BorderWidth(2), s.BorderColor(tokAccent), s.Shadow(shadowCard))

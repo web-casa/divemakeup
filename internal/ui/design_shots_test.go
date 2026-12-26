@@ -148,7 +148,8 @@ func TestExportDesignReviewShots(t *testing.T) {
 			qiOpts := QuickInputWindowOptions(qi)
 			ttQI := newVisualTester(t, func() { RenderQuickInput(qi) }, float32(qiOpts.Width), float32(qiOpts.Height))
 			save("quickinput", ttQI, qiOpts.Width, qiOpts.Height)
-			qi.ErrorText.Set(copyFor(lang).SettingsKeyNotSet)
+			iss := control.NewIssue(control.IssueAPIKeyRejected)
+			qi.ErrorText.Set(iss.Title(string(lang)))
 			save("quickinput-error", ttQI, qiOpts.Width, qiOpts.Height)
 
 			// Replay empty.

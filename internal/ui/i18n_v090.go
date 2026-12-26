@@ -9,6 +9,7 @@ var v090Strings = map[Language]map[string]string{
 		"island_idle_prompt": "说一句话，让我来做",
 		"island_step_fmt":    "第 %d 步",
 		"island_stop_btn":    "停止",
+		"island_thinking":    "正在想…",
 
 		// Expanded unified Task Panel
 		"tp_in_progress":  "正在进行",
@@ -52,6 +53,7 @@ var v090Strings = map[Language]map[string]string{
 		"island_idle_prompt": "說一句話，讓我來做",
 		"island_step_fmt":    "第 %d 步",
 		"island_stop_btn":    "停止",
+		"island_thinking":    "正在想…",
 
 		"tp_in_progress":  "正在進行",
 		"tp_recent_tasks": "最近任務",
@@ -92,6 +94,7 @@ var v090Strings = map[Language]map[string]string{
 		"island_idle_prompt": "Say what to do",
 		"island_step_fmt":    "Step %d",
 		"island_stop_btn":    "Stop",
+		"island_thinking":    "Thinking…",
 
 		"tp_in_progress":  "In progress",
 		"tp_recent_tasks": "Recent tasks",
@@ -132,6 +135,7 @@ var v090Strings = map[Language]map[string]string{
 		"island_idle_prompt": "ひと言で操作を依頼",
 		"island_step_fmt":    "ステップ %d",
 		"island_stop_btn":    "停止",
+		"island_thinking":    "考え中…",
 
 		"tp_in_progress":  "実行中",
 		"tp_recent_tasks": "最近のタスク",
@@ -172,6 +176,7 @@ var v090Strings = map[Language]map[string]string{
 		"island_idle_prompt": "한마디로 시켜 보세요",
 		"island_step_fmt":    "%d단계",
 		"island_stop_btn":    "중지",
+		"island_thinking":    "생각하는 중…",
 
 		"tp_in_progress":  "진행 중",
 		"tp_recent_tasks": "최근 작업",
@@ -212,6 +217,7 @@ var v090Strings = map[Language]map[string]string{
 		"island_idle_prompt": "Sag, was zu tun ist",
 		"island_step_fmt":    "Schritt %d",
 		"island_stop_btn":    "Stopp",
+		"island_thinking":    "Denkt nach…",
 
 		"tp_in_progress":  "Wird ausgeführt",
 		"tp_recent_tasks": "Letzte Aufgaben",
@@ -252,6 +258,7 @@ var v090Strings = map[Language]map[string]string{
 		"island_idle_prompt": "Dime qué hacer",
 		"island_step_fmt":    "Paso %d",
 		"island_stop_btn":    "Detener",
+		"island_thinking":    "Pensando…",
 
 		"tp_in_progress":  "En curso",
 		"tp_recent_tasks": "Tareas recientes",
@@ -292,6 +299,7 @@ var v090Strings = map[Language]map[string]string{
 		"island_idle_prompt": "Dites quoi faire",
 		"island_step_fmt":    "Étape %d",
 		"island_stop_btn":    "Arrêter",
+		"island_thinking":    "Réflexion…",
 
 		"tp_in_progress":  "En cours",
 		"tp_recent_tasks": "Tâches récentes",
