@@ -45,7 +45,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-tw/hero-dark.png" />
   <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/zh-tw/hero-light.png" />
-  <img src="./docs/assets/readme/zh-tw/hero-light.png" width="100%" alt="Dive Makeup v0.9.0 北歐極光陶釉介面 — 懸浮島、統一任務面板與 3-Tab 控制中心" />
+  <img src="./docs/assets/readme/zh-tw/hero-light.png" width="100%" alt="Dive Makeup v0.10.0 深淺水色與小潛介面 — 懸浮島、統一任務面板與 Quick Settings" />
 </picture>
 
 </div>
@@ -55,12 +55,12 @@
 
 ---
 
-## v0.9.0 全新亮點
+## v0.10.0 全新亮點
 
-- **「北歐極光陶釉」淺／深雙主題** — 霧面石灰岩與曜石陶釉畫布搭配克萊因鈷藍（`#1B5CFF`），全套 12 張原創重繪插畫，全面通過 WCAG AA 對比度檢驗。
-- **3 態緊湊懸浮島** — 待機平靜陶白膠囊、收音即時克萊因藍聲波與尾詞預覽、執行中 2px 鈷藍發光邊框 + `第 N 步` 徽章 + 一鍵停止。
-- **460px 統一任務面板** — 誠實呈現真實進行步驟（不捏造假總步數）、最近任務一鍵**重放**與 **0-LLM 確定性復原**，並整合精簡安全模式與語音開關。
-- **3-Tab 極簡控制中心 &amp; 3 步水平引導** — 由 7 頁收斂為「**AI 與語音**」「**安全與權限**」「**一般**」；引導頁簡化為 `1 授權 → 2 連線 AI → 3 試一句`，內建 4 顆生活化日常指令晶片（8 國語言）。
+- **深淺水色雙主題與小潛（Xiaoqian）吉祥物** — `0fps` 待機省電、全新應用與系統匣圖示、海面分層 Onboarding，並內建 3 張向量練習場景。
+- **4 卡片單捲動條 Quick Settings** — 整合語言下拉選單、可生效的 **Response Style**、**DeepSeek · Flash** 預設與自訂 Keychain 金鑰保留。
+- **Append-Only KV-Cache + System-1/2 同前綴 Reflector** — `Skydive-Arena` Windows 11 Core 5 實機黑盒評測：**`GLM-5.4` `443.0`**、**`DeepSeek-V4.1-Flash` R2 `416.6`**、**`MiniMax-M4` `319.2`**。
+- **極速語音到動作、長程 CUA 與社群修復** — 48 元件 SoM 標註、`15→25` 動態步數與一鍵續跑、Scoped `WindowLock` MCP Observe（`#34`），以及 `#28`/`#32`–`#37` 修復與 [`SECURITY.md`](./SECURITY.md)。
 
 完整歷史變更請參閱 **[`CHANGELOG.md`](./CHANGELOG.md)** 或 **[GitHub Releases](https://github.com/web-casa/divemakeup/releases)**。
 
@@ -123,7 +123,7 @@
 
 ## 為什麼選擇 Dive Makeup
 
-| 比較項目 | Dive Makeup `v0.9.0` | 閉源桌面助手 |
+| 比較項目 | Dive Makeup `v0.10.0` | 閉源桌面助手 |
 | :--- | :--- | :--- |
 | **系統支援** | **macOS 14+**、**Windows 10/11**、**Linux（Wayland &amp; X11）**（`arm64` / `amd64`） | 單一作業系統或僅限最新版 |
 | **資源佔用** | **100% 純 Go + MyGo 原生 GPU**（約 30 MB 記憶體、`CGO_ENABLED=0`） | 龐大瀏覽器核心 |
@@ -210,7 +210,7 @@ go build -o bin/ ./cmd/...
 <details>
 <summary><strong>架構設計文件（ADR）與合規說明</strong></summary>
 
-- [Skydive-Arena 實機評測](docs/SKYDIVE_ARENA_BENCHMARK.zh-CN.md) · [設計規範（`v0.9.0`）](docs/DESIGN.md) · [更新日誌](CHANGELOG.md) · [路線圖](docs/ROADMAP.md) · [QA 與實機驗證](qa/README.md)
+- [Skydive-Arena 實機評測](docs/SKYDIVE_ARENA_BENCHMARK.zh-CN.md) · [設計規範](docs/DESIGN.md) · [更新日誌](CHANGELOG.md) · [路線圖](docs/ROADMAP.md) · [QA 與實機驗證](qa/README.md)
 - [ADR-0001](docs/adr/0001-architecture-baseline.md) · [ADR-0002](docs/adr/0002-m1-readonly-boundaries.md) · [ADR-0003](docs/adr/0003-m15-controlled-execution.md) · [ADR-0004](docs/adr/0004-unified-launcher-roleui-ipc.md) · [ADR-0005](docs/adr/0005-m15-optional-accessibility-boundaries.md) · [ADR-0006](docs/adr/0006-cli-subscription-bridge-trust-boundary.md)
 - [簽章政策](docs/CODE_SIGNING_POLICY.md) · [隱私政策](https://dive.makeup/zh-tw/privacy) · [Apache-2.0](LICENSE)
 

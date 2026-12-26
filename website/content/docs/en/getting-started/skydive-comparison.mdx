@@ -11,7 +11,7 @@ If you want the live screen-annotation and voice-guided desktop workflow popular
 | Dimension | OpenAI Skydive (Proprietary) | Dive Makeup `v0.7.12` (Open-Source Alternative) |
 | :--- | :--- | :--- |
 | **OS Support** | macOS 26+ only at launch | **macOS 14+ (incl. macOS 26, AZERTY/QWERTZ/Dvorak + SCK app exclusion)**, **Windows 10/11 (dual-monitor focus + experimental Direct FluidCursor)**, **Linux (native Wayland Hyprland/Niri/Portal + X11 `XTEST` + `evdev` guard)** |
-| **License & Source** | Closed-source companion embedded in ChatGPT | **100% Clean-Room Apache-2.0** (OSI-approved Open Source) pure Go + MyGo Native GPU |
+| **License & Source** | Closed-source companion embedded in ChatGPT | **Apache-2.0 Open Source** (OSI-approved independent implementation) pure Go + MyGo Native GPU |
 | **Memory & Startup** | Heavy proprietary runtime | **~30 MB core native M1 UI** (excl. optional local GGUF engines), zero Electron, zero WebView |
 | **Models & Pricing** | Locked to ChatGPT Pro / Business Premium | **Native OpenCode Go (`#17`) + OpenAI/Codex `service_tier: "priority"` + exponential cooldown fallback on `429`/5xx + live session token & `nanodollars` cost HUD (`v0.7.10`) + 10-Platform Vault + Read-Only CLI Bridges + 5-Backend Local Engine** |
 | **Execution Speed & Accuracy** | Closed single-vendor loop | **10x mixed execution (`open_url`/`open_app` `<100ms`, `actions[1..4]`, Top-40 AX `element_id`) + shared alias normalization & atomic micro-batch repair (`v0.7.11`, `#18`) + non-locking `ErrObservationChanged` retry + `220ms` async click re-sample + 9-line scroll verify (`v0.7.10`)** |

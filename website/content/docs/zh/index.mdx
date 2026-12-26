@@ -4,7 +4,7 @@ description: 100% 纯 Go + MyGo 原生 GPU 打造的开源（Apache-2.0）跨平
 icon: book
 ---
 
-**Dive Makeup**（`v0.9.0`，`Apache-2.0` 开源协议）是一款 100% 洁净室从零打造的开源跨平台 **实时屏幕教学伙伴与可控 AI Computer Use 协作引擎**，采用 **Go 1.27.5（`CGO_ENABLED=0`）+ MyGo 原生 GPU** 实现。
+**Dive Makeup**（`v0.10.0`，`Apache-2.0` 开源协议）是一款独立研发的开源跨平台 **实时屏幕教学伙伴与可控 AI Computer Use 协作引擎**，采用 **Go 1.27.5（`CGO_ENABLED=0`）+ MyGo 原生 GPU** 实现。
 
 与一启动就索要全局辅助功能权限或捆绑笨重 Electron 浏览器的桌面 Agent 不同，Dive Makeup 启动时默认作为 **约 30 MB 内存的 M1 只读教学伙伴**（核心原生 M1 界面进程，不含可选本地 GGUF 推理引擎）运行——仅在屏幕透明穿透层上实时画圈指引，仅在您显式二次确认后才在隔离的 `SafetyBroker` 之后解锁受控执行能力（`M1.5+`）。
 
@@ -30,9 +30,16 @@ icon: book
 - **一流原生 OpenCode Go 预设与推理模型兼容（`v0.7.9`，`#17`）**：原生 **OpenCode Go**（`opencode.ai/inference/go/v1`）多模型 AI 平台预设（`deepseek-v4.1-flash`、`glm-5.4`、`kimi-k3.1-pro`、`minimax-m4`、`qwen3.8-flash` 及自定义模型）；在 Classic Planner、Realtime/Custom Tutor、L1 决策、L2 视觉定位、TurnJudge 与连通性探针全链路自动附带匿名每会话 `x-opencode-session` 路由头；模型感知推理抑制（默认 `thinking: {"type": "disabled"}`，强制推理模型自动回退 `reasoning_effort: "low"`，剥离 `<think>` 块，2048 token 预算与 45s 规划超时）；以及纯文本模型自动降级文本 + Top-40 AX 控件定位。
 - **macOS 审批后焦点恢复、像素补丁容差与触控板防误触加固（`v0.7.9`，`#18`）**：焦点恢复 RPC 前立即关闭 `dive-approval` 审批窗；审批后 `TargetRevision` 焦点回弹容错（仍严格保留窗口实例与边界校验）；`240x108` RGB 像素补丁验证避免标题栏 1-LSB SHA-256 着色误抢占（附带 90ms 审批后重绘沉降）；以及仅限审批弹窗内部生效的触控板微拖拽排除。
 
-### `v0.9.0` 更新亮点
+### `v0.10.0` 更新亮点
 
-- **北欧极光陶釉（Sculpted Ceramic & Klein Cobalt）视觉体系重塑（`v0.9.0`）**：全平台原生 GPU 界面深度重构——浅色模式采用温润丹麦石灰岩与珍珠陶釉质感（`#ECEAE4` / `#F8F7F4`）配画廊级克莱因钴蓝（`#1B5CFF`），并配套 **曜石黑陶（Obsidian Ceramic）** 深色模式（`#12151C` / `#1B202B`），覆盖全部 8 种界面语言。
+- **深浅水色主题、小潜（Xiaoqian）吉祥物与 4 卡片 Quick Settings（`v0.10.0`，`#38`）**：全新 **浅水（Shallow Water）** 浅色与 **深水（Deep Water）** 深色海洋质感主题，配统一 **小潜（Xiaoqian）** 吉祥物（空闲 `0fps` 静止省电）贯穿悬浮灵动岛、新手引导、练习画布、应用图标与托盘；点击齿轮即可打开单滚动 **4 卡片 Quick Settings**（内联语言下拉、回应风格、DeepSeek · Flash 屏幕任务预设及 `custom.api_key` 钥匙串槽位保留），并将 3 套离线练习沙盒重绘为 1280×720 矢量图。
+- **Append-Only KV-Cache、System-1/2 Reflector 与 Windows 11 `Skydive-Arena` 真机评测（`v0.10.0`）**：将多步 CUA 对话重构为前缀稳定的 Append-Only 流（`MaxInPrefixImages=2`、门控锚点帧、`16 frames / 8 MiB` 预算），引入同前缀 System-1/2 反思、`recall_step`、结构化工作记忆与 `obsgrid:v2` 防重复守卫。在 **Windows 11 LTSC 2024（`26100.1742`）`Skydive-Arena` Core 5** 真机黑盒评测中（零 DOM/CDP 注入）：**`GLM-5.4` `443.0`**（`53.7%` KV 命中）、**`DeepSeek-V4.1-Flash` R2 `416.6`**（`61.1%` KV 命中）、**`MiniMax-M4` `319.2`**（`67.8%` KV 命中）。
+- **极速语音响应、四拍零焦虑微反馈与长程 CUA 可靠性（`v0.10.0`）**：显式松开 PTT 跳过本地 SenseVoice `680ms` 合并窗并并发截图与代次围栏 `SpeculativeSTT`；新增 `~60ms` 轻柔 `EarconAck`、即时听到回显与 30fps 执行扫光；Set-of-Marks（最多 48 控件）、`15 → 25` 动态步数 + `0600` 检查点与 **继续执行（+15 步）**、`inspect_roi` Q90 局部放大、作用域本地数据与隐私清理、系统休眠唤醒自愈以及 OpenAI `gpt-5*`/`gpt-6*`/`o1`/`o3`/`o4*` `max_completion_tokens` 兼容。
+- **Scoped WindowLock MCP Observe 与 `#28` / `#32`–`#37` 修复（`v0.10.0`）**：Linux Wayland `ScreenCast.SelectSources` 与非阻塞按键释放（`#28`）；Windows 11 自接管、静止页 DXGI 误漂移与 `-classic-ui-lang` 修复（`#32`）；QuickInput Enter 提交修复（`#33`）；**Scoped WindowLock MCP 观测**（窗口外 `#0F172A` 像素遮罩与 fail-closed 脱敏，`#34`）；实时标注 `TargetRevision` 时序修复（`#35`）；macOS 后台受保护终端 `excludingWindows:` 遮挡修复（`#36`）；OpenCode Go 就绪状态修复（`#37`）。
+
+### `v0.9.0` 历史亮点
+
+- **北欧极光陶釉（Sculpted Ceramic & Klein Cobalt）视觉体系重塑（`v0.9.0`）**：上一代全平台原生 GPU 界面重构——浅色石灰岩质感（`#ECEAE4` / `#F8F7F4`）配克莱因钴蓝（`#1B5CFF`）及 **曜石黑陶** 深色模式，覆盖全部 8 种界面语言。
 - **三态悬浮灵动岛与 460px 统一任务面板（`v0.9.0`）**：全新三态陶釉灵动岛（静默胶囊、实时步骤条与可展开的 **460px 统一任务抽屉**），集成任务记录、模式速切、语音状态与毫秒级 `Esc` / 停止抢占。
 - **精简 3 步新手引导与 3 页式控制中心（`v0.9.0`）**：首次启动收敛为清爽的 **3 步引导（授权 → 连接 AI → 试一句）**，控制中心收口为 **AI 与语音 / 安全与权限 / 通用** 3 个核心主页面，并将分角色模型、本地引擎、CLI 桥接与密钥库收纳至按需展开的高级抽屉。
 - **新增 MOSS（`Nex-N2.6`）与统一模型配置体验（`v0.9.0`）**：原生接入 **MOSS**（`platform.moss.cn` / `Nex-N2.6`），并与通义千问、Gemini 4 Live、OpenAI Realtime/Responses、豆包、OpenCode Go 及 5 大本地回环引擎无缝协同。
@@ -77,7 +84,7 @@ icon: book
 - **MCP `divemakeup_observe` + 内联 `observe: true`、Google Antigravity 宿主预设、冷却回退与会话费用 HUD（`v0.7.10`）**：由 `SafetyBroker` 权威签发单次 30 秒有效观察令牌；支持 `--print-mcp-config --mcp-host antigravity`（同步支持 Claude、Cursor、Codex、OpenCode）；`429`/5xx 指数退避冷却模型回退；实时会话 Token 与 `nanodollars` 费用 HUD；以及 OpenAI/Codex `service_tier: "priority"`。
 - **轻量离线语音 `SenseVoice-Small int8`（约 166 MB）（`v0.7.10`）**：体积较 Whisper（518 MB）缩小 68%，基于零常驻内存 `sherpa-onnx v2.0.4`（`Apache-2.0`）+ `SenseVoiceSmall`（`FunASR Model License`），本地 `/v1/audio/transcriptions` 回环端点强制启用 256-bit Bearer 鉴权。
 
-![Dive Makeup v0.9.0 北欧极光陶釉悬浮灵动岛与控制中心](/screenshots/zh/macos-real-desktop.png)
+![Dive Makeup v0.10.0 深浅水色主题悬浮灵动岛与控制中心](/screenshots/zh/macos-real-desktop.png)
 
 ## 快速导航
 
@@ -115,5 +122,5 @@ icon: book
 </Cards>
 
 <Callout type="info" title="商标与独立性声明">
-  <em>Skydive</em> 与 <em>ChatGPT</em> 为 OpenAI 旗下产品/商标。<strong>Dive Makeup</strong> 是一款独立研发、100% 洁净室 <strong>Apache-2.0</strong>（OSI 认证开源）的 Skydive 替代项目，与 OpenAI 无任何隶属、赞助或背书关系。
+  <em>Skydive</em> 与 <em>ChatGPT</em> 为 OpenAI 旗下产品/商标。<strong>Dive Makeup</strong> 是一款独立研发的开源 <strong>Apache-2.0</strong>（OSI 认证开源）Skydive 替代项目，与 OpenAI 无任何隶属、赞助或背书关系。
 </Callout>

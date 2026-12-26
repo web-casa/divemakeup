@@ -1,14 +1,14 @@
 import { useId, type SVGProps } from 'react';
 
 /**
- * Official Dive Makeup software icon (1:1 match with packaging/assets/logo.svg & icon-1024.png):
- * Glacier light squircle + sky-to-cobalt open guidance ring + rounded pointer dart.
+ * Official Dive Makeup Xiaoqian (小潜) software icon
+ * (1:1 match with packaging/assets/logo.svg & icon-1024.png):
+ * Deep/Shallow water squircle + Xiaoqian diving mascot + waves & bubbles.
  */
 export function BrandLogo(props: SVGProps<SVGSVGElement>) {
   const uid = useId().replace(/:/g, '');
-  const bgId = `dm-bg-${uid}`;
-  const ringId = `dm-ring-${uid}`;
-  const cursorId = `dm-cursor-${uid}`;
+  const waterId = `dm-water-${uid}`;
+  const frameId = `dm-frame-${uid}`;
 
   return (
     <svg
@@ -19,39 +19,36 @@ export function BrandLogo(props: SVGProps<SVGSVGElement>) {
       {...props}
     >
       <defs>
-        <linearGradient id={bgId} x1="80" y1="40" x2="432" y2="472" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="70%" stopColor="#FAFDFE" />
-          <stop offset="100%" stopColor="#F1F6FC" />
+        <linearGradient id={waterId} x1="232" y1="40" x2="280" y2="472" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#BEEFF2" />
+          <stop offset="50%" stopColor="#68CCDA" />
+          <stop offset="100%" stopColor="#18809C" />
         </linearGradient>
-        <linearGradient id={ringId} x1="130" y1="130" x2="352" y2="372" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#58C1F8" />
-          <stop offset="48%" stopColor="#3C83F6" />
-          <stop offset="100%" stopColor="#3052DF" />
-        </linearGradient>
-        <linearGradient id={cursorId} x1="248" y1="248" x2="386" y2="386" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#4CA9F6" />
-          <stop offset="52%" stopColor="#3771EF" />
-          <stop offset="100%" stopColor="#2E50DC" />
-        </linearGradient>
+        <clipPath id={frameId}>
+          <path d="M 138.50 40.00 L 373.50 40.00 C 430.63 40.00 472.00 81.37 472.00 138.50 L 472.00 373.50 C 472.00 430.63 430.63 472.00 373.50 472.00 L 138.50 472.00 C 81.37 472.00 40.00 430.63 40.00 373.50 L 40.00 138.50 C 40.00 81.37 81.37 40.00 138.50 40.00 Z" />
+        </clipPath>
       </defs>
-      <path
-        d="M 138.50 40.00 L 373.50 40.00 C 430.63 40.00 472.00 81.37 472.00 138.50 L 472.00 373.50 C 472.00 430.63 430.63 472.00 373.50 472.00 L 138.50 472.00 C 81.37 472.00 40.00 430.63 40.00 373.50 L 40.00 138.50 C 40.00 81.37 81.37 40.00 138.50 40.00 Z"
-        fill={`url(#${bgId})`}
-        stroke="#DCE7F5"
-        strokeWidth="8"
-      />
-      <path
-        d="M 251.95 357.72 A 114.00 114.00 0 1 1 357.72 251.95"
-        stroke={`url(#${ringId})`}
-        strokeWidth="28"
-        strokeLinecap="round"
-        fill="none"
-      />
-      <path
-        d="M 267.11 252.38 A 11.50 11.50 0 0 0 252.38 267.11 L 293.31 380.02 A 11.50 11.50 0 0 0 314.21 381.61 L 336.03 341.61 A 14.00 14.00 0 0 1 341.61 336.03 L 381.61 314.21 A 11.50 11.50 0 0 0 380.02 293.31 Z"
-        fill={`url(#${cursorId})`}
-      />
+      <g clipPath={`url(#${frameId})`}>
+        <rect x="40" y="40" width="432" height="432" fill={`url(#${waterId})`} />
+        <g transform="translate(87.6 88.2) scale(2.9)">
+          <path d="M98 60 V18 Q98 10 90 10" stroke="#FF8A1F" strokeWidth="9.6" strokeLinecap="round" fill="none" />
+          <circle cx="56" cy="62" r="48" fill="#4A94FF" />
+          <path d="M18 88 C27 102 41 110 56 110 C72 110 87 102 96 89 Q58 105 18 88 Z" fill="#2F75E6" />
+          <path d="M10 50 H20 M92 50 H102" stroke="#FF8A1F" strokeWidth="8" strokeLinecap="round" />
+          <rect x="19" y="29" width="74" height="42" rx="20" fill="#FF8A1F" />
+          <rect x="25" y="35" width="62" height="30" rx="14" fill="#EAFAFF" />
+          <circle cx="44" cy="50" r="5.2" fill="#10264D" />
+          <circle cx="68" cy="50" r="5.2" fill="#10264D" />
+          <circle cx="45.8" cy="48" r="1.7" fill="#FFFFFF" />
+          <circle cx="69.8" cy="48" r="1.7" fill="#FFFFFF" />
+          <path d="M49 80 Q56 88 63 80" stroke="#10264D" strokeWidth="4.8" strokeLinecap="round" fill="none" />
+        </g>
+        <path d="M40 372 q47.5 -18 95 0 t95 0 t95 0 t95 0 t95 0 V472 H40 Z" fill="#38B0C6" fillOpacity="0.86" />
+        <path d="M40 372 q47.5 -18 95 0 t95 0 t95 0 t95 0 t95 0" stroke="#FFFFFF" strokeOpacity="0.75" strokeWidth="6" fill="none" />
+        <path d="M40 414 q37.5 -14 75 0 t75 0 t75 0 t75 0 t75 0 t75 0 V472 H40 Z" fill="#167A96" />
+        <circle cx="414" cy="134" r="14" fill="#FFFFFF" fillOpacity="0.25" stroke="#FFFFFF" strokeWidth="4.8" />
+        <circle cx="430" cy="100" r="8" fill="#FFFFFF" fillOpacity="0.25" stroke="#FFFFFF" strokeWidth="4.8" />
+      </g>
     </svg>
   );
 }

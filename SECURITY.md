@@ -4,12 +4,12 @@ Dive Makeup takes security seriously. Thank you for helping keep users and their
 
 ## Supported Versions
 
-Security fixes are maintained for the current minor release line. Older releases are not patched; please verify findings against `main` or the latest `0.9.x` release when possible.
+Security fixes are maintained for the current minor release line. Older releases are not patched; please verify findings against `main` or the latest `0.10.x` release when possible.
 
 | Version | Supported |
 | :--- | :---: |
-| `0.9.x` | Yes |
-| `< 0.9.0` | No |
+| `0.10.x` | Yes |
+| `< 0.10.0` | No |
 
 ## Reporting a Vulnerability
 

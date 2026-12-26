@@ -382,7 +382,7 @@ func TestExportAllLangsShowcaseScreenshots(t *testing.T) {
 		})
 		repState := NewReplayUIState(langSig, repStore)
 		repState.Theme.Set(ThemeLight)
-		repState.TaskHeader.Set(item.repTitle + " (v0.9.0)")
+		repState.TaskHeader.Set(item.repTitle + " (v0.10.0)")
 		repState.ExclusionVerifier = func() bool { return true }
 		repState.OnSuspendSharing = func(string) bool { return true }
 		repState.RefreshFromStore()

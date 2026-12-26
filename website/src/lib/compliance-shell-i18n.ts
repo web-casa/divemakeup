@@ -38,7 +38,7 @@ export const COMPLIANCE_SHELL_COPY: Record<SiteLocale, ComplianceShellCopy> = {
       support: 'Support',
       releases: 'GitHub Releases',
       disclaimer:
-        'Skydive and ChatGPT are trademarks of OpenAI. Dive Makeup is an independent, 100% clean-room Apache-2.0 open-source project not affiliated with OpenAI.',
+        'Skydive and ChatGPT are trademarks of OpenAI. Dive Makeup is an independent Apache-2.0 open-source project not affiliated with OpenAI.',
     },
     languageLabel: 'Language',
     lastUpdatedLabel: 'Last updated',
@@ -59,7 +59,7 @@ export const COMPLIANCE_SHELL_COPY: Record<SiteLocale, ComplianceShellCopy> = {
       support: '技术支持',
       releases: 'GitHub Releases',
       disclaimer:
-        'Skydive 与 ChatGPT 为 OpenAI 商标。Dive Makeup 为独立研发的 100% 洁净室 Apache-2.0 开源项目，与 OpenAI 无任何隶属、赞助或背书关系。',
+        'Skydive 与 ChatGPT 为 OpenAI 商标。Dive Makeup 为独立研发的 Apache-2.0 开源项目，与 OpenAI 无任何隶属、赞助或背书关系。',
     },
     languageLabel: '界面语言',
     lastUpdatedLabel: '最后更新',
@@ -80,7 +80,7 @@ export const COMPLIANCE_SHELL_COPY: Record<SiteLocale, ComplianceShellCopy> = {
       support: '技術支援',
       releases: 'GitHub Releases',
       disclaimer:
-        'Skydive 與 ChatGPT 為 OpenAI 商標。Dive Makeup 為獨立開發之 100% 潔淨室 Apache-2.0 開源專案，與 OpenAI 無任何隸屬、贊助或背書關係。',
+        'Skydive 與 ChatGPT 為 OpenAI 商標。Dive Makeup 為獨立開發之 Apache-2.0 開源專案，與 OpenAI 無任何隸屬、贊助或背書關係。',
     },
     languageLabel: '介面語言',
     lastUpdatedLabel: '最後更新',
@@ -101,7 +101,7 @@ export const COMPLIANCE_SHELL_COPY: Record<SiteLocale, ComplianceShellCopy> = {
       support: 'サポート',
       releases: 'GitHub Releases',
       disclaimer:
-        'Skydive および ChatGPT は OpenAI の商標です。Dive Makeup は OpenAI と一切の提携・後援関係のない独立した 100% クリーンルーム Apache-2.0 オープンソースプロジェクトです。',
+        'Skydive および ChatGPT は OpenAI の商標です。Dive Makeup は OpenAI と一切の提携・後援関係のない独立した Apache-2.0 オープンソースプロジェクトです。',
     },
     languageLabel: '言語',
     lastUpdatedLabel: '最終更新日',
@@ -143,7 +143,7 @@ export const COMPLIANCE_SHELL_COPY: Record<SiteLocale, ComplianceShellCopy> = {
       support: '지원',
       releases: 'GitHub Releases',
       disclaimer:
-        'Skydive 및 ChatGPT는 OpenAI의 상표입니다. Dive Makeup은 OpenAI와 무관한 독립 100% 클린룸 Apache-2.0 오픈소스 프로젝트입니다.',
+        'Skydive 및 ChatGPT는 OpenAI의 상표입니다. Dive Makeup은 OpenAI와 무관한 독립 Apache-2.0 오픈소스 프로젝트입니다.',
     },
     languageLabel: '언어',
     lastUpdatedLabel: '최종 업데이트',

@@ -287,7 +287,7 @@ export function FlagshipV3Home({ locale }: { locale: SiteLocale }) {
           </div>
 
           <div className="ceramic-tray stage-canvas-grid mt-8 overflow-hidden rounded-[32px] p-5 sm:p-8">
-            {/* Simulated v0.9.0 3-State Sculpted Ceramic Floating Island */}
+            {/* Simulated v0.10.0 3-State Sculpted Ceramic Floating Island */}
             <div className="island-glass mx-auto mb-6 flex max-w-[500px] flex-wrap items-center justify-between gap-3 rounded-full px-3.5 py-2">
               <div className="flex items-center gap-2.5">
                 {/* 6-Dot Tactile Drag Handle */}
@@ -446,7 +446,7 @@ export function FlagshipV3Home({ locale }: { locale: SiteLocale }) {
         </div>
       </section>
 
-      {/* Interactive 8-Chapter v0.9.0 Session Showcase with Real macOS 14 Captures */}
+      {/* Interactive 8-Chapter v0.10.0 Session Showcase with Real macOS 14 Captures */}
       <section id="how" className="px-5 py-16 sm:px-6 sm:py-22">
         <div className="mx-auto max-w-[1120px]">
           <h2 className="max-w-2xl text-balance text-[clamp(2rem,4.4vw,3.3rem)] leading-[1.08] font-semibold tracking-[-0.032em] text-[#141821] dark:text-[#f2f4f8]">

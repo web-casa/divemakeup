@@ -4,7 +4,7 @@ description: Open-source (Apache-2.0), cross-platform OpenAI Skydive alternative
 icon: book
 ---
 
-**Dive Makeup** (`v0.9.0`, Apache-2.0) is an open-source, cross-platform real-time visual desktop tutor and controllable AI Computer Use companion built cleanly from scratch in **Go 1.27.5 (`CGO_ENABLED=0`) + MyGo Native GPU**.
+**Dive Makeup** (`v0.10.0`, Apache-2.0) is an open-source, cross-platform real-time visual desktop tutor and controllable AI Computer Use companion built independently in **Go 1.27.5 (`CGO_ENABLED=0`) + MyGo Native GPU**.
 
 Unlike browser-wrapped desktop agents that demand sweeping automation privileges on first launch, Dive Makeup boots as a **~30 MB read-only visual tutor** (core native M1 UI process; excludes optional local GGUF inference engines) (`M1`) that draws transparent click-through annotations on your screen, and only unlocks OS input execution (`M1.5+`) after explicit confirmation behind an isolated `SafetyBroker`.
 
@@ -30,9 +30,16 @@ Unlike browser-wrapped desktop agents that demand sweeping automation privileges
 - **First-Class OpenCode Go Preset & Reasoning-Model Compatibility (`v0.7.9`, `#17`)**: Native **OpenCode Go** (`opencode.ai/inference/go/v1`) multi-model AI platform preset (`deepseek-v4.1-flash`, `glm-5.4`, `kimi-k3.1-pro`, `minimax-m4`, `qwen3.8-flash`, plus custom model input); automatic anonymous per-session `x-opencode-session` routing headers across Classic Planner, Realtime/Custom Tutor, L1 Decision, L2 Visual Grounding, TurnJudge, and connection probes; model-aware reasoning suppression (`thinking: {"type": "disabled"}` with automatic fallback to `reasoning_effort: "low"` for always-reasoning models, `<think>` block stripping, 2048-token budget & 45s planner timeout); and automatic text + Top-40 AX control fallback for text-only models.
 - **macOS Post-Approval Focus Recovery, Patch Tolerance & Trackpad Click Hardening (`v0.7.9`, `#18`)**: Immediate pre-RPC `dive-approval` dismissal before focus recovery, post-approval `TargetRevision` focus-bounce resilience preserving strict window-instance & bounds checks, `240x108` RGB pixel-patch verification without 1-LSB SHA-256 titlebar tint preemption (with 90ms post-approval repaint settle), and trackpad micro-drag exclusion strictly inside the approval dialog.
 
-### What's New in `v0.9.0`
+### What's New in `v0.10.0`
 
-- **Nordic Sculpted Ceramic & Klein Cobalt Visual Redesign (`v0.9.0`)**: Complete native GPU visual overhaul across macOS, Windows, and Linux — warm matte limestone surfaces (`#ECEAE4` / `#F8F7F4`) paired with gallery Klein Cobalt (`#1B5CFF`) accents in Light Mode, plus a matching **Obsidian Ceramic** Dark Mode (`#12151C` / `#1B202B`), verified end-to-end on real macOS 14 across all 8 UI locales.
+- **Deep/Shallow Water Themes, Xiaoqian Mascot & 4-Card Quick Settings (`v0.10.0`, `#38`)**: New **Shallow Water** (Light) and **Deep Water** (Dark) ocean-tinted themes with crisp WCAG AA contrast, unified **Xiaoqian (小潜)** mascot (`0fps` idle rest to save battery) across Floating Island, Onboarding, Practice Sheets, App Icon, and tray glyph, plus a compact single-scroll **4-card Quick Settings** drawer (inline UI language dropdown, Response Style selector, DeepSeek · Flash screen-task preset, and preserved `custom.api_key` Keychain slots) and vector-redrawn 1280×720 offline practice sandboxes.
+- **Append-Only KV-Cache, System-1/2 Reflector & `Skydive-Arena` Real-OS Benchmark (`v0.10.0`)**: Restructures multi-step CUA turns into append-only prefix-stable flows (`MaxInPrefixImages=2`, gated anchor frame, `16 frames / 8 MiB` budget) with same-prefix System-1/2 reflection, `recall_step`, structured working memory, and `obsgrid:v2` repeat guard. Verified on real **Windows 11 LTSC 2024 (`26100.1742`) `Skydive-Arena` Core 5** (zero DOM/CDP injection): **`GLM-5.4` `443.0`** (`53.7%` KV hit), **`DeepSeek-V4.1-Flash` R2 `416.6`** (`61.1%` KV hit), and **`MiniMax-M4` `319.2`** (`67.8%` KV hit).
+- **Faster Voice-to-Action, 4-Beat Micro-Feedback & Long-Horizon CUA Reliability (`v0.10.0`)**: Explicit PTT release bypasses the `680ms` local SenseVoice coalescer with concurrent screen capture + generation-fenced `SpeculativeSTT`, soft `~60ms` `EarconAck` + live heard-word echo & 30fps executing light sweep, Set-of-Marks (up to 48 controls), `15 → 25` dynamic steps with `0600` checkpoints and **Continue (+15 steps)**, `inspect_roi` Q90 zoom crops, scoped Local Data & Privacy Cleanup, OS sleep/wake auto-heal, and OpenAI `gpt-5*`/`gpt-6*`/`o1`/`o3`/`o4*` `max_completion_tokens` compatibility.
+- **Scoped WindowLock MCP Observe & Fixes (`#28`, `#32`–`#37`)**: Linux Wayland `ScreenCast.SelectSources` & non-blocking key/button release (`#28`), Windows 11 self-takeover/static DXGI patch-drift fix & `-classic-ui-lang` (`#32`), QuickInput Enter submit (`#33`), **Scoped WindowLock MCP Observation** with `#0F172A` pixel masking & fail-closed redaction (`#34`), live annotation `TargetRevision` ordering (`#35`), macOS protected background Terminal `excludingWindows:` occlusion (`#36`), and OpenCode Go readiness status (`#37`).
+
+### Earlier in `v0.9.0`
+
+- **Nordic Sculpted Ceramic & Klein Cobalt Visual Redesign (`v0.9.0`)**: Previous native GPU visual overhaul across macOS, Windows, and Linux — warm matte limestone surfaces (`#ECEAE4` / `#F8F7F4`) paired with Klein Cobalt (`#1B5CFF`) accents and Obsidian Ceramic Dark Mode, verified on macOS 14 across all 8 UI locales.
 - **3-State Floating Island & 460px Unified Task Panel (`v0.9.0`)**: Tactile 3-state Floating Island (idle pill, active step-progress strip, and expandable **460px Unified Task Panel** with inline task history, quick mode switch, voice status, and instant `Esc` / Stop preemption).
 - **Streamlined 3-Step Onboarding & 3-Page Control Center (`v0.9.0`)**: Simplified 3-step first-run flow (**Permissions → Connect AI → Try one**) and a calm 3-page Control Center (**AI & Voice**, **Safety & Permissions**, **General**) with collapsible advanced drawers for Role Routing, Local Engines, CLI Bridges, and the 10-platform Keychain Vault.
 - **MOSS (`Nex-N2.6`) & Unified Model Selection (`v0.9.0`)**: Adds native **MOSS** (`platform.moss.cn`, `Nex-N2.6`) support alongside Qwen3.8 Omni, Gemini 4 Live, OpenAI Realtime/Responses, Doubao, OpenCode Go, and 5 local loopback backends (`llama-server`, Ollama, LM Studio, AMD Lemonade, Apple oMLX).
@@ -77,7 +84,7 @@ Unlike browser-wrapped desktop agents that demand sweeping automation privileges
 - **MCP `divemakeup_observe` + Inline `observe: true`, Antigravity Host Preset, Cooldown Fallback & Session Cost HUD (`v0.7.10`)**: Authoritative `SafetyBroker` single-use 30s observation tokens, `--print-mcp-config --mcp-host antigravity` (plus Claude, Cursor, Codex, OpenCode), exponential cooldown model fallback on `429`/5xx, live session token & `nanodollars` cost HUD, and OpenAI/Codex `service_tier: "priority"`.
 - **Lightweight Offline Speech `SenseVoice-Small int8` (~166 MB) (`v0.7.10`)**: 68% smaller than Whisper 518 MB, zero-idle-RAM `sherpa-onnx v2.0.4` (`Apache-2.0`) + `SenseVoiceSmall` (`FunASR Model License`) with 256-bit Bearer-authenticated loopback `/v1/audio/transcriptions`.
 
-![Dive Makeup v0.9.0 Nordic Sculpted Ceramic Floating Island & Control Center](/screenshots/en/macos-real-desktop.png)
+![Dive Makeup v0.10.0 Deep/Shallow Water Floating Island & Control Center](/screenshots/en/macos-real-desktop.png)
 
 ## Explore the Documentation
 
@@ -115,5 +122,5 @@ Unlike browser-wrapped desktop agents that demand sweeping automation privileges
 </Cards>
 
 <Callout type="info" title="Trademark & Independence Notice">
-  <em>Skydive</em> and <em>ChatGPT</em> are products/trademarks of OpenAI. <strong>Dive Makeup</strong> is an independent, 100% clean-room <strong>Apache-2.0</strong> (OSI-approved Open Source) Skydive alternative and is not affiliated with, sponsored by, or endorsed by OpenAI.
+  <em>Skydive</em> and <em>ChatGPT</em> are products/trademarks of OpenAI. <strong>Dive Makeup</strong> is an independent, open-source <strong>Apache-2.0</strong> (OSI-approved Open Source) Skydive alternative and is not affiliated with, sponsored by, or endorsed by OpenAI.
 </Callout>

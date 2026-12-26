@@ -45,7 +45,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/hero-dark.png" />
   <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/en/hero-light.png" />
-  <img src="./docs/assets/readme/en/hero-light.png" width="100%" alt="Dive Makeup v0.9.0 Nordic Sculpted Ceramic interface — Floating Island, Unified Task Panel, and 3-Tab Control Center" />
+  <img src="./docs/assets/readme/en/hero-light.png" width="100%" alt="Dive Makeup v0.10.0 Deep/Shallow Water &amp; Xiaoqian interface — Floating Island, Unified Task Panel, and Quick Settings" />
 </picture>
 
 </div>
@@ -55,14 +55,14 @@
 
 ---
 
-## What's New in v0.9.0
+## What's New in v0.10.0
 
-- **Nordic Sculpted Ceramic Design (Light &amp; Dark)** — Matte limestone &amp; obsidian ceramic surfaces with Klein Cobalt accents, WCAG AA contrast across every token, and 12 original illustrations.
-- **3-State Compact Floating Island** — Calm ceramic idle pill, real-time Klein Cobalt acoustic waves while listening, and a glowing execution bar with live step badge (`Step N`) and instant Stop.
-- **Unified Task Panel (`460px`)** — Honest live step route (no fabricated total steps), Recent Tasks with one-click **Replay** and **0-LLM deterministic Undo**, plus a compact Safety / Voice bar.
-- **3-Tab Control Center &amp; 3-Step Onboarding** — Consolidated from 7 tabs into **AI &amp; Voice**, **Safety &amp; Permissions**, and **General**; streamlined onboarding (`1 Permissions` → `2 Connect AI` → `3 Try one`) with 4 everyday starter chips across 8 languages.
+- **Deep &amp; Shallow Water Dual Themes &amp; Xiaoqian Mascot** — Calm ocean-inspired light and dark themes with `0fps` idle power saving, redesigned app and tray icons, layered sea-surface onboarding, and 3 vector practice scenes.
+- **4-Card Single-Scroll Quick Settings** — Streamlined layout with a language dropdown, working **Response Style** selector, **DeepSeek · Flash** preset, and preserved custom Keychain credentials.
+- **Append-Only KV-Cache + System-1/2 Same-Prefix Reflector** — Evaluated on real **Windows 11** Core 5 in `Skydive-Arena`: **`GLM-5.4` `443.0`**, **`DeepSeek-V4.1-Flash` R2 `416.6`**, and **`MiniMax-M4` `319.2`**.
+- **Low-Latency Voice-to-Action, Long-Horizon CUA &amp; Community Fixes** — 48-element SoM grounding, `15→25` dynamic step budget with one-click resume, scoped `WindowLock` MCP Observe (`#34`), fixes for `#28`/`#32`–`#37`, and [`SECURITY.md`](./SECURITY.md).
 
-See **[`CHANGELOG.md`](./CHANGELOG.md)** or **[GitHub Releases](https://github.com/web-casa/divemakeup/releases)** for the full version history (`v0.2` – `v0.9.0`).
+See **[`CHANGELOG.md`](./CHANGELOG.md)** or **[GitHub Releases](https://github.com/web-casa/divemakeup/releases)** for the full version history (`v0.2` – `v0.10.0`).
 
 ---
 
@@ -125,7 +125,7 @@ See **[`CHANGELOG.md`](./CHANGELOG.md)** or **[GitHub Releases](https://github.c
 
 Looking for an open-source, cross-platform alternative to proprietary desktop companions like **OpenAI Skydive**?
 
-| | Dive Makeup `v0.9.0` | Typical Closed Companion |
+| | Dive Makeup `v0.10.0` | Typical Closed Companion |
 | :--- | :--- | :--- |
 | **Platforms** | **macOS 14+**, **Windows 10/11**, **Linux (Wayland &amp; X11)** (`arm64` &amp; `amd64`) | Single OS / latest release only |
 | **Footprint** | **100% Pure Go + MyGo GPU** (~30 MB RAM, `CGO_ENABLED=0`, zero Electron) | Heavy browser runtime |
@@ -208,9 +208,9 @@ make bench
 make visual-offline
 
 # Local installers
-VERSION=0.9.0 ARCH=arm64 ./scripts/package_macos.sh
-VERSION=0.9.0 ARCH=amd64 ./scripts/package_windows.sh
-VERSION=0.9.0 ARCH=amd64 ./scripts/package_linux.sh
+VERSION=0.10.0 ARCH=arm64 ./scripts/package_macos.sh
+VERSION=0.10.0 ARCH=amd64 ./scripts/package_windows.sh
+VERSION=0.10.0 ARCH=amd64 ./scripts/package_linux.sh
 ```
 
 </details>
@@ -238,7 +238,7 @@ Dive Makeup splits its native GPU UI from a **Zero-MyGo pure-Go core** across 7 
 | `cmd/dive-runtime` | Realtime + Classic dual-engine planner &amp; CLI bridges | Zero-MyGo, zero Broker/Executor/Store |
 | `cmd/dive-mcp` | Official Go MCP 2.0 (`stdio` + loopback HTTP/SSE) | Zero-MyGo, Observe-First guard |
 
-- **Docs &amp; Specs**: [Skydive-Arena Benchmark](docs/SKYDIVE_ARENA_BENCHMARK.md) · [Design System (`v0.9.0`)](docs/DESIGN.md) · [Product Overview](PRODUCT.md) · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md) · [QA &amp; Real-OS E2E](qa/README.md)
+- **Docs &amp; Specs**: [Skydive-Arena Benchmark](docs/SKYDIVE_ARENA_BENCHMARK.md) · [Design System](docs/DESIGN.md) · [Product Overview](PRODUCT.md) · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md) · [QA &amp; Real-OS E2E](qa/README.md)
 - **ADRs**: [ADR-0001](docs/adr/0001-architecture-baseline.md) · [ADR-0002](docs/adr/0002-m1-readonly-boundaries.md) · [ADR-0003](docs/adr/0003-m15-controlled-execution.md) · [ADR-0004](docs/adr/0004-unified-launcher-roleui-ipc.md) · [ADR-0005](docs/adr/0005-m15-optional-accessibility-boundaries.md) · [ADR-0006](docs/adr/0006-cli-subscription-bridge-trust-boundary.md)
 - **Compliance**: [Code Signing Policy](docs/CODE_SIGNING_POLICY.md) · [Privacy Policy](https://dive.makeup/privacy) · [Support](https://dive.makeup/support) · [Apache-2.0 License](LICENSE)
 

@@ -179,7 +179,7 @@ export const HOME_COPY_B: Record<'de' | 'ko' | 'es' | 'fr', HomeLocaleCopy> = {
     },
     compare: {
       title: 'Warum Teams Dive Makeup statt dem geschlossenen Skydive wählen.',
-      subtitle: '100% Clean-Room Apache-2.0 (Open Source) — offen prüfbar, plattformübergreifend und nach dem Prinzip minimaler Rechte.',
+      subtitle: 'Unabhängiges Apache-2.0 Open-Source-Projekt — offen prüfbar, plattformübergreifend und nach dem Prinzip minimaler Rechte.',
       colDim: 'Merkmal',
       colClosed: 'Proprietäres Skydive',
       colDive: `Dive Makeup v${latestVersion}`,
@@ -232,7 +232,7 @@ export const HOME_COPY_B: Record<'de' | 'ko' | 'es' | 'fr', HomeLocaleCopy> = {
         },
         {
           q: 'Gehört Dive Makeup zu OpenAI Skydive?',
-          a: 'Nein. Dive Makeup ist ein unabhängiges, 100% Clean-Room Apache-2.0 Open-Source-Projekt in Go und MyGo.',
+          a: 'Nein. Dive Makeup ist ein unabhängiges Apache-2.0 Open-Source-Projekt in Go und MyGo.',
         },
       ],
     },
@@ -423,7 +423,7 @@ export const HOME_COPY_B: Record<'de' | 'ko' | 'es' | 'fr', HomeLocaleCopy> = {
     },
     compare: {
       title: '폐쇄형 Skydive 대신 Dive Makeup을 선택하는 이유.',
-      subtitle: '100% 클린룸 Apache-2.0 (오픈소스) — 투명한 소스 감사, 크로스플랫폼 자유, 최소 권한 보안.',
+      subtitle: '독립 Apache-2.0 오픈소스 — 투명한 소스 감사, 크로스플랫폼 자유, 최소 권한 보안.',
       colDim: '비교 항목',
       colClosed: 'OpenAI Skydive (비공개)',
       colDive: `Dive Makeup v${latestVersion} (오픈소스)`,
@@ -476,13 +476,13 @@ export const HOME_COPY_B: Record<'de' | 'ko' | 'es' | 'fr', HomeLocaleCopy> = {
         },
         {
           q: 'OpenAI Skydive와 공식적인 관련이 있나요?',
-          a: '없습니다. Dive Makeup은 Go와 MyGo로 처음부터 클린룸 개발한 독립 Apache-2.0 오픈소스 프로젝트입니다.',
+          a: '없습니다. Dive Makeup은 Go와 MyGo로 독립 개발한 Apache-2.0 오픈소스 프로젝트입니다.',
         },
       ],
     },
     footer: {
       disclaimer:
-        'Skydive 및 ChatGPT는 OpenAI의 상표입니다. Dive Makeup은 OpenAI와 무관한 독립 100% 클린룸 Apache-2.0 오픈소스 프로젝트입니다.',
+        'Skydive 및 ChatGPT는 OpenAI의 상표입니다. Dive Makeup은 OpenAI와 무관한 독립 Apache-2.0 오픈소스 프로젝트입니다.',
       docs: '문서 (EN)',
       privacy: '개인정보 처리방침',
       support: '지원',
@@ -667,7 +667,7 @@ export const HOME_COPY_B: Record<'de' | 'ko' | 'es' | 'fr', HomeLocaleCopy> = {
     },
     compare: {
       title: 'Por qué los equipos eligen Dive Makeup frente al Skydive cerrado.',
-      subtitle: 'Código abierto Apache-2.0 100% clean-room: auditable, multiplataforma y de privilegio mínimo.',
+      subtitle: 'Código abierto Apache-2.0 independiente: auditable, multiplataforma y de privilegio mínimo.',
       colDim: 'Dimensión',
       colClosed: 'Skydive propietario',
       colDive: `Dive Makeup v${latestVersion}`,
@@ -720,7 +720,7 @@ export const HOME_COPY_B: Record<'de' | 'ko' | 'es' | 'fr', HomeLocaleCopy> = {
         },
         {
           q: '¿Tiene Dive Makeup relación con OpenAI Skydive?',
-          a: 'No. Es un proyecto independiente Apache-2.0 de código abierto 100% clean-room escrito desde cero en Go y MyGo.',
+          a: 'No. Es un proyecto independiente Apache-2.0 de código abierto escrito en Go y MyGo.',
         },
       ],
     },
@@ -911,7 +911,7 @@ export const HOME_COPY_B: Record<'de' | 'ko' | 'es' | 'fr', HomeLocaleCopy> = {
     },
     compare: {
       title: 'Pourquoi choisir Dive Makeup plutôt que Skydive fermé.',
-      subtitle: '100% clean-room Apache-2.0 (open source) — code auditable, liberté multiplateforme et moindre privilège.',
+      subtitle: 'Apache-2.0 open source indépendant — code auditable, liberté multiplateforme et moindre privilège.',
       colDim: 'Critère',
       colClosed: 'Skydive propriétaire',
       colDive: `Dive Makeup v${latestVersion}`,
@@ -964,7 +964,7 @@ export const HOME_COPY_B: Record<'de' | 'ko' | 'es' | 'fr', HomeLocaleCopy> = {
         },
         {
           q: 'Dive Makeup est-il affilié à OpenAI Skydive ?',
-          a: 'Non. Dive Makeup est un projet indépendant Apache-2.0 open source 100% clean-room, développé de zéro en Go et MyGo.',
+          a: 'Non. Dive Makeup est un projet indépendant Apache-2.0 open source développé en Go et MyGo.',
         },
       ],
     },

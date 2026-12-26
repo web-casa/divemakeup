@@ -179,7 +179,7 @@ export const HOME_COPY_A: Record<'en' | 'zh' | 'zh-tw' | 'ja', HomeLocaleCopy> =
     },
     compare: {
       title: 'Why teams pick Dive Makeup over closed Skydive.',
-      subtitle: '100% clean-room Apache-2.0 open-source engineering designed for transparency, cross-platform freedom, and least privilege.',
+      subtitle: 'Independent Apache-2.0 open-source engineering designed for transparency, cross-platform freedom, and least privilege.',
       colDim: 'Dimension',
       colClosed: 'Proprietary Skydive',
       colDive: `Dive Makeup v${latestVersion}`,
@@ -232,13 +232,13 @@ export const HOME_COPY_A: Record<'en' | 'zh' | 'zh-tw' | 'ja', HomeLocaleCopy> =
         },
         {
           q: 'Is Dive Makeup affiliated with OpenAI Skydive?',
-          a: 'No. Dive Makeup is an independent, 100% clean-room Apache-2.0 open-source project built from scratch in Go and MyGo with zero proprietary code or assets.',
+          a: 'No. Dive Makeup is an independent Apache-2.0 open-source project built in Go and MyGo with zero proprietary code or assets.',
         },
       ],
     },
     footer: {
       disclaimer:
-        'Skydive and ChatGPT are trademarks of OpenAI. Dive Makeup is an independent, 100% clean-room Apache-2.0 open-source project not affiliated with OpenAI.',
+        'Skydive and ChatGPT are trademarks of OpenAI. Dive Makeup is an independent Apache-2.0 open-source project not affiliated with OpenAI.',
       docs: 'Documentation',
       privacy: 'Privacy Policy',
       support: 'Support',
@@ -423,7 +423,7 @@ export const HOME_COPY_A: Record<'en' | 'zh' | 'zh-tw' | 'ja', HomeLocaleCopy> =
     },
     compare: {
       title: '为什么选择 Dive Makeup 作为 Skydive 开源替代？',
-      subtitle: '100% 洁净室 Apache-2.0 开源从零打造，跨平台自由选模型、默认最小权限、所有安全边界源码可审计。',
+      subtitle: '独立研发的 Apache-2.0 开源实现，跨平台自由选模型、默认最小权限、所有安全边界源码可审计。',
       colDim: '对比维度',
       colClosed: 'OpenAI Skydive（闭源）',
       colDive: `Dive Makeup v${latestVersion}（开源）`,
@@ -476,13 +476,13 @@ export const HOME_COPY_A: Record<'en' | 'zh' | 'zh-tw' | 'ja', HomeLocaleCopy> =
         },
         {
           q: 'Dive Makeup 和 OpenAI Skydive 是什么关系？',
-          a: '两者无任何隶属关系。Dive Makeup 是 100% 洁净室 Apache-2.0 开源跨平台替代实现，不含任何闭源或专有代码与素材。',
+          a: '两者无任何隶属关系。Dive Makeup 是独立研发的 Apache-2.0 开源跨平台替代实现，不含任何闭源或专有代码与素材。',
         },
       ],
     },
     footer: {
       disclaimer:
-        'Skydive 与 ChatGPT 为 OpenAI 商标。Dive Makeup 为独立研发的 100% 洁净室 Apache-2.0 开源项目，与 OpenAI 无任何隶属、赞助或背书关系。',
+        'Skydive 与 ChatGPT 为 OpenAI 商标。Dive Makeup 为独立研发的 Apache-2.0 开源项目，与 OpenAI 无任何隶属、赞助或背书关系。',
       docs: '中文文档',
       privacy: '隐私政策',
       support: '技术支持',
@@ -667,7 +667,7 @@ export const HOME_COPY_A: Record<'en' | 'zh' | 'zh-tw' | 'ja', HomeLocaleCopy> =
     },
     compare: {
       title: '為何選擇 Dive Makeup 作為 Skydive 開源替代方案？',
-      subtitle: '100% 潔淨室 Apache-2.0 開源從零打造，跨平台自由選模型、預設最小權限、每條安全邊界皆可公開稽核。',
+      subtitle: '獨立開發的 Apache-2.0 開源實作，跨平台自由選模型、預設最小權限、每條安全邊界皆可公開稽核。',
       colDim: '比較維度',
       colClosed: 'OpenAI Skydive（閉源）',
       colDive: `Dive Makeup v${latestVersion}（開源）`,
@@ -720,13 +720,13 @@ export const HOME_COPY_A: Record<'en' | 'zh' | 'zh-tw' | 'ja', HomeLocaleCopy> =
         },
         {
           q: 'Dive Makeup 與 OpenAI Skydive 有隸屬關係嗎？',
-          a: '沒有。Dive Makeup 是 100% 潔淨室 Apache-2.0 開源專案，獨立以 Go 與 MyGo 從零實作。',
+          a: '沒有。Dive Makeup 是獨立的 Apache-2.0 開源專案，以 Go 與 MyGo 獨立實作。',
         },
       ],
     },
     footer: {
       disclaimer:
-        'Skydive 與 ChatGPT 為 OpenAI 商標。Dive Makeup 為獨立開發之 100% 潔淨室 Apache-2.0 開源專案，與 OpenAI 無任何隸屬、贊助或背書關係。',
+        'Skydive 與 ChatGPT 為 OpenAI 商標。Dive Makeup 為獨立開發之 Apache-2.0 開源專案，與 OpenAI 無任何隸屬、贊助或背書關係。',
       docs: '文件中心',
       privacy: '隱私政策',
       support: '技術支援',
@@ -911,7 +911,7 @@ export const HOME_COPY_A: Record<'en' | 'zh' | 'zh-tw' | 'ja', HomeLocaleCopy> =
     },
     compare: {
       title: 'クローズドな Skydive ではなく Dive Makeup が選ばれる理由。',
-      subtitle: '100% クリーンルーム Apache-2.0 オープンソース。マルチ OS・自由なモデル選択・検証可能な最小権限設計。',
+      subtitle: '独立開発の Apache-2.0 オープンソース。マルチ OS・自由なモデル選択・検証可能な最小権限設計。',
       colDim: '比較項目',
       colClosed: 'OpenAI Skydive（クローズド）',
       colDive: `Dive Makeup v${latestVersion}（OSS）`,
@@ -964,13 +964,13 @@ export const HOME_COPY_A: Record<'en' | 'zh' | 'zh-tw' | 'ja', HomeLocaleCopy> =
         },
         {
           q: 'OpenAI Skydive と公式な関係はありますか？',
-          a: 'いいえ。Dive Makeup は Go と MyGo でゼロからクリーンルーム実装した独立の Apache-2.0 オープンソースプロジェクトです。',
+          a: 'いいえ。Dive Makeup は Go と MyGo で独立に実装した Apache-2.0 オープンソースプロジェクトです。',
         },
       ],
     },
     footer: {
       disclaimer:
-        'Skydive および ChatGPT は OpenAI の商標です。Dive Makeup は OpenAI と一切の提携・後援関係のない独立した 100% クリーンルーム Apache-2.0 オープンソースプロジェクトです。',
+        'Skydive および ChatGPT は OpenAI の商標です。Dive Makeup は OpenAI と一切の提携・後援関係のない独立した Apache-2.0 オープンソースプロジェクトです。',
       docs: 'ドキュメント (EN)',
       privacy: 'プライバシーポリシー',
       support: 'サポート',

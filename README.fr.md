@@ -45,7 +45,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/fr/hero-dark.png" />
   <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/fr/hero-light.png" />
-  <img src="./docs/assets/readme/fr/hero-light.png" width="100%" alt="Interface Nordic Sculpted Ceramic de Dive Makeup v0.9.0" />
+  <img src="./docs/assets/readme/fr/hero-light.png" width="100%" alt="Interface Deep/Shallow Water et Xiaoqian de Dive Makeup v0.10.0" />
 </picture>
 
 </div>
@@ -55,12 +55,12 @@
 
 ---
 
-## Nouveautés de la v0.9.0
+## Nouveautés de la v0.10.0
 
-- **Design Nordic Sculpted Ceramic (Clair &amp; Sombre)** — Surfaces céramiques mates calcaire et obsidienne avec accent bleu cobalt Klein (`#1B5CFF`), contraste WCAG AA sur chaque jeton et 12 illustrations originales inédites.
-- **Îlot flottant compact en 3 états** — Capsule sereine au repos, onde acoustique en direct à l'écoute et barre lumineuse d'exécution avec badge `Étape N` et arrêt instantané.
-- **Panneau de tâches unifié (`460px`)** — Étapes réelles en direct, tâches récentes avec **Rejouer** et **Annuler déterministe sans LLM**, et barre compacte Sécurité / Voix.
-- **Centre de contrôle en 3 onglets et parcours en 3 étapes** — Condensé de 7 onglets en **IA et voix**, **Sécurité et droits** et **Général** ; prise en main `1 Autoriser → 2 Connecter l'IA → 3 Essayer` avec 4 exemples du quotidien.
+- **Double thème Deep/Shallow Water &amp; mascotte Xiaoqian** — Économie d'énergie `0fps` au repos, nouvelles icônes d'application et de zone de notification, onboarding en couches marines et 3 scènes vectorielles d'exercice.
+- **Quick Settings à 4 cartes et défilement unique** — Liste déroulante de langue, **Response Style** réellement actif, préréglage **DeepSeek · Flash** et conservation des identifiants Keychain personnalisés.
+- **KV-Cache Append-Only + Reflector System-1/2 à préfixe commun** — Évaluation boîte noire sur OS réel **Windows 11** Core 5 dans `Skydive-Arena` : **`GLM-5.4` `443.0`**, **`DeepSeek-V4.1-Flash` R2 `416.6`** et **`MiniMax-M4` `319.2`**.
+- **Voix-vers-action ultra-rapide, CUA longue durée &amp; correctifs** — SoM 48 éléments, budget dynamique `15→25` étapes avec reprise en un clic, MCP Observe `WindowLock` ciblé (`#34`), correctifs `#28`/`#32`–`#37` et [`SECURITY.md`](./SECURITY.md).
 
 Consultez **[`CHANGELOG.md`](./CHANGELOG.md)** ou **[GitHub Releases](https://github.com/web-casa/divemakeup/releases)** pour l'historique complet.
 
@@ -123,7 +123,7 @@ Consultez **[`CHANGELOG.md`](./CHANGELOG.md)** ou **[GitHub Releases](https://gi
 
 ## Pourquoi Dive Makeup
 
-| Critère | Dive Makeup `v0.9.0` | Assistants propriétaires |
+| Critère | Dive Makeup `v0.10.0` | Assistants propriétaires |
 | :--- | :--- | :--- |
 | **Plateformes** | **macOS 14+**, **Windows 10/11**, **Linux (Wayland &amp; X11)** (`arm64` / `amd64`) | Un seul OS / dernière version |
 | **Empreinte** | **100 % Pure Go + MyGo GPU** (~30 Mo RAM, `CGO_ENABLED=0`) | Moteur navigateur lourd |
@@ -209,7 +209,7 @@ go build -o bin/ ./cmd/...
 <details>
 <summary><strong>Documents d'architecture (ADR) et conformité</strong></summary>
 
-- [Benchmark Skydive-Arena](docs/SKYDIVE_ARENA_BENCHMARK.md) · [Système de design (`v0.9.0`)](docs/DESIGN.md) · [Changelog](CHANGELOG.md) · [Feuille de route](docs/ROADMAP.md) · [QA &amp; E2E](qa/README.md)
+- [Benchmark Skydive-Arena](docs/SKYDIVE_ARENA_BENCHMARK.md) · [Système de design](docs/DESIGN.md) · [Changelog](CHANGELOG.md) · [Feuille de route](docs/ROADMAP.md) · [QA &amp; E2E](qa/README.md)
 - [ADR-0001](docs/adr/0001-architecture-baseline.md) · [ADR-0002](docs/adr/0002-m1-readonly-boundaries.md) · [ADR-0003](docs/adr/0003-m15-controlled-execution.md) · [ADR-0004](docs/adr/0004-unified-launcher-roleui-ipc.md) · [ADR-0005](docs/adr/0005-m15-optional-accessibility-boundaries.md) · [ADR-0006](docs/adr/0006-cli-subscription-bridge-trust-boundary.md)
 - [Confidentialité](https://dive.makeup/fr/privacy) · [Apache-2.0](LICENSE)
 

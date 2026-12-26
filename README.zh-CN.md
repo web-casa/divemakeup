@@ -45,7 +45,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh/hero-dark.png" />
   <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/zh/hero-light.png" />
-  <img src="./docs/assets/readme/zh/hero-light.png" width="100%" alt="Dive Makeup v0.9.0 北欧极光陶釉界面 — 紧凑悬浮岛、统一任务面板与 3-Tab 控制中心" />
+  <img src="./docs/assets/readme/zh/hero-light.png" width="100%" alt="Dive Makeup v0.10.0 深浅水色与小潜界面 — 紧凑悬浮岛、统一任务面板与 Quick Settings" />
 </picture>
 
 </div>
@@ -55,12 +55,12 @@
 
 ---
 
-## v0.9.0 全新亮点
+## v0.10.0 全新亮点
 
-- **「北欧极光陶釉」浅/深双主题** — 哑光丹麦石灰岩与曜石陶釉画布、雕塑级珠光表面配克莱因钴蓝（`#1B5CFF`），全套 12 张干净重绘插画，全部色彩组合达标 WCAG AA。
-- **3 态紧凑悬浮岛** — 待机平静陶白胶囊、说话时实时克莱因蓝声波与尾词预览、执行时 2px 钴蓝发光边框 + `第 N 步` 徽章 + 一键停止。
-- **460px 统一任务面板** — 诚实展示当前真实步骤（绝不编造假总步数）、最近任务一键**重放**与 **0-LLM 确定性撤销**、底部安全模式与语音开关。
-- **3-Tab 极简控制中心 &amp; 3 步水平引导** — 从 7 个标签收拢为「**AI 与语音**」「**安全与权限**」「**通用**」；引导页重构为 `1 授权 → 2 连接 AI → 3 试一句`，内置 4 颗接地气日常示例芯片（8 国语言）。
+- **深浅水色双主题与小潜（Xiaoqian）吉祥物** — `0fps` 待机省电、全新应用与托盘图标、海面分层 Onboarding，并内置 3 张矢量练习场景。
+- **4 卡片单滚动条 Quick Settings** — 集成语言下拉、可生效的 **Response Style** 选择器、**DeepSeek · Flash** 预设，并保留自定义 Keychain 密钥。
+- **Append-Only KV-Cache + System-1/2 同前缀 Reflector** — `Skydive-Arena` Windows 11 Core 5 真机黑盒评测：**`GLM-5.4` `443.0`**、**`DeepSeek-V4.1-Flash` R2 `416.6`**、**`MiniMax-M4` `319.2`**。
+- **极速语音到动作、长程 CUA 与社区修复** — 48 控件 SoM 标注、`15→25` 动态步数与一键续跑、Scoped `WindowLock` MCP Observe（`#34`），以及 `#28`/`#32`–`#37` 修复与 [`SECURITY.md`](./SECURITY.md)。
 
 完整历史版本变更请参阅 **[`CHANGELOG.md`](./CHANGELOG.md)** 或 **[GitHub Releases](https://github.com/web-casa/divemakeup/releases)**。
 
@@ -125,7 +125,7 @@
 
 如果你喜欢 **OpenAI Skydive** 的实时看屏与语音协作体验，但需要跨平台、开源可审计和自由选择模型：
 
-| 对比维度 | Dive Makeup `v0.9.0` | 闭源同类桌面助手 |
+| 对比维度 | Dive Makeup `v0.10.0` | 闭源同类桌面助手 |
 | :--- | :--- | :--- |
 | **系统支持** | **macOS 14+**、**Windows 10/11**、**Linux（Wayland &amp; X11）**（`arm64` / `amd64`） | 单一系统或仅限最新版 |
 | **体积与性能** | **100% 纯 Go + MyGo 原生 GPU**（约 30 MB 内存、`CGO_ENABLED=0`、零 Electron） | 笨重浏览器内核 |
@@ -208,9 +208,9 @@ make bench
 make visual-offline
 
 # 本地复现安装包构建
-VERSION=0.9.0 ARCH=arm64 ./scripts/package_macos.sh
-VERSION=0.9.0 ARCH=amd64 ./scripts/package_windows.sh
-VERSION=0.9.0 ARCH=amd64 ./scripts/package_linux.sh
+VERSION=0.10.0 ARCH=arm64 ./scripts/package_macos.sh
+VERSION=0.10.0 ARCH=amd64 ./scripts/package_windows.sh
+VERSION=0.10.0 ARCH=amd64 ./scripts/package_linux.sh
 ```
 
 </details>
@@ -238,7 +238,7 @@ Dive Makeup 将原生 GPU 界面与 **Zero-MyGo 纯 Go 核心**按 7 个独立�
 | `cmd/dive-runtime` | 实时语音 + 经典双引擎规划器与 CLI 订阅桥接 | Zero-MyGo、零 Broker/执行器/Store |
 | `cmd/dive-mcp` | 官方 Go MCP 2.0 服务端（`stdio` + 本地 HTTP/SSE） | Zero-MyGo、Observe-First 护栏 |
 
-- **设计与文档**：[Skydive-Arena 真机评测](docs/SKYDIVE_ARENA_BENCHMARK.zh-CN.md) · [设计规范（`v0.9.0`）](docs/DESIGN.md) · [产品概览](PRODUCT.md) · [更新日志](CHANGELOG.md) · [路线图](docs/ROADMAP.md) · [QA 与真机验证](qa/README.md)
+- **设计与文档**：[Skydive-Arena 真机评测](docs/SKYDIVE_ARENA_BENCHMARK.zh-CN.md) · [设计规范](docs/DESIGN.md) · [产品概览](PRODUCT.md) · [更新日志](CHANGELOG.md) · [路线图](docs/ROADMAP.md) · [QA 与真机验证](qa/README.md)
 - **架构决策（ADR）**：[ADR-0001](docs/adr/0001-architecture-baseline.md) · [ADR-0002](docs/adr/0002-m1-readonly-boundaries.md) · [ADR-0003](docs/adr/0003-m15-controlled-execution.md) · [ADR-0004](docs/adr/0004-unified-launcher-roleui-ipc.md) · [ADR-0005](docs/adr/0005-m15-optional-accessibility-boundaries.md) · [ADR-0006](docs/adr/0006-cli-subscription-bridge-trust-boundary.md)
 - **合规与透明**：[代码签名政策](docs/CODE_SIGNING_POLICY.md) · [隐私政策](https://dive.makeup/zh/privacy) · [支持中心](https://dive.makeup/zh/support) · [Apache-2.0 许可证](LICENSE)
 

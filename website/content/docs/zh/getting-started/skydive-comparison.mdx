@@ -4,14 +4,14 @@ description: 为什么开发者以及 Windows / macOS 14+ 用户选择 Dive Make
 icon: scale
 ---
 
-如果您喜欢 **OpenAI Skydive** 开创的实时屏幕画圈指引与语音桌面教学体验，但同时需要 **Windows 10/11 原生支持**、**macOS 14+ 兼容**、**开源可审计**，或者希望 **自带 API Key（BYOK）自由选模型**，**Dive Makeup** 正是为此洁净室从零打造的开源替代方案。
+如果您喜欢 **OpenAI Skydive** 开创的实时屏幕画圈指引与语音桌面教学体验，但同时需要 **Windows 10/11 原生支持**、**macOS 14+ 兼容**、**开源可审计**，或者希望 **自带 API Key（BYOK）自由选模型**，**Dive Makeup** 正是为此独立研发的开源替代方案。
 
 ## 全维度对比
 
 | 对比维度 | OpenAI Skydive（闭源商业版） | Dive Makeup `v0.7.12`（开源跨平台替代方案） |
 | :--- | :--- | :--- |
 | **系统支持** | 首发仅限 macOS 26+ | **macOS 14+（含 macOS 26、AZERTY/QWERTZ/Dvorak + SCK 应用级自排除）**、**Windows 10/11（双屏焦点等待 + 实验性 Direct FluidCursor）**、**Linux（原生 Wayland Hyprland/Niri/Portal + X11 `XTEST` + `evdev` 守卫）** |
-| **源码与协议** | ChatGPT 内嵌闭源客户端 | **100% 洁净室 Apache-2.0**（OSI 认证开源）纯 Go + MyGo 原生 GPU |
+| **源码与协议** | ChatGPT 内嵌闭源客户端 | **Apache-2.0 开源独立实现**（OSI 认证开源）纯 Go + MyGo 原生 GPU |
 | **内存与启动** | 较重的闭源商业运行时 | **约 30 MB 核心原生 M1 界面**（不含可选本地 GGUF 引擎），零 Electron、零 WebView |
 | **模型与费用** | 绑定 ChatGPT Pro / Business Premium | **原生 OpenCode Go（`#17`）+ OpenAI/Codex `service_tier: "priority"` + `429`/5xx 指数冷却回退 + 实时会话 Token 与 `nanodollars` 费用 HUD（`v0.7.10`）+ 10 平台密钥库 + 只读 CLI 桥接 + 5 后端本地引擎** |
 | **执行速度与精度** | 封闭单厂商循环 | **10x 混合执行（`open_url`/`open_app` `<100ms`、`actions[1..4]`、Top-40 AX `element_id`）+ 共享别名归一化与原子微批零截图修正（`v0.7.11`，`#18`）+ 非持锁 `ErrObservationChanged` 重试 + `220ms` 点击复采样 + 9 线滚动校验（`v0.7.10`）** |

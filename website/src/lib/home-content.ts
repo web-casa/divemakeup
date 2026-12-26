@@ -127,7 +127,7 @@ export interface HomeCopy {
     projectHeading: string;
     complianceHeading: string;
     trademarkNotice: string;
-    cleanRoomNote: string;
+    licenseNote: string;
   };
 }
 
@@ -181,7 +181,7 @@ export const homeContent: Record<Locale, HomeCopy> = {
         {
           dimension: 'License & Runtime',
           skydive: 'Closed-source companion inside ChatGPT',
-          diveMakeup: '100% Clean-Room Apache-2.0 (Open Source) pure Go + MyGo v1.0.0-beta.14 Native GPU (~30 MB RAM)',
+          diveMakeup: 'Apache-2.0 Open Source (independent implementation) pure Go + MyGo v1.0.0-beta.14 Native GPU (~30 MB RAM)',
         },
         {
           dimension: 'Models & Pricing',
@@ -403,7 +403,7 @@ export const homeContent: Record<Locale, HomeCopy> = {
         {
           question: 'How is Dive Makeup different from OpenAI Skydive?',
           answer:
-            'OpenAI Skydive is a closed-source companion tied to macOS 26+ and ChatGPT Pro / Business Premium. Dive Makeup is an independent, 100% clean-room Apache-2.0 (OSI-approved Open Source) Go + MyGo implementation supporting macOS 14+, Windows 10/11, and Linux (Wayland & X11) with BYOK models, M1 read-only defaults, and an official Go MCP 2.0 SDK server.',
+            'OpenAI Skydive is a closed-source companion tied to macOS 26+ and ChatGPT Pro / Business Premium. Dive Makeup is an independent Apache-2.0 (OSI-approved Open Source) Go + MyGo implementation supporting macOS 14+, Windows 10/11, and Linux (Wayland & X11) with BYOK models, M1 read-only defaults, and an official Go MCP 2.0 SDK server.',
         },
         {
           question: 'Can Dive Makeup click or type without my permission?',
@@ -434,13 +434,13 @@ export const homeContent: Record<Locale, HomeCopy> = {
     },
     footer: {
       tagline:
-        'Open-source (Apache-2.0), clean-room real-time visual desktop tutor & controllable AI Computer Use companion.',
+        'Open-source (Apache-2.0) independent real-time visual desktop tutor & controllable AI Computer Use companion.',
       docsHeading: 'Documentation',
       projectHeading: 'Project',
       complianceHeading: 'Trust & AI Index',
       trademarkNotice:
         'Skydive and ChatGPT are products/trademarks of OpenAI. Dive Makeup is an independent Apache-2.0 open-source project and is not affiliated with, sponsored by, or endorsed by OpenAI.',
-      cleanRoomNote: '100% Clean-Room Apache-2.0 (Open Source) · Built with Go 1.27.5 & MyGo Native GPU',
+      licenseNote: 'Apache-2.0 (Open Source) · Built with Go 1.27.5 & MyGo Native GPU',
     },
   },
   zh: {
@@ -492,7 +492,7 @@ export const homeContent: Record<Locale, HomeCopy> = {
         {
           dimension: '许可与运行时',
           skydive: 'ChatGPT 内嵌闭源客户端',
-          diveMakeup: '100% 洁净室 Apache-2.0（OSI 认证开源）纯 Go + MyGo v1.0.0-beta.14 原生 GPU（约 30 MB 内存）',
+          diveMakeup: 'Apache-2.0 开源独立实现（OSI 认证开源）纯 Go + MyGo v1.0.0-beta.14 原生 GPU（约 30 MB 内存）',
         },
         {
           dimension: '模型与费用',
@@ -711,7 +711,7 @@ export const homeContent: Record<Locale, HomeCopy> = {
         {
           question: 'Dive Makeup 和 OpenAI Skydive 有什么区别？',
           answer:
-            'OpenAI Skydive 是仅支持 macOS 26+ 且绑定 ChatGPT Pro / Business Premium 的闭源客户端。Dive Makeup 是完全独立、100% 洁净室 Apache-2.0（OSI 认证开源）的 Go + MyGo 原生实现，支持 macOS 14+、Windows 10/11 与 Linux（Wayland & X11），支持自由 BYOK 多模型、默认 M1 只读隔离，并内置官方 Go MCP 2.0 SDK 服务端。',
+            'OpenAI Skydive 是仅支持 macOS 26+ 且绑定 ChatGPT Pro / Business Premium 的闭源客户端。Dive Makeup 是完全独立的 Apache-2.0（OSI 认证开源）Go + MyGo 原生实现，支持 macOS 14+、Windows 10/11 与 Linux（Wayland & X11），支持自由 BYOK 多模型、默认 M1 只读隔离，并内置官方 Go MCP 2.0 SDK 服务端。',
         },
         {
           question: 'Dive Makeup 会在未经允许的情况下帮我点击鼠标或输入键盘吗？',
@@ -741,13 +741,13 @@ export const homeContent: Record<Locale, HomeCopy> = {
       ],
     },
     footer: {
-      tagline: '100% 洁净室 Apache-2.0 开源实时屏幕教学伙伴与可控 AI Computer Use 协作引擎。',
+      tagline: 'Apache-2.0 开源独立实时屏幕教学伙伴与可控 AI Computer Use 协作引擎。',
       docsHeading: '核心文档',
       projectHeading: '项目资源',
       complianceHeading: '合规与 AI 索引',
       trademarkNotice:
         'Skydive 与 ChatGPT 为 OpenAI 旗下产品/商标。Dive Makeup 是一款独立研发的 Apache-2.0 开源替代项目，与 OpenAI 无任何隶属、赞助或背书关系。',
-      cleanRoomNote: '100% Clean-Room Apache-2.0 (Open Source) · Go 1.27.5 + MyGo Native GPU',
+      licenseNote: 'Apache-2.0 (Open Source) · Go 1.27.5 + MyGo Native GPU',
     },
   },
 };

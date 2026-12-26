@@ -45,7 +45,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/hero-dark.png" />
   <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme/ko/hero-light.png" />
-  <img src="./docs/assets/readme/ko/hero-light.png" width="100%" alt="Dive Makeup v0.9.0 Nordic Sculpted Ceramic UI" />
+  <img src="./docs/assets/readme/ko/hero-light.png" width="100%" alt="Dive Makeup v0.10.0 Deep/Shallow Water &amp; Xiaoqian UI" />
 </picture>
 
 </div>
@@ -55,12 +55,12 @@
 
 ---
 
-## v0.9.0 새로운 기능
+## v0.10.0 새로운 기능
 
-- **Nordic Sculpted Ceramic 디자인(라이트/다크)** — 매트 라임스톤 &amp; 옵시디언 세라믹 서피스와 클라인 코발트(`#1B5CFF`) 포인트, 전 토큰 WCAG AA 충족, 오리지널 일러스트 12종 전면 교체.
-- **3상태 컴팩트 플로팅 아일랜드** — 차분한 대기 캡슐, 실시간 클라인 블루 음성 파형, 실행 중 발광 보더 + `N단계` 배지 + 즉시 중지 버튼.
-- **460px 통합 작업 패널** — 실시간 진행 단계, 최근 작업 원클릭 **다시 실행** 및 **0-LLM 실행 취소**, 하단 안전 모드·음성 토글.
-- **3-탭 제어 센터 &amp; 3단계 온보딩** — 7개 탭을 **AI 및 음성**, **안전 및 권한**, **일반**으로 간소화; 온보딩도 `1 권한 → 2 AI 연결 → 3 한 번 해보기`(일상 칩 4종)로 단순화.
+- **깊은/얕은 수색 듀얼 테마 &amp; 마스코트 샤오첸(Xiaoqian)** — `0fps` 대기 절전, 새로워진 앱/트레이 아이콘, 수면 레이어 온보딩 및 벡터 연습 장면 3종을 제공합니다.
+- **4카드 단일 스크롤 Quick Settings** — 언어 드롭다운, 실제 반영되는 **Response Style**, **DeepSeek · Flash** 프리셋 및 사용자 지정 Keychain 인증 정보 유지를 지원합니다.
+- **Append-Only KV-Cache + System-1/2 동일 프리픽스 Reflector** — `Skydive-Arena` Windows 11 Core 5 실기 블랙박스 평가: **`GLM-5.4` `443.0`**, **`DeepSeek-V4.1-Flash` R2 `416.6`**, **`MiniMax-M4` `319.2`**.
+- **초고속 음성-액션, 장기 CUA &amp; 커뮤니티 수정** — 48요소 SoM, `15→25` 동적 스텝과 원클릭 이어하기, Scoped `WindowLock` MCP Observe(`#34`), `#28`/`#32`–`#37` 수정 및 [`SECURITY.md`](./SECURITY.md) 추가.
 
 전체 변경 이력은 **[`CHANGELOG.md`](./CHANGELOG.md)** 또는 **[GitHub Releases](https://github.com/web-casa/divemakeup/releases)**에서 확인하세요.
 
@@ -123,7 +123,7 @@
 
 ## 왜 Dive Makeup인가요
 
-| 항목 | Dive Makeup `v0.9.0` | 폐쇄형 데스크톱 도우미 |
+| 항목 | Dive Makeup `v0.10.0` | 폐쇄형 데스크톱 도우미 |
 | :--- | :--- | :--- |
 | **운영체제** | **macOS 14+**, **Windows 10/11**, **Linux(Wayland &amp; X11)** (`arm64` / `amd64`) | 단일 OS / 최신 버전 한정 |
 | **성능** | **100% Pure Go + MyGo GPU** (~30 MB RAM, `CGO_ENABLED=0`) | 무거운 브라우저 런타임 |
@@ -209,7 +209,7 @@ go build -o bin/ ./cmd/...
 <details>
 <summary><strong>설계 문서 (ADR) 및 규정 준수</strong></summary>
 
-- [Skydive-Arena 벤치마크](docs/SKYDIVE_ARENA_BENCHMARK.md) · [디자인 시스템 (`v0.9.0`)](docs/DESIGN.md) · [변경 이력](CHANGELOG.md) · [로드맵](docs/ROADMAP.md) · [QA &amp; E2E](qa/README.md)
+- [Skydive-Arena 벤치마크](docs/SKYDIVE_ARENA_BENCHMARK.md) · [디자인 시스템](docs/DESIGN.md) · [변경 이력](CHANGELOG.md) · [로드맵](docs/ROADMAP.md) · [QA &amp; E2E](qa/README.md)
 - [ADR-0001](docs/adr/0001-architecture-baseline.md) · [ADR-0002](docs/adr/0002-m1-readonly-boundaries.md) · [ADR-0003](docs/adr/0003-m15-controlled-execution.md) · [ADR-0004](docs/adr/0004-unified-launcher-roleui-ipc.md) · [ADR-0005](docs/adr/0005-m15-optional-accessibility-boundaries.md) · [ADR-0006](docs/adr/0006-cli-subscription-bridge-trust-boundary.md)
 - [개인정보처리방침](https://dive.makeup/ko/privacy) · [Apache-2.0](LICENSE)
 

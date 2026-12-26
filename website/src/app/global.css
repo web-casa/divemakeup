@@ -11,7 +11,7 @@
   --font-display: var(--font-display), 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', sans-serif;
   --font-editorial: var(--font-editorial), 'Songti SC', 'Noto Serif CJK SC', Georgia, serif;
 
-  /* Dive Makeup v0.9.0 — Nordic Sculpted Ceramic & Klein Cobalt (Light Limestone) */
+  /* Dive Makeup v0.10.0 — Nordic Sculpted Ceramic & Klein Cobalt (Light Limestone) */
   --color-fd-background: #eceae4;
   --color-fd-foreground: #141821;
   --color-fd-muted: #e3e0d8;
@@ -43,7 +43,7 @@
 }
 
 .dark {
-  /* Dive Makeup v0.9.0 — Obsidian Ceramic & Luminous Cobalt (Dark Mode) */
+  /* Dive Makeup v0.10.0 — Obsidian Ceramic & Luminous Cobalt (Dark Mode) */
   --color-fd-background: #12151c;
   --color-fd-foreground: #f2f4f8;
   --color-fd-muted: #181d27;
