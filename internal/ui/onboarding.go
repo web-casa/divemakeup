@@ -2073,7 +2073,7 @@ func renderChooseAILocalSubview(state *OnboardingUIState, lang Language) {
 				ui.Text(actionLbl).Style(s.FontSize(MinBodyFontSize), s.FontWeight(s.Semibold), s.TextColor(tokOnPrimary), s.NoWrap(true))
 			})
 			ui.Spacer()
-			ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(6, 12)), s.Radius(r.Button)).Label(v.OnbLocalOpenSettingsBtn).OnClick(func() {
+			ui.Row().Style(styleGhostPillBtn, s.Padding(s.Pad(6, 14))).Label(v.OnbLocalOpenSettingsBtn).OnClick(func() {
 				if state.OnOpenSettings != nil {
 					state.OnOpenSettings()
 				}
