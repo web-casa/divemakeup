@@ -212,6 +212,10 @@ type v070Copy struct {
 	QSStyleFast         string
 	QSStyleBalanced     string
 	QSStyleThorough     string
+	QSStyleFastHint     string
+	QSStyleBalancedHint string
+	QSStyleThoroughHint string
+	QSStyleNextSession  string
 	QSCardBailianSub    string
 	QSCardGeminiSub     string
 	QSCardOpenAISub     string
@@ -431,6 +435,10 @@ var v070Catalog = map[Language]v070Copy{
 		QSStyleFast:               "Fast",
 		QSStyleBalanced:           "Balanced",
 		QSStyleThorough:           "Thorough",
+		QSStyleFastHint:           "Short answers, marked right away.",
+		QSStyleBalancedHint:       "Default: the model's usual level of detail.",
+		QSStyleThoroughHint:       "Checks the screen and explains step by step.",
+		QSStyleNextSession:        "The new style takes full effect in your next session.",
 		QSCardBailianSub:          "Low-latency live voice & screen guidance",
 		QSCardGeminiSub:           "Live voice & screen with free tier",
 		QSCardOpenAISub:           "Natural voice interaction & crisp planning",
@@ -644,6 +652,10 @@ var v070Catalog = map[Language]v070Copy{
 		QSStyleFast:               "极速",
 		QSStyleBalanced:           "均衡",
 		QSStyleThorough:           "精准",
+		QSStyleFastHint:           "简短作答，直接标出位置。",
+		QSStyleBalancedHint:       "默认：模型平常的回答详略。",
+		QSStyleThoroughHint:       "先核对屏幕，再讲清原因和步骤。",
+		QSStyleNextSession:        "新模式从下一次会话起完全生效。",
 		QSCardBailianSub:          "实时语音与屏幕理解，国内低延迟",
 		QSCardGeminiSub:           "实时屏幕对话，提供免费额度",
 		QSCardOpenAISub:           "自然语音交互与精准规划",
@@ -857,6 +869,10 @@ var v070Catalog = map[Language]v070Copy{
 		QSStyleFast:               "極速",
 		QSStyleBalanced:           "均衡",
 		QSStyleThorough:           "精準",
+		QSStyleFastHint:           "簡短作答，直接標出位置。",
+		QSStyleBalancedHint:       "預設：模型平常的回答詳略。",
+		QSStyleThoroughHint:       "先核對畫面，再講清原因和步驟。",
+		QSStyleNextSession:        "新模式從下一次工作階段起完全生效。",
 		QSCardBailianSub:          "即時語音與螢幕理解，低延遲",
 		QSCardGeminiSub:           "即時螢幕對話，提供免費額度",
 		QSCardOpenAISub:           "自然語音互動與精準規劃",
@@ -1070,6 +1086,10 @@ var v070Catalog = map[Language]v070Copy{
 		QSStyleFast:               "高速",
 		QSStyleBalanced:           "バランス",
 		QSStyleThorough:           "精密",
+		QSStyleFastHint:           "短く答えて、すぐに場所を示します。",
+		QSStyleBalancedHint:       "標準：モデル通常の詳しさです。",
+		QSStyleThoroughHint:       "画面を確かめ、理由と手順を説明します。",
+		QSStyleNextSession:        "新しいスタイルは次のセッションから完全に反映されます。",
 		QSCardBailianSub:          "低遅延のライブ音声と画面案内",
 		QSCardGeminiSub:           "無料枠付きライブ音声と画面案内",
 		QSCardOpenAISub:           "自然な音声対話と的確な計画",
@@ -1283,6 +1303,10 @@ var v070Catalog = map[Language]v070Copy{
 		QSStyleFast:               "Schnell",
 		QSStyleBalanced:           "Ausgewogen",
 		QSStyleThorough:           "Gründlich",
+		QSStyleFastHint:           "Kurze Antwort, Stelle sofort markiert.",
+		QSStyleBalancedHint:       "Standard: die übliche Ausführlichkeit.",
+		QSStyleThoroughHint:       "Prüft den Bildschirm, erklärt Schritt für Schritt.",
+		QSStyleNextSession:        "Der neue Stil gilt vollständig ab der nächsten Sitzung.",
 		QSCardBailianSub:          "Echtzeit-Sprache & Bildschirmhilfe mit geringer Latenz",
 		QSCardGeminiSub:           "Live-Sprache & Bildschirm mit Gratis-Kontingent",
 		QSCardOpenAISub:           "Natürliche Sprachinteraktion & klare Planung",
@@ -1496,6 +1520,10 @@ var v070Catalog = map[Language]v070Copy{
 		QSStyleFast:               "빠르게",
 		QSStyleBalanced:           "균형",
 		QSStyleThorough:           "정밀",
+		QSStyleFastHint:           "짧게 답하고 바로 위치를 표시합니다.",
+		QSStyleBalancedHint:       "기본값: 모델의 평소 설명 수준입니다.",
+		QSStyleThoroughHint:       "화면을 확인하고 이유와 순서를 설명합니다.",
+		QSStyleNextSession:        "새 스타일은 다음 세션부터 완전히 적용됩니다.",
 		QSCardBailianSub:          "저지연 실시간 음성 및 화면 안내",
 		QSCardGeminiSub:           "무료 한도 포함 실시간 음성 및 화면 안내",
 		QSCardOpenAISub:           "자연스러운 음성 대화와 정확한 계획",
@@ -1709,6 +1737,10 @@ var v070Catalog = map[Language]v070Copy{
 		QSStyleFast:               "Rápido",
 		QSStyleBalanced:           "Equilibrado",
 		QSStyleThorough:           "Detallado",
+		QSStyleFastHint:           "Respuesta corta, señala al momento.",
+		QSStyleBalancedHint:       "Predeterminado: el detalle habitual.",
+		QSStyleThoroughHint:       "Revisa la pantalla y explica paso a paso.",
+		QSStyleNextSession:        "El nuevo estilo se aplica del todo en la próxima sesión.",
 		QSCardBailianSub:          "Voz y guía en pantalla de baja latencia",
 		QSCardGeminiSub:           "Voz y pantalla en vivo con nivel gratuito",
 		QSCardOpenAISub:           "Interacción por voz natural y planificación clara",
@@ -1922,6 +1954,10 @@ var v070Catalog = map[Language]v070Copy{
 		QSStyleFast:               "Rapide",
 		QSStyleBalanced:           "Équilibré",
 		QSStyleThorough:           "Approfondi",
+		QSStyleFastHint:           "Réponse courte, repère immédiat.",
+		QSStyleBalancedHint:       "Par défaut : le niveau de détail habituel.",
+		QSStyleThoroughHint:       "Vérifie l’écran et explique pas à pas.",
+		QSStyleNextSession:        "Ce style s’appliquera pleinement à la prochaine session.",
 		QSCardBailianSub:          "Voix et guidage écran à faible latence",
 		QSCardGeminiSub:           "Voix et écran en direct avec offre gratuite",
 		QSCardOpenAISub:           "Interaction vocale naturelle et planification précise",

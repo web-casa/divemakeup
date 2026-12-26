@@ -8919,14 +8919,23 @@ func formatShortcutDisplayLabel(acc string) string {
 	return formatShortcutDisplayLabelForOS(acc, runtime.GOOS)
 }
 
+// setStyleSessionNotice shows, or withdraws, the note that a changed response style takes
+// full effect in the next session. It never replaces another notice in the same spot.
+func setStyleSessionNotice(qs *QuickSettingsState, pending bool) {
+	if qs.ActiveSwitchNotice == nil {
+		return
+	}
+	note := v070For(qs.effectiveLang()).QSStyleNextSession
+	switch cur := qs.ActiveSwitchNotice.Peek(); {
+	case pending && cur == "":
+		qs.ActiveSwitchNotice.Set(note)
+	case !pending && cur == note:
+		qs.ActiveSwitchNotice.Set("")
+	}
+}
+
 func routingPresetForConfig(cfg config.Config) string {
-	if cfg.Audio.TurnStyle == config.TurnStyleConciseFast {
-		return "fast"
-	}
-	if cfg.Decision.VerifyMode == config.VerifyModeOSThenVLM {
-		return "smart"
-	}
-	return "balanced"
+	return string(config.ResponseStyleFor(cfg.Audio.EffectiveTurnStyle(), cfg.Decision.EffectiveVerifyMode()))
 }
 
 func formatSessionBudgetSummary(lang Language, b config.BudgetConfig) string {
@@ -15210,6 +15219,7 @@ func (a *DesktopApp) Run() error {
 			shortcutDisp := formatShortcutDisplayLabel(cfg.UI.EffectiveTogglePTTHotkey())
 			consentSummary := strings.Join(cfg.Privacy.ConsentedAIProviders, ", ")
 			routingPreset := routingPresetForConfig(cfg)
+			stylePending := a.Core.ResponseStyleAwaitsNewSession()
 			costCompact := a.sessionCostCompact(lang)
 			budgetSummary := formatSessionBudgetSummary(lang, cfg.Budget)
 			if costCompact != "" {
@@ -15256,6 +15266,7 @@ func (a *DesktopApp) Run() error {
 				qs.AIConfigured.Set(ready)
 				qs.AISummary.Set(summary)
 				qs.RoutingPreset.Set(routingPreset)
+				setStyleSessionNotice(qs, stylePending)
 				qs.ModelCards.Set(cards)
 				qs.VoiceEnabled.Set(cfg.Audio.MicEnabled)
 				if a.QuickInput != nil && a.QuickInput.VoiceEnabled != nil {

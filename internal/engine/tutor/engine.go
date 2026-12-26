@@ -317,6 +317,8 @@ type TutorEngine struct {
 	fastStopEpoch          atomic.Uint64
 	fastMutedNextEpoch     atomic.Uint64
 	fastCancel             atomic.Pointer[context.CancelFunc]
+	responseStyle          atomic.Pointer[config.ResponseStyle]
+	styleNoted             atomic.Bool
 
 	closing     atomic.Bool
 	stopCh      chan struct{}
@@ -893,6 +895,7 @@ func (e *TutorEngine) SubmitTurn(ctx context.Context, req TurnRequest) (string, 
 		AudioPCM16:  audioChunks,
 		Observation: snapCopy,
 	}
+	e.applyResponseStyle(&in)
 	submitErr := e.provider.SubmitTurn(turnCtx, in)
 	stopCallerCancel()
 

@@ -401,7 +401,7 @@ func (st *QuickSettingsState) accessPageIdle(reactive bool) bool {
 func QuickSettingsDesiredHeightWithConfirm(page QuickSettingsPage, masReadOnly bool, showExecPermRows bool, hasPermNeeded bool, confirmingFullAuto bool) int {
 	switch page {
 	case QSYourAI:
-		return 418
+		return 456
 	case QSSkills:
 		return 370
 	case QSVoice:
@@ -758,7 +758,7 @@ func renderQSYourAI(state *QuickSettingsState, rad RadiusSpec) {
 	recLabel := v.QSAISuggested
 	renderQSSubHeader(state, title, rad)
 
-	ui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(358)).Children(func() {
+	ui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(396)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(s.Pad(8, 6)), s.Gap(8)).Children(func() {
 			// Speed / routing preset row.
 			presetLbl := v.QSResponseStyle
@@ -775,9 +775,11 @@ func renderQSYourAI(state *QuickSettingsState, rad RadiusSpec) {
 						active := curPreset == id
 						bg := s.Transparent
 						fg := tokInkSecondary
+						weight := s.Medium
 						if active {
-							bg = tokSurface
-							fg = tokInkPrimary
+							bg = tokAccentSoft
+							fg = tokAccentInk
+							weight = s.Semibold
 						}
 						ui.Box().Style(s.Padding(s.Pad(3, 8)), s.Radius(max(rad.Segment-2, 4)), s.Background(bg), s.Cursor(s.CursorPointer)).Label(lbl).OnClick(func() {
 							if state.RoutingPreset != nil {
@@ -787,13 +789,24 @@ func renderQSYourAI(state *QuickSettingsState, rad RadiusSpec) {
 								state.OnRoutingPresetChange(id)
 							}
 						}).Children(func() {
-							ui.Text(lbl).Style(s.FontSize(CaptionFontSize), s.FontWeight(s.Medium), s.TextColor(fg), s.NoWrap(true))
+							ui.Text(lbl).Style(s.FontSize(CaptionFontSize), s.FontWeight(weight), s.TextColor(fg), s.NoWrap(true))
 						})
 					}
 					chip("fast", pFast)
 					chip("balanced", pBal)
 					chip("smart", pSmart)
 				})
+			})
+			// What the selected style changes.
+			hint := v.QSStyleBalancedHint
+			switch curPreset {
+			case "fast":
+				hint = v.QSStyleFastHint
+			case "smart":
+				hint = v.QSStyleThoroughHint
+			}
+			ui.Box().Style(s.Width(s.Fill), s.Padding(s.Pad(0, 4))).Children(func() {
+				ui.Text(hint).Style(s.FontSize(CaptionFontSize), s.TextColor(tokInkMuted))
 			})
 
 			// Plain-language model cards.
