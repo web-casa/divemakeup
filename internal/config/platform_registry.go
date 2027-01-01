@@ -528,6 +528,7 @@ var allTrackedSecretKeys = []SecretKey{
 	SecretKeyOpenCodeGoAPIKey,
 	SecretKeyMOSSAPIKey,
 	SecretKeyTrustedRouterAPIKey,
+	SecretKeyQuickSilverProAPIKey,
 	SecretKeyGroqAPIKey,
 	SecretKeyBigModelAPIKey,
 	SecretKeyModelScopeAPIKey,
@@ -559,6 +560,7 @@ var hostBoundSecretSlots = []SecretKey{
 	SecretKeyOpenCodeGoAPIKey,
 	SecretKeyMOSSAPIKey,
 	SecretKeyTrustedRouterAPIKey,
+	SecretKeyQuickSilverProAPIKey,
 	SecretKeyGroqAPIKey,
 	SecretKeyBigModelAPIKey,
 	SecretKeyModelScopeAPIKey,
@@ -607,6 +609,8 @@ func TargetVendorLabelForSecretKey(k SecretKey) string {
 		return "MOSS Platform"
 	case SecretKeyTrustedRouterAPIKey:
 		return "TrustedRouter"
+	case SecretKeyQuickSilverProAPIKey:
+		return "QuickSilver Pro"
 	case SecretKeyGroqAPIKey:
 		return "Groq"
 	case SecretKeyBigModelAPIKey:
@@ -676,7 +680,7 @@ func CheckAPIKeyPrefixAdvisory(slot SecretKey, key []byte) string {
 		checkVendor = "groq"
 	case SecretKeySiliconFlowAPIKey:
 		checkVendor = "siliconflow"
-	case SecretKeyBigModelAPIKey, SecretKeyModelScopeAPIKey, SecretKeyOpenCodeGoAPIKey, SecretKeyMOSSAPIKey, SecretKeyDoubaoAPIKey, SecretKeyVolcArkAPIKey, SecretKeyVercelGatewayAPIKey, SecretKeyTrustedRouterAPIKey:
+	case SecretKeyBigModelAPIKey, SecretKeyModelScopeAPIKey, SecretKeyOpenCodeGoAPIKey, SecretKeyMOSSAPIKey, SecretKeyDoubaoAPIKey, SecretKeyVolcArkAPIKey, SecretKeyVercelGatewayAPIKey, SecretKeyTrustedRouterAPIKey, SecretKeyQuickSilverProAPIKey:
 		if detected := detectPublicKeyVendor(trimmed); detected != "" {
 			return fmt.Sprintf("Notice: key prefix resembles %s rather than %s; double-check before saving.", detected, TargetVendorLabelForSecretKey(slot))
 		}

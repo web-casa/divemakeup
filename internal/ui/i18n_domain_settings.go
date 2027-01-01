@@ -342,6 +342,16 @@ var v050Dict = map[string]locale8{
 		de: "Vision · Entscheidung · Planer", ko: "시각 기본 · 결정 · 계획",
 		es: "Visión · Decisión · Planificador", fr: "Vision · Décision · Planificateur",
 	},
+	"vendor_quicksilverpro": {
+		zh: "QuickSilver Pro", tw: "QuickSilver Pro", en: "QuickSilver Pro", ja: "QuickSilver Pro",
+		de: "QuickSilver Pro", ko: "QuickSilver Pro", es: "QuickSilver Pro", fr: "QuickSilver Pro",
+	},
+	"roles_quicksilverpro": {
+		zh: "主视觉模型 · 快速决策 · 复杂规划", tw: "主視覺模型 · 快速決策 · 複雜規劃",
+		en: "Vision Primary · Decision · Planner", ja: "視覚メイン・判定・計画",
+		de: "Vision · Entscheidung · Planer", ko: "시각 기본 · 결정 · 계획",
+		es: "Visión · Decisión · Planificador", fr: "Vision · Décision · Planificateur",
+	},
 	"vendor_groq": {
 		zh: "Groq（免费超低延迟 / Whisper）", tw: "Groq（免費超低延遲 / Whisper）", en: "Groq (Free fast LPU / Whisper)", ja: "Groq（無料高速 / Whisper）",
 		de: "Groq (Gratis LPU / Whisper)", ko: "Groq (무료 초저지연 / Whisper)", es: "Groq (Gratis / Whisper)", fr: "Groq (Gratuit / Whisper)",
