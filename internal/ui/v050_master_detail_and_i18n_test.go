@@ -99,7 +99,7 @@ func TestNoCJKLeakInNonZHLocales(t *testing.T) {
 		"key_unavailable", "key_cleared_reusing", "err_conflicting_drafts",
 		"key_saved_placeholder", "key_reused_placeholder", "key_enter_placeholder",
 		"vendor_qwen", "vendor_gemini", "vendor_openai", "vendor_deepseek",
-		"vendor_anthropic", "vendor_openrouter", "vendor_trustedrouter", "vendor_clef", "vendor_groq",
+		"vendor_anthropic", "vendor_openrouter", "vendor_trustedrouter", "vendor_quicksilverpro", "vendor_clef", "vendor_groq",
 		"vendor_siliconflow", "vendor_custom",
 	}
 	for _, lang := range nonHanLangs {

@@ -524,6 +524,7 @@ func BuildSanitizedSupportReport(
 		config.SecretKeyOpenCodeGoAPIKey,
 		config.SecretKeyMOSSAPIKey,
 		config.SecretKeyTrustedRouterAPIKey,
+		config.SecretKeyQuickSilverProAPIKey,
 		config.SecretKeyGroqAPIKey,
 		config.SecretKeySiliconFlowAPIKey,
 		config.SecretKeyCustomAPIKey,

@@ -239,6 +239,7 @@ func GroundingCloudPresets() []GroundingCloudPreset {
 		{ID: "vercel_gpt63", Label: "Vercel AI Gateway gpt-6.3-astra", BaseURL: "https://ai-gateway.vercel.sh/v1", Model: "gpt-6.3-astra"},
 		{ID: "vercel_gpt62", Label: "Vercel AI Gateway gpt-6.2-sol", BaseURL: "https://ai-gateway.vercel.sh/v1", Model: "gpt-6.2-sol"},
 		{ID: "trustedrouter_gemini38", Label: "TrustedRouter Gemini 3.8 Flash", BaseURL: "https://api.trustedrouter.com/v1", Model: "google/gemini-3.8-flash"},
+		{ID: "quicksilverpro_deepseek_flash", Label: "QuickSilver Pro DeepSeek V4.1 Flash", BaseURL: "https://api.quicksilverpro.io/v1", Model: "deepseek-v4.1-flash-1214"},
 	}
 }
 
@@ -276,6 +277,8 @@ func PlannerCloudPresets() []CloudModelPreset {
 		{ID: "trustedrouter_sonnet", Label: "TrustedRouter Claude Sonnet 5.6", BaseURL: "https://api.trustedrouter.com/v1", Model: "anthropic/claude-sonnet-5.6", Protocol: CustomProtocolOpenAI},
 		{ID: "trustedrouter_gpt63", Label: "TrustedRouter gpt-6.3-astra", BaseURL: "https://api.trustedrouter.com/v1", Model: "openai/gpt-6.3-astra", Protocol: CustomProtocolOpenAI},
 		{ID: "trustedrouter_gemini38", Label: "TrustedRouter Gemini 3.8 Flash", BaseURL: "https://api.trustedrouter.com/v1", Model: "google/gemini-3.8-flash", Protocol: CustomProtocolOpenAI},
+		{ID: "quicksilverpro_deepseek_flash", Label: "QuickSilver Pro DeepSeek V4.1 Flash", BaseURL: "https://api.quicksilverpro.io/v1", Model: "deepseek-v4.1-flash-1214", Protocol: CustomProtocolOpenAI},
+		{ID: "quicksilverpro_glm54", Label: "QuickSilver Pro GLM-5.4", BaseURL: "https://api.quicksilverpro.io/v1", Model: "glm-5.4", Protocol: CustomProtocolOpenAI},
 	}
 }
 
@@ -294,6 +297,7 @@ func CustomPrimaryPresets() []CloudModelPreset {
 		{ID: "siliconflow_qwen3vl", Label: "SiliconFlow VL", BaseURL: "https://api.siliconflow.cn/v1", Model: "Qwen/Qwen3-VL-8B-Instruct", Protocol: CustomProtocolOpenAI, FreeTier: true},
 		{ID: "vercel_gpt62", Label: "Vercel gpt-6.2", BaseURL: "https://ai-gateway.vercel.sh/v1", Model: "gpt-6.2-sol", Protocol: CustomProtocolOpenAI},
 		{ID: "trustedrouter_gemini38", Label: "Gemini 3.8 (TR)", BaseURL: "https://api.trustedrouter.com/v1", Model: "google/gemini-3.8-flash", Protocol: CustomProtocolOpenAI},
+		{ID: "quicksilverpro_deepseek_flash", Label: "DeepSeek V4.1 (QSP)", BaseURL: "https://api.quicksilverpro.io/v1", Model: "deepseek-v4.1-flash-1214", Protocol: CustomProtocolOpenAI},
 		{ID: "anthropic_sonnet56", Label: "Claude 5.6", BaseURL: "https://api.anthropic.com/v1", Model: "claude-sonnet-5-6", Protocol: CustomProtocolAnthropic},
 	}
 }
@@ -408,6 +412,7 @@ var decisionPresets2026 = []DecisionPresetEntry{
 	{ID: "modelscope_qwen3vl", Label: "ModelScope Qwen3-VL", Backend: DecisionBackendStructured, BaseURL: "https://api-inference.modelscope.cn/v1", Model: "Qwen/Qwen3-VL-8B-Instruct", FreeTier: true},
 	{ID: "vercel_gpt62", Label: "Vercel AI Gateway gpt-6.2-sol", Backend: DecisionBackendStructured, BaseURL: "https://ai-gateway.vercel.sh/v1", Model: "gpt-6.2-sol"},
 	{ID: "trustedrouter_flash_lite", Label: "TrustedRouter Gemini 3.5 Flash-Lite", Backend: DecisionBackendStructured, BaseURL: "https://api.trustedrouter.com/v1", Model: "google/gemini-3.5-flash-lite"},
+	{ID: "quicksilverpro_deepseek_flash", Label: "QuickSilver Pro DeepSeek V4.1 Flash", Backend: DecisionBackendStructured, BaseURL: "https://api.quicksilverpro.io/v1", Model: "deepseek-v4.1-flash-1214"},
 	{ID: "local_embedded", Label: "Local Built-in", Backend: DecisionBackendStructured, BaseURL: "http://127.0.0.1:18492/v1", Model: DefaultOllamaVisionModel, Local: true},
 	{ID: "local_ollama", Label: "Ollama", Backend: DecisionBackendStructured, BaseURL: "http://127.0.0.1:11434/v1", Model: DefaultOllamaVisionModel, Local: true},
 	{ID: "local_lmstudio", Label: "LM Studio", Backend: DecisionBackendStructured, BaseURL: "http://127.0.0.1:1234/v1", Model: DefaultOllamaVisionModel, Local: true},
