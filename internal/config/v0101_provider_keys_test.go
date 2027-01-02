@@ -25,6 +25,8 @@ func TestResolveProviderSecretSlotAllAliases(t *testing.T) {
 		{"opencode_go", SecretKeyOpenCodeGoAPIKey, ""},
 		{"openrouter", SecretKeyOpenRouterAPIKey, ""},
 		{"trustedrouter", SecretKeyTrustedRouterAPIKey, ""},
+		{"aiapi-network", SecretKeyAIAPINetworkAPIKey, ""},
+		{"aiapi_network", SecretKeyAIAPINetworkAPIKey, ""},
 		{"moss", SecretKeyMOSSAPIKey, ""},
 		{"doubao", SecretKeyDoubaoAPIKey, ProviderDoubao},
 		{"volc-ark", SecretKeyVolcArkAPIKey, ""},

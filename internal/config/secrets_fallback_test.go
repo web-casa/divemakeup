@@ -24,6 +24,8 @@ func TestVendorFallbackSecretKeyForURLStrictHostMatching(t *testing.T) {
 		{"https://opencode.ai/zen/go/v1/chat/completions", SecretKeyOpenCodeGoAPIKey},
 		{"https://api.trustedrouter.com/v1", SecretKeyTrustedRouterAPIKey},
 		{"https://api.trustedrouter.com/v1/chat/completions", SecretKeyTrustedRouterAPIKey},
+		{"https://api.aiapi.network/v1", SecretKeyAIAPINetworkAPIKey},
+		{"https://api.aiapi.network/v1/chat/completions", SecretKeyAIAPINetworkAPIKey},
 		{"https://api.groq.com/openai/v1", SecretKeyGroqAPIKey},
 		{"https://api.siliconflow.cn/v1", SecretKeySiliconFlowAPIKey},
 		// Strictly rejected: plain HTTP, userinfo, non-443 explicit port, trailing dot, query/fragment, subdomain spoofs, third-party & loopback hosts.
@@ -36,6 +38,7 @@ func TestVendorFallbackSecretKeyForURLStrictHostMatching(t *testing.T) {
 		{"https://api.openai.com.evil.example/v1", ""},
 		{"https://evil-api.openai.com/v1", ""},
 		{"https://api.trustedrouter.com.evil.example/v1", ""},
+		{"https://api.aiapi.network.evil.example/v1", ""},
 		{"https://proxy.thirdparty.example/v1", ""},
 		{"http://127.0.0.1:11434/v1", ""},
 		{"", ""},

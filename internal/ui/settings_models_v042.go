@@ -113,6 +113,7 @@ var canonicalVendorVaultEntries = []vendorVaultEntry{
 	{Key: config.SecretKeyOpenCodeGoAPIKey, Icon: iconGlobe, Tint: tokAccentSoft, Fg: tokAccent, ID: "vendor_opencode_go", Roles: "roles_opencode_go"},
 	{Key: config.SecretKeyMOSSAPIKey, Icon: iconSparkles, Tint: tokAccentSoft, Fg: tokAccentStrong, ID: "vendor_moss", Roles: "roles_moss"},
 	{Key: config.SecretKeyTrustedRouterAPIKey, Icon: iconGlobe, Tint: tokAccentSoft, Fg: tokAccent, ID: "vendor_trustedrouter", Roles: "roles_trustedrouter"},
+	{Key: config.SecretKeyAIAPINetworkAPIKey, Icon: iconGlobe, Tint: tokAccentSoft, Fg: tokAccent, ID: "vendor_aiapi_network", Roles: "roles_aiapi_network"},
 	{Key: config.SecretKeyDecisionClefAPIKey, Icon: iconZap, Tint: tokStatusOKBg, Fg: tokStatusOKFg, ID: "vendor_clef", Roles: "roles_clef", FreeTier: true},
 	{Key: config.SecretKeyGroqAPIKey, Icon: iconZap, Tint: tokStatusOKBg, Fg: tokStatusOKFg, ID: "vendor_groq", Roles: "roles_groq", FreeTier: true},
 	{Key: config.SecretKeySiliconFlowAPIKey, Icon: iconGlobe, Tint: tokStatusOKBg, Fg: tokStatusOKFg, ID: "vendor_siliconflow", Roles: "roles_siliconflow", FreeTier: true},
@@ -1379,6 +1380,8 @@ func vendorDisplayName(lang Language, sk config.SecretKey) string {
 		return v050Label(lang, "vendor_short_moss")
 	case config.SecretKeyTrustedRouterAPIKey:
 		return "TrustedRouter"
+	case config.SecretKeyAIAPINetworkAPIKey:
+		return "AI API"
 	case config.SecretKeyGroqAPIKey:
 		return "Groq"
 	case config.SecretKeySiliconFlowAPIKey:
